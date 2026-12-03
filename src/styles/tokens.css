@@ -1,0 +1,43 @@
+/* Design tokens from docs/DESIGN.md ("Bloom · Sunset voyage"). Use only these colours, or mixes of them. */
+:root {
+  /* Fonts are self-hosted with @fontsource (imported in PublicLayout.astro). Never Google Fonts. */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Manrope', system-ui, sans-serif;
+
+  --background: #fffefc; /* Soft White: page and card background */
+  --foreground: #383238; /* Dark Neutral: headings, dark buttons */
+  --primary: #e98243; /* Festival Orange: logo, "On now", focus ring */
+  --primary-foreground: #383238;
+  --secondary: #286c70; /* Muted Teal: primary button, links */
+  --secondary-foreground: #fffefc;
+  --muted: #f8ebdd; /* Warm Sand: chips, inputs, footer */
+  --muted-foreground: #244b50; /* Deep Teal: body copy, dark panels */
+  --accent: #d95d45; /* Terracotta: selected chips, fills */
+  --accent-foreground: #fffefc;
+  --inverse: #244b50;
+  --inverse-foreground: #fffefc;
+  --border: rgba(217, 93, 69, 0.24);
+  --input: rgba(217, 93, 69, 0.32);
+  --ring: #e98243; /* visible focus ring is Festival Orange (DESIGN.md, Accessibility) */
+
+  /* Mixes of the tokens */
+  --accent-text: #b95442; /* terracotta text on light backgrounds, 4.5:1 */
+  --accent-tint: #fae8e2;
+  --accent-ink: #a95041;
+  --secondary-tint: #e5eceb;
+  --secondary-light: #d4e1e0;
+  --primary-light: #f3ba96;
+
+  /* Shape and depth */
+  --radius-pill: 999px;
+  --radius-card: 24px;
+  --radius-panel: 30px;
+  --radius-tile: 22px;
+  --shadow-card: 0 1px 0 rgba(56, 50, 56, 0.06), 0 18px 40px -24px rgba(56, 50, 56, 0.35);
+  --shadow-soft: 0 40px 80px -40px rgba(56, 50, 56, 0.4);
+  --gradient-veil: linear-gradient(180deg, transparent 35%, rgba(36, 75, 80, 0.85));
+
+  /* Layout */
+  --container: 1240px;
+  --gutter: 24px;
+}

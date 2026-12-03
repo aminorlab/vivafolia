@@ -1,0 +1,50 @@
+{
+  "name": "vivafolia",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.10",
+    "@astrojs/vue": "^7.1.6",
+    "@fontsource/bricolage-grotesque": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "astro": "^7.4.14",
+    "jose": "^6.2.19",
+    "vue": "^3.5.47",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^1.7.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1",
+    "wrangler": "^4.170.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:migrate": "wrangler d1 migrations apply vivafolia --local",
+    "db:seed": "wrangler d1 execute vivafolia --local --file seed/sample_data.sql",
+    "types": "wrangler types"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

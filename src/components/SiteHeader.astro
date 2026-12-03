@@ -1,0 +1,32 @@
+---
+// Header: logo only for now. The destination picker, links and Menu arrive with the landing page (Sprint 2).
+---
+
+<header class="site-header">
+  <nav class="container nav" aria-label="Main">
+    <a href="/" class="logo">
+      <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="114" height="32" />
+    </a>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 20;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+  }
+</style>

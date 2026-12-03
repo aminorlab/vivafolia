@@ -1,0 +1,46 @@
+---
+// Temporary Sprint 0 page: proves the Worker can read D1. Remove once real pages exist.
+// Astro idea: this page is rendered on the Worker for every request (no prerender), so it can use bindings.
+export const prerender = false;
+
+// Bindings (DB, IMAGES, STATS) come from `cloudflare:workers`, not from Astro.locals.
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { listLiveCountries } from '../lib/db/countries';
+
+const countries = await listLiveCountries(env.DB);
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<PublicLayout title="Health · Vivafolia" noindex>
+  <section class="container health">
+    <h1>Health</h1>
+    <p>The Worker can read the database. Live countries: {countries.length}</p>
+    <ul>
+      {countries.map((c) => (
+        <li>
+          {c.name}{' '}
+          <small>
+            ({c.id} · {c.region} · {c.tz})
+          </small>
+        </li>
+      ))}
+    </ul>
+  </section>
+</PublicLayout>
+
+<style>
+  .health {
+    padding-top: 52px;
+    padding-bottom: 52px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: 40px;
+    letter-spacing: -0.035em;
+    margin: 0 0 16px;
+  }
+  small {
+    color: var(--muted-foreground);
+  }
+</style>

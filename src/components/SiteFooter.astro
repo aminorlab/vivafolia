@@ -1,0 +1,84 @@
+---
+// Footer on every page (CONTEXT.md): links, the "not affiliated" line and the copyright.
+const links = [
+  { href: '/about', label: 'About' },
+  { href: '/list-your-event', label: 'List your event' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' },
+];
+---
+
+<footer class="site-footer">
+  <div class="container inner">
+    <div class="top">
+      <span class="brand">
+        <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="92" height="26" />
+        <span>Live, flourish, celebrate — wherever you land.</span>
+      </span>
+      <nav aria-label="Footer" class="links">
+        {links.map((l) => (
+          <a href={l.href}>{l.label}</a>
+        ))}
+      </nav>
+    </div>
+    <div class="bottom">
+      <span>
+        Not affiliated with any organiser listed. Dates and prices can change: check the official
+        site.
+      </span>
+      <span>© 2026 Vivafolia</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+  .inner {
+    padding-top: 28px;
+    padding-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+  .links a {
+    color: var(--muted-foreground);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 13px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+</style>
