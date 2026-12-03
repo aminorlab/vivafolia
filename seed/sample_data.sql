@@ -31,9 +31,9 @@ INSERT INTO settings (key, value) VALUES
 ('recheck_uncertain_days','90'), ('recheck_uncertain_every','14'), ('publish_source_max_days','60'),
 ('removal_reply_working_days','2'), ('report_link_days','30'),
 ('duplicate_warning','1'), ('auto_publish_fixed_editions','1'), ('monthly_reports','1'), ('report_ranking_line','1'),
-('email_from_name','Vivafolia'), ('email_from_address','hello@vivafolia.com');
+('email_from_name','Angie at Vivafolia'), ('email_from_address','notifications@vivafolia.com'), ('email_reply_to','hello@vivafolia.com');
 
-INSERT INTO team_members (email, role, created_at) VALUES ('you@vivafolia.com', 'owner', '2026-11-01T00:00:00Z');
+INSERT INTO team_members (email, role, created_at) VALUES ('aminorlab@gmail.com', 'owner', '2026-11-01T00:00:00Z'), ('hello@vivafolia.com', 'owner', '2026-11-01T00:00:00Z');
 
 INSERT INTO saved_replies (title, body, sort) VALUES
 ('Thanks, fixed', 'Thanks {name}, you''re right. The listing now shows {change}.', 1),

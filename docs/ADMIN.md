@@ -6,9 +6,9 @@ Read `CONTEXT.md` first (what Vivafolia is and its rules) and `DESIGN.md` (look 
 - **Cloudflare Workers** (Astro with the Cloudflare adapter, Vue 3 islands, TypeScript) serving the public site, `/admin` and `/api`. Each admin screen is an Astro page with a Vue island calling `/api/admin/*`.
 - **D1** (SQLite) as the only database. Migrations live in `/migrations` as numbered `.sql` files.
 - **R2** for images: country photos, listing photos and dedicated page photos (only own, freely licensed or permitted photos, always credited).
-- **Cloudflare Access** in front of `/admin/*` and `/api/admin/*`. No login system of our own. The app must still verify the `Cf-Access-Jwt-Assertion` header on every admin request and read the user's email from it (for the audit log).
+- **Cloudflare Access** in front of `/admin/*` and `/api/admin/*`. No login system of our own. The app must still verify the `Cf-Access-Jwt-Assertion` header on every admin request and read the user's email from it (for the audit log), then check that email is in `team_members` (403 if not).
 - **Cloudflare Turnstile** on the public forms.
-- **Outgoing email** (form replies, Inbox replies and early-access emails, plus the monthly organiser report later; wording and template in `EMAILS.md`): a transactional email service called from the Worker, sending as hello@vivafolia.com with SPF/DKIM set up. Check Cloudflare's own email sending first; otherwise use a provider such as Postmark or Resend.
+- **Outgoing email** (form replies, Inbox replies and early-access emails, plus the monthly organiser report later; wording and template in `EMAILS.md`): a transactional email service called from the Worker, sending as `notifications@vivafolia.com` with `Reply-To: hello@vivafolia.com`, and SPF/DKIM set up. `hello@` is Angie's real inbox (Namecheap Private Email), so its MX records must stay as they are. Check Cloudflare's own email sending first; otherwise use a provider such as Postmark or Resend.
 - Visitor country comes from `request.cf.country`; never store IP addresses.
 
 ## Database
@@ -110,7 +110,7 @@ Plain, fast, keyboard-friendly. Use the brand fonts and colours, but function ov
    - **Claim:** checks (sender's email domain matches the official site, came from an organiser report link, no other claim). "Approve claim" sets `claimed_at` and `claimed_by_email` on the listing, shows "Details confirmed by the organiser" publicly, moves their future messages to the top, and lets them ask for their report any time (send a fresh link with Copy report link). The monthly report email comes later (ROADMAP #2). "Ask for proof" when the domain doesn't match. Organisers still can't edit listings in v1.
    - **Removal request:** archive the listing, then reply; handle within 2 working days (shown as a due date). Done removals can be reopened or the listing restored.
    - **Early access:** no action needed. A small tally above the list shows how many people want each planned tool ("List it yourself 34 · Feature page 21 · …") and lets you download the list (subscribed only) as CSV for an announcement.
-   Every message has a reply box with saved replies (EMAILS.md #6–11; sent from hello@vivafolia.com and stored with the message), an internal note, and a timeline.
+   Every message has a reply box with saved replies (EMAILS.md #6–11; sent from notifications@vivafolia.com with Reply-To hello@vivafolia.com, and stored with the message), an internal note, and a timeline.
 7a. **New listing:** step 1 is "Paste the official event page" (https check, and not already used by another listing; nothing is fetched or copied). It becomes the official link and the primary source, checked today. Step 2 is the normal editor, autosaving as a draft, with a **"Before you publish"** checklist beside it (name/kind/type, category, one-line, when, venue, official link, source checked in 60 days, duplicates) and a live preview. Errors show next to each field and on the Publish button ("Publish · 2 to fix"), which stays disabled until they're fixed. TBA listings take a "Usually in" month. Other ways to start: duplicate a past listing for next year, create from an Inbox suggestion, import CSV. "No official page yet? Start blank" skips step 1.
 8. **Import CSV:** three steps: Upload → Check → Import as drafts. Nothing is ever published by an import.
    - **Check step:** shows the file (name, rows, columns, encoding) and summary tiles (All, Ready, Warnings, Errors), which also filter the table below. Each row shows its check, the listing, where and when, and a message:
@@ -177,7 +177,7 @@ Plain, fast, keyboard-friendly. Use the brand fonts and colours, but function ov
     - **Publishing:** a source checked within 60 days; warn about duplicates; publish same-date yearly editions automatically.
     - **Inbox and replies:** removal reply deadline (2 working days) and saved replies (`{name}`, `{listing}` and `{change}` are filled in).
     - **Organiser reports:** link lifetime (30 days), the monthly email to claimed organisers (later, ROADMAP #2; shown switched off), and whether to show the ranking line.
-    - **Email sender:** from name and address, SPF/DKIM/DMARC status, and "Send a test email".
+    - **Email sender:** from name, from address (`notifications@vivafolia.com`), reply-to address (`hello@vivafolia.com`), SPF/DKIM/DMARC status, and "Send a test email".
     - **Google Search Console:** connect.
 10a. **Pitch pack** (from Insights → "Make pitch pack"): a one-page summary for promoters, organisers and tourism boards.
    - **Options:** destination (all, or one country for a tourism board), "Prepared for", period, and which blocks to include (top listings, searches with no results, festivals vs events). Then Copy link or Download PDF.
@@ -239,4 +239,4 @@ The week-by-week plan is in `SPRINTS.md`. It keeps this order, except that CSV i
 - A new listing can go from draft to published in under 2 minutes, and appears on the site within 5 minutes.
 - An invalid listing can't be published, and the error says exactly which field to fix.
 - Every published listing shows a source and a last-checked date.
-- Signed-out visitors get the Cloudflare Access login at `/admin`, and admin API calls without a valid Access token return 401.
+- Signed-out visitors get the Cloudflare Access login at `/admin`, and admin API calls without a valid Access token return 401. A valid token whose email isn't in `team_members` returns 403: the Worker always checks both.

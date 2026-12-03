@@ -212,12 +212,12 @@ These are nightly rollups from Analytics Engine; see METRICS.md.
 ### Admin
 
 **`settings`**
-- Key/value pairs: re-check thresholds, publishing source age, duplicate warning, automatic publishing of same-date editions, removal reply time, report link lifetime, monthly reports (off until ROADMAP #2), ranking line, and email sender name and address.
+- Key/value pairs: re-check thresholds, publishing source age, duplicate warning, automatic publishing of same-date editions, removal reply time, report link lifetime, monthly reports (off until ROADMAP #2), ranking line, and email sender name, address and reply-to address (defaults: `Angie at Vivafolia`, `notifications@vivafolia.com`, reply-to `hello@vivafolia.com`).
 - The `v_listing_freshness` view has the same numbers built in. Change both together.
 
 **`team_members`**
 - Who may use the admin: email and role (`owner` or `editor`; editors can't change Settings).
-- Mirrors the Cloudflare Access policy. The Worker checks both the Access token and this table.
+- Mirrors the Cloudflare Access policy. The Worker checks both the Access token and this table, always: a valid token whose email isn't in this table gets 403.
 
 **`saved_replies`**
 - Inbox reply templates with `{name}`, `{listing}` and `{change}` placeholders.
@@ -325,7 +325,7 @@ WHERE l.status = 'published' AND COALESCE(l.end_date, l.start_date) < date('now'
 - the 8 categories with their drawings;
 - 16 yearly series and 2 calendar date rows (Thaipusam 2027);
 - the 18 published listings, with addresses (2 country-wide, 9 areas, 7 venues), times and sources;
-- the default settings, the owner account (`you@vivafolia.com`, change it), and 4 saved replies.
+- the default settings, two owner accounts (`aminorlab@gmail.com` and `hello@vivafolia.com`), and 4 saved replies.
 
 It's for development and demos only:
 - official links are site homepages, not exact event pages;

@@ -23,7 +23,7 @@ The client keeps a `sessionStorage` set of keys it has already sent (`pv:{listin
 The Worker drops an event before it writes anything if any of these is true:
 - **Bots.** `request.cf.botManagement.verifiedBot` is true or the bot score is below 30, where available. Otherwise, the user agent matches the bot list in `src/stats/bots.ts`, and any request with no user agent.
 - **Prefetch.** The page request has `Sec-Purpose: prefetch` or `Purpose: prefetch`. The client also doesn't send events while `document.prerendering` is true.
-- **Our own team.** The request carries a valid Cloudflare Access token (`CF_Authorization` cookie). Also skip if the page URL has `?nostats`, which is useful for previews.
+- **Our own team.** Main method: a sticky opt-out in the browser. Visiting any page with `?nostats` sets `localStorage['vf.nostats']`, and from then on the client never sends stats events from that browser (`?stats` clears the flag). The admin's "View site" link adds `?nostats`, so it is set automatically. Nothing leaves the device, so the cookieless promise holds. As a second check, the Worker also drops any event whose request carries a valid Cloudflare Access token (`CF_Authorization` cookie). Don't rely on that cookie reaching public pages.
 - **Unpublished or archived listings.** Events are only counted for listings with `status = 'published'` at the time of the event.
 
 ### Visitor country
@@ -69,7 +69,7 @@ The browser sends `navigator.sendBeacon('/api/e', JSON)` with `{ t, listing_id?,
 
 **Counting from Analytics Engine must use `SUM(_sample_interval)`, never `COUNT()`.** Analytics Engine samples at high volume, and `_sample_interval` restores the true count.
 
-**Nightly rollup:** a Cron Trigger runs at 00:30 UTC and processes yesterday (UTC). It writes D1 rows with `INSERT … ON CONFLICT DO UPDATE SET n = excluded.n`, so re-running it is safe. It writes three tables:
+**Nightly rollup:** a Cron Trigger runs at 00:30 UTC and processes yesterday (UTC). It writes D1 rows with `INSERT … ON CONFLICT DO UPDATE SET n = excluded.n`, so re-running it is safe. It writes four tables:
 - `stats_daily` with `(day, listing_id, metric, visitor_country, n)`
 - `lead_daily` with `(day, listing_id, lead_days, n)`
 - `search_daily`
@@ -286,7 +286,8 @@ These use the same events and rules.
 
 ## 5. Tests to write
 - A reload, or going back and forth, within one visit adds no page view, impression or click.
-- Events from a request with `CF_Authorization`, a bot user agent, `Sec-Purpose: prefetch` or `?nostats` are not written.
+- Events from a request with `CF_Authorization`, a bot user agent or `Sec-Purpose: prefetch` are not written.
+- Visiting with `?nostats` sets the `localStorage` flag and the client then sends no events, on later pages too; `?stats` clears it. The admin's "View site" link adds `?nostats`.
 - Lead days:
   - an ongoing listing gives 0;
   - a repeating weekly event gives days to the next occurrence;

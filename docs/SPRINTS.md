@@ -50,7 +50,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 - Create the GitHub repo; add BRIEF.md, docs/ and the zip's folders
 - Turn on Cloudflare Zero Trust (free) and add your email to an Access policy
 - Pick the AI coding tool and give it BRIEF.md
-- Set up hello@vivafolia.com (Cloudflare Email Routing to your inbox)
+- hello@vivafolia.com stays your Namecheap Private Email inbox (keep its MX records); the site will send from notifications@vivafolia.com with Reply-To hello@
 
 **Done when:** Staging (behind Access) shows /health reading from D1; vivafolia.com shows the launching soon page; CI is green.
 
@@ -94,7 +94,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 **Mon 21 Dec – Fri 1 Jan (Christmas and New Year: half pace)** · Angie can create, check and publish a listing.
 
 **Build (AI tool + Angie's review)**
-- Access JWT check on /admin and /api/admin (401 without a valid token); audit_log written on every change **(L)**
+- Access JWT check on /admin and /api/admin (401 without a valid token, 403 if the email isn't in team_members); audit_log written on every change **(L)**
 - Listings table: search, filters (country, status, kind, month), All / Festivals / Events **(L)**
 - Listing editor: What, When (date status, times switch, postponed/cancelled), Where (scope, address, city suggestions, map link), Cost & link, Sources; autosave drafts **(L)**
 - Shared Zod validation; Before you publish checklist; 'Publish · n to fix'; duplicate warning **(L)**

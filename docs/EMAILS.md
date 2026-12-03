@@ -3,7 +3,8 @@
 Every email Vivafolia sends, with its wording and when it goes out. They all use **one template**, so they look like one family. Sample on the canvas: **"Emails"** (pick an email on the left, switch Desktop / Phone). Ready-to-send files are in `emails/` in the site zip: one `.html` and one plain-text `.txt` per email, named by the ids below. The files show sample names and numbers; the words in braces are filled in when an email is sent.
 
 ## Sender and voice
-- **From:** Angie at Vivafolia &lt;hello@vivafolia.com&gt;. Replies go to the same address.
+- **From:** Angie at Vivafolia &lt;notifications@vivafolia.com&gt;, with **Reply-To: hello@vivafolia.com**, so replies reach Angie's own inbox. The site only ever sends from `notifications@`. `hello@` is a real mailbox (Namecheap Private Email) and keeps its own MX records.
+- **Who sends what:** the site sends #1–11 itself. #12 is not sent in v1. #13 and #14 are written and sent by Angie by hand from her own inbox: don't build sending for them.
 - **Voice:** Angie, first person ("I"), warm and short, as on the About page. Plain words, no hype, no emoji. Every email ends with "Happy travels, Angie".
 - **Always send both** the HTML and the plain-text version (multipart). The plain text is in each `.txt` file.
 - **No tracking** in emails: no open-tracking pixels, no rewritten links. This matches the privacy promise of no trackers.
@@ -51,7 +52,7 @@ The reference number (#1042) is the submission id, the same one shown on the for
 - **Form replies (1–5)** go out straight after the form is sent, and only to an email address the person typed in. Emails 1 and 2 are skipped when no email was given.
 - **Inbox replies (6–11)** are saved replies: they open in the Inbox reply box filled in, Angie can edit them, and what's sent is stored with the message (ADMIN.md §7).
 - **The monthly report (12)** is designed but **not sent in v1** (ROADMAP #2). Until then, claimed organisers ask for their report and get a report link by reply. When it's built, it goes only to claimed listings, on the 1st, and "Stop monthly reports" turns it off in one click.
-- **Early-access emails (5, 13)** go only to people who ticked "Email me about organiser tools". Every one has an Unsubscribe link, plus `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribe (good practice, and required by Gmail and Yahoo for bulk senders). Unsubscribing sets `submissions.unsubscribed_at`.
+- **Early-access emails (5, and 13 when it is used)** go only to people who ticked "Email me about organiser tools". Every one has an Unsubscribe link, plus `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribe (good practice, and required by Gmail and Yahoo for bulk senders). Unsubscribing sets `submissions.unsubscribed_at`.
 - **The note to an organiser (14)** is written and sent by Angie, one organiser at a time. Never send it in bulk: under Singapore's Spam Control Act, unsolicited commercial email sent in bulk must start its subject with "&lt;ADV&gt; " and carry an unsubscribe facility.
 - **"2 working days"** and the business address follow the decisions still open for Terms. Change them in both places together.
 - Sending setup (SPF, DKIM, DMARC, the email service) is in ADMIN.md, Stack.
@@ -393,7 +394,7 @@ Angie
 ```
 
 ### 13. Organiser news (template)
-- **When:** By hand, to the early-access list (subscribed only), when a planned tool is ready to try. Fill in the parts in braces.
+- **When:** By hand from Angie's own inbox, not built into the site, to the early-access list (subscribed only), when a planned tool is ready to try. Not used until there is an organiser tool to announce (after v1). Fill in the parts in braces.
 - **Subject:** New for organisers: {feature}
 - **Preview text:** You asked to hear about it first.
 - **Footer:** Early-access list (with “Unsubscribe”)
@@ -417,7 +418,7 @@ Angie
 ```
 
 ### 14. Note to an organiser
-- **When:** By hand, one organiser at a time, with their report link. Never sent in bulk.
+- **When:** By hand from Angie's own inbox, not built into the site, one organiser at a time, with their report link. Never sent in bulk.
 - **Subject:** {listing} on Vivafolia
 - **Preview text:** Travellers have been looking at it. Here’s what they did.
 - **Footer:** Personal note
