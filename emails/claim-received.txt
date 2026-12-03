@@ -1,0 +1,30 @@
+Subject: Your claim for {listing}
+
+Almost yours.
+
+Hi {name},
+
+Thanks for claiming this listing. I just need to confirm you’re with the event, which usually takes up to 2 working days.
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+
+Once it’s approved
+✓ “Details confirmed by the organiser” shows on the listing.
+✓ You can ask for your report any time: page views, clicks to your site and where travellers come from.
+✓ Your messages go to the top of my inbox.
+
+What you sent
+Name: Yuki Tanaka
+Role: Marketing
+Email: yuki@snowfes.example.com
+Reference: #1044
+
+Quickest way to confirm: if you used a personal email, reply to this one from an address at snowfes.com.
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you sent a message through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

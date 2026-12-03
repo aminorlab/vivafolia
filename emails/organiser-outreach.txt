@@ -1,0 +1,23 @@
+Subject: {listing} on Vivafolia
+
+Travellers are looking at your festival.
+
+Hi {name},
+
+I’m Angie, and I run Vivafolia, a guide to festivals and events for travellers. I’ve listed your festival, with a link to your official site.
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+
+310 page views in 30 days · 27 clicks to your site
+
+See the full report: {link}
+
+The report link works for 30 days. If it’s yours, you can claim the listing to confirm the details and ask for an updated report any time. If anything’s wrong, or you’d rather it wasn’t listed, just reply.
+
+Happy travels,
+Angie
+
+--
+I’m writing to you personally about your event. If you’d rather not hear from me again, just reply and I won’t.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

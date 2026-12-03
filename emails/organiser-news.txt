@@ -1,0 +1,20 @@
+Subject: New for organisers: {feature}
+
+Feature pages, now open.
+
+Hi {name},
+
+You asked to hear when feature pages were ready to try. They are.
+
+{What it is in one or two sentences. What it costs, if anything. Who it’s for.}
+
+Try it: {link}
+
+Questions or ideas? Just reply.
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you joined the organiser early-access list on vivafolia.com. Unsubscribe ({unsub_url})
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

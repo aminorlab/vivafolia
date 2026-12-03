@@ -1,0 +1,18 @@
+Subject: About your suggestion: {event}
+
+Not this time, sorry.
+
+Hi {name},
+
+Thanks for suggesting Night Food Walk. I couldn’t add it this time, because I couldn’t find an official page for it, and I only list events I can check at the source.
+
+Other reasons, pick one: it isn’t open to the public · {country} isn’t on Vivafolia yet, so I’ve kept your suggestion for when it is · it’s already listed as {listing}.
+
+If something changes, like an official page going up, just reply and I’ll look again.
+
+Happy travels,
+Angie
+
+--
+You’re getting this in reply to a message you sent through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

@@ -1,0 +1,24 @@
+Subject: Thanks, I’ll check {listing}
+
+Thanks for the fix.
+
+Hi {name},
+
+Thanks for letting me know about this listing. I’ll check what you sent against the official page and update it if something has changed.
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+
+What you sent
+What’s wrong: Times
+You said: “The ice sculptures are lit until 10 pm, not 9 pm.”
+Reference: #1043
+
+I’ll email you when it’s done.
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you sent a message through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

@@ -1,0 +1,28 @@
+Subject: Thanks for suggesting {event}
+
+Thanks, I’ve got it.
+
+Hi {name},
+
+Thanks for suggesting Riverside Lantern Walk. I check every listing against the official page before it goes up, so here’s what happens next.
+
+What happens next
+1. I check the official page, within 2 working days.
+2. If it’s a fit, I write a short listing in my own words.
+3. When it’s live, I’ll email you the link.
+
+What you sent
+Event: Riverside Lantern Walk
+Official page: lanternwalk.example.com
+Where: Chiang Mai, Thailand
+When: March
+Reference: #1042
+
+If you organise it, you can claim it once it’s live to confirm the details and see how many travellers find it.
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you sent a message through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

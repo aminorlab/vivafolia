@@ -1,0 +1,21 @@
+Subject: It’s live: {listing}
+
+It’s live.
+
+Hi {name},
+
+Thanks again for suggesting this. It’s now on Vivafolia, with a link straight to the official site.
+
+Riverside Lantern Walk 2027
+Lantern festival · 12 – 14 Mar 2027 · Riverside, Chiang Mai · Free
+
+See the listing: {link}
+
+Is it yours? Claim it to confirm the details and see how many travellers find it.
+
+Happy travels,
+Angie
+
+--
+You’re getting this in reply to a message you sent through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

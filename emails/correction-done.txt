@@ -1,0 +1,25 @@
+Subject: Updated: {listing}
+
+All fixed.
+
+Hi {name},
+
+Thanks for the correction. I checked it against the official page and updated the listing.
+
+What changed
+Times: Was 5 pm – 9 pm. Now 5 pm – 10 pm.
+Checked: snowfes.com · 2 Dec 2026
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+
+See the listing: {link}
+
+If nothing changed, say instead: I checked the official page, and it still shows {as_listed}, so I’ve left the listing as it is. If you have a newer source, reply with the link and I’ll look again.
+
+Happy travels,
+Angie
+
+--
+You’re getting this in reply to a message you sent through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

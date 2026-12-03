@@ -1,0 +1,20 @@
+Subject: You’re on the list
+
+You’re on the list.
+
+Hi {name},
+
+Thanks for your interest in what’s next for organisers. None of these tools are ready yet, and plans may change, but you’ll be among the first to try them.
+
+You picked: Feature page, Sustainability
+
+I’ll only email you about organiser tools, and not often. Got an idea, or something you’d love to see? Just reply.
+
+See what’s in the works: https://vivafolia.com/list-your-event#works
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you joined the organiser early-access list on vivafolia.com. Unsubscribe ({unsub_url})
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

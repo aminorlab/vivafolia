@@ -1,0 +1,33 @@
+Subject: {subject}
+
+A short heading with one italic phrase.
+
+Hi {name},
+
+Body text in Manrope 16px. Event names go in bold, and links look like this.
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+✓ Details confirmed by the organiser
+
+Details
+Reference: #1044
+Sent: 2 Dec 2026
+
+1. A numbered list for “what happens next”.
+2. Up to three items.
+
+A note, for a tip or an alternative wording.
+
+1,240 page views · 96 clicks to your site · 61% from abroad
+
+One main button: {link}
+
+Optional small print under the button.
+
+Happy travels,
+Angie
+
+--
+{why_you_got_this_email} Unsubscribe ({unsub_url}) (only on list and report emails)
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

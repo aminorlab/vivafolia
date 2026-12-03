@@ -1,0 +1,27 @@
+Subject: {listing} is yours on Vivafolia
+
+It’s yours.
+
+Hi {name},
+
+You’re now confirmed as the organiser of this listing.
+
+Sapporo Snow Festival 2027
+Winter festival · 4 – 11 Feb 2027 · Odori Park, Sapporo · Free
+✓ Details confirmed by the organiser
+
+What changes
+✓ The listing shows “Details confirmed by the organiser”.
+✓ Ask for your report any time: just reply to this email.
+✓ Your messages go to the top of my inbox.
+
+See your report: {link}
+
+You can’t edit the listing yourself yet. To change anything, just reply to this email.
+
+Happy travels,
+Angie
+
+--
+You’re getting this in reply to a message you sent through vivafolia.com.
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy

@@ -1,0 +1,31 @@
+Subject: {listing}: your {month} on Vivafolia
+
+Your November, in numbers.
+
+Hi {name},
+
+Here’s how travellers found Sapporo Snow Festival on Vivafolia in November.
+
+1,240 page views · 96 clicks to your site · 61% from abroad
+
+Where they came from
+Singapore: 39%
+Australia: 18%
+Hong Kong: 12%
+Malaysia: 9%
+United States: 6%
+
+Planning ahead: Half looked 58 days or more before it starts
+Searches that found it: “sapporo snow festival 2027 dates”, “sapporo february events”
+Compared with: The most viewed of 14 Japan listings in November
+
+See the full report: {link}
+
+Something changed, like times or prices? Reply and I’ll update the listing first.
+
+Happy travels,
+Angie
+
+--
+You’re getting this because you claimed {listing} on Vivafolia. Stop monthly reports ({stop_url})
+Vivafolia · {business_address} · https://vivafolia.com · Privacy: https://vivafolia.com/privacy
