@@ -15,8 +15,7 @@ PRELAUNCH = "true"
 [[d1_databases]]
 binding = "DB"
 database_name = "vivafolia"
-# TODO(Angie): run `npx wrangler d1 create vivafolia` and paste the database_id here.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "48467a36-b615-449c-b13a-72f8d65c77d3"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
@@ -41,8 +40,7 @@ PRELAUNCH = "false"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "vivafolia-staging"
-# TODO(Angie): run `npx wrangler d1 create vivafolia-staging` and paste the database_id here.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "dc7f314f-f4d3-447f-b2ef-6ca67afb6275"
 migrations_dir = "migrations"
 
 [[env.staging.r2_buckets]]
