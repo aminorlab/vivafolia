@@ -31,7 +31,7 @@ CREATE TABLE categories (                                          -- the 8 draw
   id     TEXT PRIMARY KEY,                                         -- lights, street, heritage, cultural, music, fire, food, seasonal
   label  TEXT NOT NULL,
   sort   INTEGER NOT NULL,
-  bg     TEXT NOT NULL CHECK (bg GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  bg     TEXT NOT NULL CHECK (length(bg) = 7 AND substr(bg, 1, 1) = '#' AND substr(bg, 2) NOT GLOB '*[^0-9A-Fa-f]*'),
   ink    TEXT NOT NULL,                                            -- '#244B50' on light backgrounds, '#FFFFFF' on dark
   svg    TEXT NOT NULL                                             -- inner SVG for viewBox 0 0 48 48
 );
