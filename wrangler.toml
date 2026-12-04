@@ -40,7 +40,7 @@ PRELAUNCH = "false"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "vivafolia-staging"
-database_id = "dc7f314f-f4d3-447f-b2ef-6ca67afb6275"
+database_id = "0ae9bce4-0e04-4b54-ba67-9ef50745eee1"
 migrations_dir = "migrations"
 
 [[env.staging.r2_buckets]]
