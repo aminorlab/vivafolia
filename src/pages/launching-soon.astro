@@ -1,0 +1,57 @@
+---
+// What vivafolia.com shows before launch (BRIEF §8): a logo and "Coming soon". No JavaScript, no links.
+// Astro idea: `prerender = true` builds this page to plain HTML once, at build time.
+export const prerender = true;
+
+import '@fontsource/bricolage-grotesque/latin-600.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vivafolia · Coming soon</title>
+    <meta
+      name="description"
+      content="Vivafolia: festivals and events wherever you’re travelling. Coming soon."
+    />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/logo/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png" />
+  </head>
+  <body>
+    <main>
+      <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="240" height="68" />
+      <h1>Coming soon</h1>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: #fffefc;
+    color: #383238;
+  }
+  main {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  h1 {
+    margin: 0;
+    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: clamp(40px, 7vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+</style>
