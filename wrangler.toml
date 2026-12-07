@@ -6,6 +6,8 @@
 # The adapter fills in `main` and the static-assets binding itself.
 name = "vivafolia"
 compatibility_date = "2026-11-01"
+# Preview URLs (one per branch build) exist on staging only; production has none.
+preview_urls = false
 
 [vars]
 # While "true", every public route shows the launching soon page. Only /admin and /api/admin stay reachable
@@ -33,6 +35,8 @@ crons = []
 # ───────────────────────── Staging ─────────────────────────
 [env.staging]
 name = "vivafolia-staging"
+# Each branch build gets its own preview URL, covered by its own Access application (its own AUD).
+preview_urls = true
 
 [env.staging.vars]
 PRELAUNCH = "false"

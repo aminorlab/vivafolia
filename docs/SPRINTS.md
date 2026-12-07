@@ -95,6 +95,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 
 **Build (AI tool + Angie's review)**
 - Access JWT check on /admin and /api/admin (401 without a valid token, 403 if the email isn't in team_members); audit_log written on every change **(L)**
+- On staging the JWT check must accept **two Access audiences (AUDs)**: staging.vivafolia.com and its preview URLs have separate Access applications. Production accepts one. Read them from a comma-separated `ACCESS_AUD` secret **(L)**
 - Listings table: search, filters (country, status, kind, month), All / Festivals / Events **(L)**
 - Listing editor: What, When (date status, times switch, postponed/cancelled), Where (scope, address, city suggestions, map link), Cost & link, Sources; autosave drafts **(L)**
 - Shared Zod validation; Before you publish checklist; 'Publish · n to fix'; duplicate warning **(L)**
