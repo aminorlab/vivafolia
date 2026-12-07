@@ -72,3 +72,39 @@ export interface PlaceRow {
   listings: number;
   upcoming: number;
 }
+
+/** One time slot of a listing, in the venue's local time. */
+export interface ListingTime {
+  days: string; // 'all', or a label such as '24 & 31 Dec'
+  start_time: string; // 'HH:MM'
+  end_time: string | null; // earlier than start_time = next day
+  last_entry: string | null;
+}
+
+/** Where a fact came from, shown as "From {domain}". */
+export interface ListingSource {
+  url: string;
+  domain: string;
+  note: string | null;
+  last_checked: string | null; // 'YYYY-MM-DD'; null = "Not checked yet"
+  is_primary: 0 | 1;
+}
+
+/** One year of a yearly festival, for the "Every year" table. */
+export interface EditionRow {
+  id: string;
+  edition_year: number;
+  date_status: 'confirmed' | 'expected' | 'tba';
+  start_date: string | null;
+  end_date: string | null;
+  change_status: 'none' | 'postponed' | 'cancelled';
+}
+
+/** A category and its drawing (the inner SVG of a 48×48 box). */
+export interface Category {
+  id: string;
+  label: string;
+  bg: string;
+  ink: string;
+  svg: string;
+}

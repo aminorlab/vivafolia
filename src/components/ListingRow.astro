@@ -1,0 +1,145 @@
+---
+// One listing as a row: date tile, category drawing, name, "dates · place · type". Used on the listing
+// page now and on the landing and Country pages later (DESIGN.md, Listing row).
+import { formatDateShort, formatDateLong } from '../lib/format';
+import { displayName, placeShort } from '../lib/listing-view';
+import type { Category, PublicListing } from '../lib/types';
+import CategoryBadge from './CategoryBadge.astro';
+
+interface Props {
+  listing: PublicListing;
+  category: Category | null;
+  /** Show the country (landing page, "anywhere"). */
+  showCountry?: boolean;
+}
+const { listing: l, category, showCountry = false } = Astro.props;
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const tileMonth = l.start_date
+  ? MONTHS[Number(l.start_date.slice(5, 7)) - 1]
+  : l.month_hint
+    ? MONTHS[l.month_hint - 1]
+    : '';
+const tileDay = l.start_date ? String(Number(l.start_date.slice(8, 10))) : 'TBA';
+
+let when: string;
+if (l.start_date) {
+  when =
+    l.end_date && l.end_date !== l.start_date
+      ? `${formatDateShort(l.start_date, l.end_date)} ${l.end_date.slice(0, 4)}`
+      : formatDateLong(l.start_date);
+} else {
+  when = l.usually_text ?? 'Dates not announced yet';
+}
+if (l.date_status === 'expected') when = `Expected ${when}`;
+const notice =
+  l.change_status === 'postponed'
+    ? 'Postponed'
+    : l.change_status === 'cancelled'
+      ? 'Cancelled'
+      : '';
+const meta = [
+  when,
+  placeShort(l),
+  showCountry ? l.country_name : '',
+  l.kind === 'festival' ? 'Festival' : 'Event',
+]
+  .filter(Boolean)
+  .join(' · ');
+---
+
+<a class="row" href={l.path}>
+  <span class="tile">
+    <span class="month">{tileMonth}</span>
+    <span class="day" class:list={{ tba: !l.start_date }}>
+      {tileDay}
+    </span>
+  </span>
+  <CategoryBadge category={category} />
+  <span class="text">
+    <b>
+      {displayName(l)}
+      {notice && <span class="notice">{notice}</span>}
+    </b>
+    <span class="meta">{meta}</span>
+  </span>
+  <span class="chev" aria-hidden="true">
+    ›
+  </span>
+</a>
+
+<style>
+  .row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: var(--foreground);
+    background: var(--background);
+  }
+  .row:hover {
+    box-shadow: var(--shadow-card);
+  }
+  .tile {
+    width: 58px;
+    flex: none;
+    border-radius: 14px;
+    background: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .month {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    min-height: 1em;
+  }
+  .day {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1;
+  }
+  .day.tba {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  b {
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .notice {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    background: var(--accent-tint);
+    border-radius: var(--radius-pill);
+    padding: 2px 8px;
+  }
+  .meta {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .chev {
+    color: var(--secondary);
+    font-weight: 700;
+  }
+  @media (max-width: 480px) {
+    .row {
+      gap: 12px;
+      padding: 12px;
+    }
+  }
+</style>

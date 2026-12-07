@@ -22,6 +22,8 @@ export interface ListingFilters {
   category?: string;
   kind?: 'festival' | 'event';
   festival?: string; // a festival edition id: its events
+  series?: string; // a series id: all its editions
+  id?: string; // one listing id
 }
 
 /**
@@ -62,6 +64,14 @@ export async function listPublicListings(
   if (filters.kind) {
     where.push('kind = ?');
     args.push(filters.kind);
+  }
+  if (filters.series) {
+    where.push('series_id = ?');
+    args.push(filters.series);
+  }
+  if (filters.id) {
+    where.push('id = ?');
+    args.push(filters.id);
   }
   if (filters.festival) {
     where.push('festival_id = ?');

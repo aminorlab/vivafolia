@@ -1,0 +1,27 @@
+---
+// Placeholder 404. The real page ("This one's not here", the live countries) is built in Sprint 1, story 5.
+// Astro serves this page, with status 404, for any address that matches nothing.
+export const prerender = false;
+import PublicLayout from '../layouts/PublicLayout.astro';
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<PublicLayout title="Page not found · Vivafolia" noindex>
+  <section class="container nf">
+    <h1>This one’s not here.</h1>
+    <p>That address doesn’t match a page on Vivafolia.</p>
+  </section>
+</PublicLayout>
+
+<style>
+  .nf {
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(38px, 5vw, 56px);
+    margin: 0 0 12px;
+  }
+</style>
