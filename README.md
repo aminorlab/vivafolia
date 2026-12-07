@@ -14,7 +14,7 @@ npm run db:seed                  # sample data: local and staging only, never pr
 npm run dev                      # http://localhost:4321/health lists the live countries
 ```
 
-Other commands: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (Vitest, runs in the Workers runtime), `npm run test:e2e` (Playwright, needs the local database migrated and seeded).
+Other commands: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (Vitest, runs in the Workers runtime), `npm run test:e2e` (Playwright, needs the local database migrated and seeded; run `npx playwright install chromium` once), `npm run test:prelaunch` (builds the Worker and checks that every route shows the launching soon page with an empty database).
 
 If `npm install` fails on peer dependencies, check the versions in `package.json` before using `--force`.
 
