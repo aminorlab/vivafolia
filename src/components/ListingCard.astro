@@ -1,0 +1,207 @@
+---
+// A listing in the Country page's list: the same row as the listing page's, with its facts and the
+// official link. `hidden` is set by the server for the first render; the filter island toggles it later.
+import { displayName, whenShort } from '../lib/listing-view';
+import { appleMapLink, mapLink } from '../lib/maps';
+import { formatDateLong } from '../lib/format';
+import type { Category, PublicListing } from '../lib/types';
+import CategoryBadge from './CategoryBadge.astro';
+
+interface Props {
+  listing: PublicListing;
+  category: Category | null;
+  source: { domain: string; last_checked: string | null } | null;
+  /** Name of the festival this event is during, if any. */
+  during: string | null;
+  hidden?: boolean;
+}
+const { listing: l, category, source, during, hidden = false } = Astro.props;
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const tileMonth = l.start_date
+  ? MONTHS[Number(l.start_date.slice(5, 7)) - 1]
+  : l.month_hint
+    ? MONTHS[l.month_hint - 1]
+    : '';
+const tileDay = l.start_date ? String(Number(l.start_date.slice(8, 10))) : 'TBA';
+const where = l.location_scope === 'country' ? `Across ${l.country_name}` : l.venue_name;
+const map = mapLink(l);
+const apple = appleMapLink(l);
+const tags = [l.kind === 'festival' ? 'Festival' : 'Event', l.type_label]
+  .filter(Boolean)
+  .join(' · ');
+const notice =
+  l.change_status === 'postponed'
+    ? 'Postponed'
+    : l.change_status === 'cancelled'
+      ? 'Cancelled'
+      : '';
+---
+
+<li class="card" data-card data-id={l.id} hidden={hidden}>
+  <div class="tile">
+    <span class="month">{tileMonth}</span>
+    <span class="day" class:list={{ tba: !l.start_date }}>
+      {tileDay}
+    </span>
+  </div>
+  <CategoryBadge category={category} size={48} />
+  <div class="body">
+    <p class="tags">
+      {tags}
+      {notice && <span class="notice">{notice}</span>}
+    </p>
+    <h3>
+      <a href={l.path}>{displayName(l)}</a>
+    </h3>
+    {during && <p class="during">During {during}</p>}
+    <p class="line">{l.one_line}</p>
+    <p class="facts">
+      <span>{whenShort(l)}</span>
+      <span>{where}</span>
+      {map && (
+        <a class="map" href={map} data-apple-href={apple} target="_blank" rel="noopener">
+          Map ↗
+        </a>
+      )}
+      <span>{l.cost_text}</span>
+    </p>
+    <p class="source">
+      {source
+        ? `From ${source.domain} · ${source.last_checked ? 'checked ' + formatDateLong(source.last_checked) : 'not checked yet'}`
+        : 'Not checked yet'}
+    </p>
+  </div>
+  <a class="official" href={l.official_url} target="_blank" rel="noopener">
+    Official site ↗
+  </a>
+</li>
+
+<style>
+  .card {
+    list-style: none;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 18px;
+    background: var(--background);
+  }
+  .card[hidden] {
+    display: none;
+  }
+  .tile {
+    width: 58px;
+    flex: none;
+    border-radius: 14px;
+    background: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+  }
+  .month {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    min-height: 1em;
+  }
+  .day {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1;
+  }
+  .day.tba {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  p {
+    margin: 0;
+  }
+  .tags {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .notice {
+    margin-left: 8px;
+    background: var(--accent-tint);
+    border-radius: var(--radius-pill);
+    padding: 2px 8px;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  h3 a {
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+  }
+  .during {
+    font-size: 14px;
+    color: var(--secondary);
+    font-weight: 600;
+  }
+  .line {
+    color: var(--muted-foreground);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .map {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .source {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    opacity: 0.85;
+  }
+  .official {
+    flex: none;
+    align-self: center;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* Phones: tile and drawing on one line, then the text, then the button, each full width. */
+  @media (max-width: 640px) {
+    .card {
+      flex-wrap: wrap;
+      gap: 10px 12px;
+    }
+    .body {
+      order: 3;
+      flex: 1 1 100%;
+    }
+    .official {
+      order: 4;
+      align-self: flex-start;
+    }
+  }
+</style>

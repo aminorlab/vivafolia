@@ -238,3 +238,17 @@ export function editionTable(
       return { year: e.edition_year, dates, tag };
     });
 }
+
+/** One-line dates for list rows: '4 – 11 Feb 2027', 'Expected 5 – 7 Feb 2027', or the usual timing. */
+export function whenShort(l: PublicListing): string {
+  let when: string;
+  if (l.start_date) {
+    when =
+      l.end_date && l.end_date !== l.start_date
+        ? `${formatDateShort(l.start_date, l.end_date)} ${l.end_date.slice(0, 4)}`
+        : formatDateLong(l.start_date);
+  } else {
+    when = l.usually_text ?? 'Dates not announced yet';
+  }
+  return l.date_status === 'expected' ? `Expected ${when}` : when;
+}

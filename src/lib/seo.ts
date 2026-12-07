@@ -110,3 +110,39 @@ export function listingJsonLd(l: PublicListing, canonical: string): Record<strin
 export function jsonLdScript(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
+
+/** "Festivals & events in Singapore: dates, places & official links · Vivafolia" (DESIGN.md, Country page). */
+export function countryTitle(countryName: string): string {
+  return `Festivals & events in ${countryName}: dates, places & official links · Vivafolia`;
+}
+
+/** From the counts: "12 festivals and 6 events in Singapore, soonest first… Next up: X (date)." */
+export function countryDescription(
+  countryName: string,
+  festivals: number,
+  events: number,
+  next: { name: string; when: string } | null,
+): string {
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const counts =
+    festivals + events === 0
+      ? `Festivals and events in ${countryName}`
+      : `${[festivals ? plural(festivals, 'festival') : '', events ? plural(events, 'event') : ''].filter(Boolean).join(' and ')} in ${countryName}`;
+  const base = `${counts}, soonest first, each with dates, a map and a link to the official site.`;
+  const withNext = next ? `${base} Next up: ${next.name}, ${next.when}.` : base;
+  return withNext.length <= DESCRIPTION_MAX ? withNext : base;
+}
+
+/** An ItemList of the listing pages on a Country page (each address once, in order). */
+export function countryJsonLd(paths: string[], site: string = SITE): Record<string, unknown> {
+  const unique = [...new Set(paths)];
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: unique.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      url: canonicalUrl(p, site),
+    })),
+  };
+}

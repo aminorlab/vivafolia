@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { formatDateSpan } from '../../src/lib/format';
 import {
   canonicalUrl,
+  countryDescription,
+  countryJsonLd,
+  countryTitle,
   jsonLdScript,
   listingDescription,
   listingJsonLd,
@@ -203,5 +206,44 @@ describe('jsonLdScript', () => {
     const out = jsonLdScript({ name: '</script><script>alert(1)</script>' });
     expect(out).not.toContain('<');
     expect(JSON.parse(out).name).toBe('</script><script>alert(1)</script>');
+  });
+});
+
+describe('Country page metadata', () => {
+  it('has the title from DESIGN.md', () => {
+    expect(countryTitle('Singapore')).toBe(
+      'Festivals & events in Singapore: dates, places & official links · Vivafolia',
+    );
+  });
+  it('describes the counts and what is next, within 160 characters', () => {
+    const d = countryDescription('Japan', 1, 1, {
+      name: 'Sapporo Snow Festival 2027',
+      when: '4 – 11 Feb 2027',
+    });
+    expect(d).toBe(
+      '1 festival and 1 event in Japan, soonest first, each with dates, a map and a link to the official site. Next up: Sapporo Snow Festival 2027, 4 – 11 Feb 2027.',
+    );
+    expect(d.length).toBeLessThanOrEqual(160);
+  });
+  it('drops "Next up" rather than go over 160, and copes with an empty country', () => {
+    const long = countryDescription('Singapore', 12, 30, {
+      name: 'A Very Long Festival Name Indeed',
+      when: 'Thu 4 – Thu 11 February 2027',
+    });
+    expect(long).not.toContain('Next up');
+    expect(long.length).toBeLessThanOrEqual(160);
+    expect(countryDescription('Nowhere', 0, 0, null)).toBe(
+      'Festivals and events in Nowhere, soonest first, each with dates, a map and a link to the official site.',
+    );
+  });
+  it('lists each listing page once, in order, as an ItemList', () => {
+    expect(countryJsonLd(['/japan/a', '/japan/b', '/japan/a'])).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, url: 'https://vivafolia.com/japan/a' },
+        { '@type': 'ListItem', position: 2, url: 'https://vivafolia.com/japan/b' },
+      ],
+    });
   });
 });

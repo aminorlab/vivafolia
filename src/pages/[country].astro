@@ -1,0 +1,623 @@
+---
+// The Country page: /{country} for a live country (ADMIN.md, Public pages; DESIGN.md, Country page).
+// Astro idea: a file named [country].astro matches any one-part address. Static pages such as /health win over it.
+// The cards are rendered here, on the server, so the page reads well before JavaScript loads; the
+// CountryExplorer island only filters them.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import CategoryBadge from '../components/CategoryBadge.astro';
+import CountryExplorer from '../components/CountryExplorer.vue';
+import LeafArt from '../components/LeafArt.astro';
+import ListingCard from '../components/ListingCard.astro';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { getLiveCountryBySlug } from '../lib/db/countries';
+import { getCountryTiles, getPrimarySources } from '../lib/db/country-page';
+import { getCategoryMap } from '../lib/db/listing-page';
+import { listPublicListings } from '../lib/db/listings';
+import {
+  daysLeft,
+  groupByMonth,
+  isOnNow,
+  isOver,
+  matches,
+  metaOf,
+  monthWindow,
+  nextToStart,
+  parseFilters,
+  yearlyRows,
+} from '../lib/country-view';
+import { formatDateLong, formatDateShort, todayInTz, tzOffsetLabel } from '../lib/format';
+import { displayName, whenShort } from '../lib/listing-view';
+import { canonicalUrl, countryDescription, countryJsonLd, countryTitle } from '../lib/seo';
+
+const slug = Astro.params.country ?? '';
+const country = await getLiveCountryBySlug(env.DB, slug);
+if (!country) return new Response(null, { status: 404 }); // hidden countries have no page (Coming soon: story 5)
+
+const now = new Date();
+const today = todayInTz(country.tz, now);
+const slots = monthWindow(today);
+
+const [everything, categories, sources, tiles] = await Promise.all([
+  listPublicListings(env.DB, { country: slug }),
+  getCategoryMap(env.DB),
+  getPrimarySources(env.DB, country.id),
+  getCountryTiles(env.DB, country.id, now),
+]);
+const listings = everything.filter((l) => !isOver(l, now)); // finished listings stay out until archived
+const byId = new Map(listings.map((l) => [l.id, l]));
+
+const items = listings.map(metaOf);
+const presentCategories = [
+  ...new Set(listings.map((l) => l.category_id).filter((c): c is string => !!c)),
+]
+  .map((id) => categories.get(id))
+  .filter((c): c is NonNullable<typeof c> => !!c)
+  .sort((a, b) => a.label.localeCompare(b.label));
+const filters = parseFilters(
+  Astro.url.searchParams,
+  presentCategories.map((c) => c.id),
+);
+const visibleIds = new Set(items.filter((m) => matches(m, filters, slots)).map((m) => m.id));
+const groups = groupByMonth(listings, today);
+const noFilter = !filters.month && !filters.category && !filters.kind;
+
+const festivals = listings.filter((l) => l.kind === 'festival').length;
+const events = listings.filter((l) => l.kind === 'event').length;
+const onNow = listings.filter((l) => isOnNow(l, now));
+const next = nextToStart(listings, now);
+const yearly = yearlyRows(everything, today);
+const canonical = canonicalUrl(`/${country.slug}`, Astro.site?.toString());
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
+---
+
+<PublicLayout
+  title={countryTitle(country.name)}
+  description={countryDescription(
+    country.name,
+    festivals,
+    events,
+    next ? { name: displayName(next), when: whenShort(next) } : null,
+  )}
+  canonical={canonical}
+  jsonLd={[
+    countryJsonLd(
+      listings.map((l) => l.path),
+      Astro.site?.toString(),
+    ),
+  ]}
+>
+  <section class="hero">
+    <div class="container hero-in">
+      <div class="hero-text">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">All destinations</a> › <span aria-current="page">{country.name}</span>
+        </nav>
+        <p class="eyebrow">{country.region} · Country guide</p>
+        <h1>Festivals &amp; events in {country.name}</h1>
+        {country.intro && <p class="intro">{country.intro}</p>}
+        <p class="stats">
+          <span>
+            <b>{festivals}</b> {festivals === 1 ? 'festival' : 'festivals'}
+          </span>
+          <span>
+            <b>{events}</b> {events === 1 ? 'event' : 'events'}
+          </span>
+          <span>
+            <b>{onNow.length}</b> on now
+          </span>
+        </p>
+        {next && (
+          <p class="next">
+            Next to start: <a href={next.path}>{displayName(next)} ›</a>
+            <span class="next-when">{whenShort(next)}</span>
+          </p>
+        )}
+        <p class="note">
+          Every listing links to its official site and shows when we last checked it. Shown in{' '}
+          {country.name} time ({tzOffsetLabel(country.tz, now)}).
+        </p>
+      </div>
+      <figure class="photo" aria-hidden="true">
+        <div class="photo-art">
+          <LeafArt size={150} />
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  {onNow.length > 0 && (
+    <section class="now" aria-labelledby="now-h">
+      <div class="container">
+        <h2 id="now-h">On now in {country.name}</h2>
+        <p class="now-sub">Already here? These are running today, {formatDateLong(today)}.</p>
+        <ul class="now-cards">
+          {onNow.map((l) => (
+            <li class="now-card">
+              <div class="now-top">
+                <CategoryBadge category={categories.get(l.category_id ?? '') ?? null} size={44} />
+                <span class="now-type">
+                  {l.type_label || (l.kind === 'festival' ? 'Festival' : 'Event')}
+                </span>
+                <span class="now-left">{daysLeft(l, now)}</span>
+              </div>
+              <h3>
+                <a href={l.path}>{displayName(l)}</a>
+              </h3>
+              <p class="now-meta">
+                Until {formatDateShort(l.end_date ?? l.start_date!, null)} ·{' '}
+                {l.location_scope === 'country' ? `Across ${l.country_name}` : l.venue_name} ·{' '}
+                {l.cost_text}
+              </p>
+              <a class="now-official" href={l.official_url} target="_blank" rel="noopener">
+                Official site ↗
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <section class="container explore">
+    <CountryExplorer
+      client:idle
+      items={items}
+      slots={slots}
+      categories={presentCategories.map((c) => ({ id: c.id, label: c.label }))}
+      initial={filters}
+      countryName={country.name}
+      countrySlug={country.slug}
+    />
+
+    <div id="country-list" class:list={['list', { flat: !!filters.month, filtered: !noFilter }]}>
+      {groups.map((g) => {
+        const shown = g.listings.filter((l) => visibleIds.has(l.id)).length;
+        return (
+          <section class="group" data-group={g.key} hidden={shown === 0}>
+            <h2 class="group-head">
+              {g.title}
+              <span class="group-count" data-group-count>
+                {shown} {shown === 1 ? 'listing' : 'listings'}
+              </span>
+              {g.key !== 'tba' && (g.running > 0 || g.starting > 0) && (
+                <span class="group-sub">
+                  {[
+                    g.running ? `${g.running} on now` : '',
+                    g.starting ? `${g.starting} starting` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              )}
+            </h2>
+            <ul class="cards">
+              {g.listings.map((l) => (
+                <ListingCard
+                  listing={l}
+                  category={categories.get(l.category_id ?? '') ?? null}
+                  source={sources.get(l.id) ?? null}
+                  during={
+                    l.festival_id && byId.get(l.festival_id)
+                      ? displayName(byId.get(l.festival_id)!)
+                      : null
+                  }
+                  hidden={!visibleIds.has(l.id)}
+                />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  </section>
+
+  {yearly.length > 0 && (
+    <section class="container yearly">
+      <h2>Every year in {country.name}</h2>
+      <p class="hint">Planning further ahead? These come back every year, around the same time.</p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Festival or event</th>
+            <th scope="col">Usually</th>
+            <th scope="col">Next</th>
+          </tr>
+        </thead>
+        <tbody>
+          {yearly.map((y) => (
+            <tr>
+              <th scope="row">
+                <CategoryBadge category={categories.get(y.categoryId ?? '') ?? null} size={32} />
+                <a href={y.path}>{y.name}</a>
+              </th>
+              <td>{y.usually.replace(/^Usually /, '') || '–'}</td>
+              <td>{y.next}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )}
+
+  {tiles.length > 0 && (
+    <section class="container more">
+      <h2>More places on Vivafolia</h2>
+      <ul class="tiles">
+        {tiles.map((t) => (
+          <li>
+            <a class="tile" href={`/${t.country.slug}`}>
+              <b>{t.country.name}</b>
+              <span>
+                {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
+                {t.events === 1 ? 'event' : 'events'}
+              </span>
+              {t.next && <span class="tile-next">Next: {displayName(t.next)}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="all">
+        <a href="/">All destinations ›</a>
+      </p>
+    </section>
+  )}
+
+  <section class="container gathered">
+    <div class="gathered-in">
+      <div>
+        <h2>Gathered by a traveller, for travellers</h2>
+        <p>
+          Every listing here was found on public sites and is kept short on purpose. Dates and
+          prices can change, so always check the official site before you plan around it.
+        </p>
+      </div>
+      <p class="gathered-links">
+        <a href={`/contact?type=suggest&country=${country.slug}`}>Suggest an event</a>
+        <a href="/contact?type=claim">Is a listing yours?</a>
+      </p>
+    </div>
+  </section>
+
+  <script is:inline>
+    // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
+    if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints !== 0) {
+      document.querySelectorAll('a[data-apple-href]').forEach(function (a) {
+        const h = a.getAttribute('data-apple-href');
+        if (h) a.setAttribute('href', h);
+      });
+    }
+  </script>
+</PublicLayout>
+
+<style>
+  .hero {
+    background: var(--muted);
+  }
+  .hero-in {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    padding-top: 24px;
+    padding-bottom: 40px;
+    align-items: center;
+  }
+  .hero-text {
+    flex: 1 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .crumbs {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .crumbs a {
+    color: var(--secondary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .eyebrow {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(38px, 6vw, 72px);
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+  }
+  .intro {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+    max-width: 640px;
+  }
+  .stats {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    font-size: 16px;
+  }
+  .stats b {
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .next {
+    margin: 0;
+  }
+  .next a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .next-when {
+    margin-left: 10px;
+    color: var(--muted-foreground);
+  }
+  .note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .photo {
+    flex: 1 1 340px;
+    margin: 0;
+    display: flex;
+  }
+  .photo-art {
+    flex: 1;
+    min-height: 260px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #1b3a3e 0%, #3e6b70 60%, #e98243 160%);
+    display: grid;
+    place-items: center;
+  }
+  .now {
+    background: var(--inverse);
+    color: var(--inverse-foreground);
+    padding: 36px 0;
+  }
+  .now h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 28px;
+  }
+  .now-sub {
+    margin: 4px 0 18px;
+    color: var(--secondary-light);
+  }
+  .now-cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .now-card {
+    background: rgba(255, 254, 252, 0.08);
+    border: 1px solid rgba(255, 254, 252, 0.18);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .now-top {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .now-type {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--primary-light);
+    flex: 1;
+  }
+  .now-left {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    padding: 3px 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .now-card h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+  }
+  .now-card h3 a {
+    text-decoration: none;
+  }
+  .now-meta {
+    margin: 0;
+    font-size: 14px;
+    color: var(--secondary-light);
+  }
+  .now-official {
+    align-self: flex-start;
+    color: var(--primary-light);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .explore {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .list {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .group[hidden] {
+    display: none;
+  }
+  .group-head {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .group-count,
+  .group-sub {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  /* A month picked: one list, no month headings. Filtered: no "on now / starting" detail. */
+  .list.flat .group-head {
+    display: none;
+  }
+  .list.filtered .group-sub {
+    display: none;
+  }
+  .cards {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .yearly,
+  .more {
+    padding-bottom: 40px;
+  }
+  .yearly h2,
+  .more h2,
+  .gathered h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 26px;
+    margin: 0 0 8px;
+  }
+  .hint {
+    margin: 0 0 14px;
+    color: var(--muted-foreground);
+  }
+  .yearly table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 15px;
+  }
+  .yearly thead th {
+    text-align: left;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    padding: 12px 16px;
+  }
+  .yearly tbody th,
+  .yearly td {
+    text-align: left;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .yearly tbody th {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 700;
+  }
+  .yearly tbody th a {
+    text-decoration: none;
+  }
+  .tiles {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    text-decoration: none;
+    height: 100%;
+  }
+  .tile b {
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+  .tile span {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .all a,
+  .gathered-links a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .gathered {
+    padding-bottom: 56px;
+  }
+  .gathered-in {
+    background: var(--muted);
+    border-radius: 24px;
+    padding: 24px 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .gathered-in p {
+    margin: 0;
+    max-width: 640px;
+  }
+  .gathered-links {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    .yearly thead {
+      display: none;
+    }
+    .yearly tr {
+      display: block;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+    }
+    .yearly tbody th,
+    .yearly td {
+      display: block;
+      border-top: 0;
+      padding: 4px 16px;
+    }
+    .yearly tbody th {
+      display: flex;
+    }
+  }
+</style>

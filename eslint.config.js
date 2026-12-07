@@ -24,5 +24,15 @@ export default [
     files: ['**/*.vue'],
     languageOptions: { parser: vueParser, parserOptions: { parser: tseslint.parser } },
   },
+  {
+    // Prettier owns how Vue templates are laid out; these style rules would fight it.
+    files: ['**/*.vue'],
+    rules: {
+      'vue/html-closing-bracket-newline': 'off',
+      'vue/html-indent': 'off',
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+    },
+  },
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
 ];

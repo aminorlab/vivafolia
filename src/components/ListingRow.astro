@@ -1,8 +1,7 @@
 ---
 // One listing as a row: date tile, category drawing, name, "dates · place · type". Used on the listing
 // page now and on the landing and Country pages later (DESIGN.md, Listing row).
-import { formatDateShort, formatDateLong } from '../lib/format';
-import { displayName, placeShort } from '../lib/listing-view';
+import { displayName, placeShort, whenShort } from '../lib/listing-view';
 import type { Category, PublicListing } from '../lib/types';
 import CategoryBadge from './CategoryBadge.astro';
 
@@ -22,16 +21,7 @@ const tileMonth = l.start_date
     : '';
 const tileDay = l.start_date ? String(Number(l.start_date.slice(8, 10))) : 'TBA';
 
-let when: string;
-if (l.start_date) {
-  when =
-    l.end_date && l.end_date !== l.start_date
-      ? `${formatDateShort(l.start_date, l.end_date)} ${l.end_date.slice(0, 4)}`
-      : formatDateLong(l.start_date);
-} else {
-  when = l.usually_text ?? 'Dates not announced yet';
-}
-if (l.date_status === 'expected') when = `Expected ${when}`;
+const when = whenShort(l);
 const notice =
   l.change_status === 'postponed'
     ? 'Postponed'
