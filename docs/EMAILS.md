@@ -31,7 +31,7 @@ Every email Vivafolia sends, with its wording and when it goes out. They all use
 - **Phones:** the side padding drops to 20px and the heading to 26px. The layout already fits without those rules, for clients that ignore them.
 - **Email-safe build:** tables and inline styles only, every colour set both as a `bgcolor` attribute and in CSS, px line-heights with `mso-line-height-rule: exactly`, preview text hidden with `mso-hide: all`. Each email is about 8–15KB, well under Gmail's 102KB clipping limit.
 - **Before launch:** send each email to real Gmail, Outlook.com, Yahoo and iCloud accounts and open them on a phone and in Outlook for Windows, or use a preview service such as Litmus or Email on Acid. Check images off, dark mode, the plain text and every link.
-- **Images:** only the logo, `logo@2x.png` (240×68, shown at 120×34), and its white version `logo-white@2x.png`, which dark mode swaps in where the email app allows it (Apple Mail, iOS, Outlook.com). Both are in `assets/email/` in the zip and served from `https://vivafolia.com/email/`. They have alt text, and the emails read fully with images off.
+- **Images:** only the logo, `logo@2x.png` (259×68, shown at 130×34), and its white version `logo-white@2x.png`, which dark mode swaps in where the email app allows it (Apple Mail, iOS, Outlook.com). Both are in `assets/email/` in the zip and served from `https://vivafolia.com/email/`. They have alt text, and the emails read fully with images off.
 
 ## Placeholders
 | Placeholder | Filled with |

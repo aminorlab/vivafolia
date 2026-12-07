@@ -33,11 +33,11 @@ Festival types use terracotta text and event types use Deep Teal. That's the onl
 - **Labels:** 12–13px, bold, uppercase, letter-spacing 0.12–0.16em (e.g. "WHEN ARE YOU TRAVELLING?", "WINTER FESTIVAL").
 
 ## Logo
-The wordmark "Vivafolia" in a heavy grotesque with two orange sparks above the "a". Files in `assets/logo/` (and in the project under `assets/`):
-- `vivafolia-logo.svg`: teal wordmark (#406B6F) + orange sparks (#D68651), for light backgrounds. PNGs at 400, 800 and 1600px wide.
+The wordmark "Vivafolia" in Bricolage Grotesque 800 (outlined, so no font is needed to show it) with two orange sparks above the "a". The artwork is about 3.8:1 (viewBox 396.3 × 104.2). Files in `public/logo/`:
+- `vivafolia-logo.svg`: Deep Teal wordmark (#244B50) + orange sparks (#D68651), for light backgrounds. PNGs at 400, 800 and 1600px wide.
 - `vivafolia-logo-white.svg`: white wordmark + orange sparks, for dark backgrounds (Deep Teal, #1B3A3E). Same PNG sizes.
 - **Favicon:** the two sparks alone: `favicon.svg`, `favicon.ico` (16, 32, 48), `favicon-16/32/192/512.png`, and `apple-touch-icon.png` (sparks on Soft White).
-- **Sizes:** site header 32px tall, admin sidebar 29px, footer 26px, emails 34px (`assets/email/logo@2x.png`, plus `logo-white@2x.png` for dark mode). Never stretch it, recolour it, or add the old leaves.
+- **Sizes:** site header 32px tall, admin sidebar 29px, footer 26px, emails 34px (`public/email/logo@2x.png`, 259 × 68 shown at 130 × 34, plus `logo-white@2x.png` for dark mode). Set the height and let the width follow (`width: auto`); never hard-code a width. Never stretch it, recolour it, or add the old leaves.
 - The leaf motif stays only as the photo fallback on country tiles.
 
 ## Shape and depth
