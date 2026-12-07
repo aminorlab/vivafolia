@@ -179,7 +179,7 @@ The prototypes run on a small template runtime in the browser and use sample dat
 |---|---|---|---|
 | Local | `wrangler dev` / `astro dev` | local D1 with `seed/sample_data.sql` | none |
 | Staging | a `workers.dev` address or `staging.vivafolia.com` | its own D1 with sample data | **whole site** behind Access |
-| Production | `vivafolia.com` | its own D1, empty at first; Angie enters real listings | until launch: `/` serves the **launching soon** page and everything else is behind Access; from launch: only `/admin` and `/api/admin` |
+| Production | `vivafolia.com` | its own D1, empty at first; Angie enters real listings | always: only `/admin` and `/api/admin` are behind Access. Until launch the `PRELAUNCH` variable is `"true"` and every public route serves the **launching soon** page without touching the database; on launch day it is set to `"false"` |
 
 Every pull request deploys a preview; `main` deploys to staging; production deploys are manual (a tagged release) until launch week.
 
@@ -225,6 +225,6 @@ We work in **one-week sprints** (plan in `docs/SPRINTS.md`).
 4. Create `src/styles/tokens.css` from DESIGN.md, self-host the two fonts, and build the public layout's header (logo) and footer (About · List your event · Contact · Privacy · Terms, the "not affiliated" line, ©).
 5. Add a temporary `/health` page that lists the live countries from D1.
 6. Set up CI (typecheck, lint, test) and deploy to staging behind Access.
-7. Put `launching-soon.html` live at `vivafolia.com/` as a static page (no JavaScript needed), with the rest of production behind Access.
+7. Put `launching-soon.html` live at `vivafolia.com/` as the page every public route shows while the `PRELAUNCH` variable is `"true"` (no JavaScript, no database; it runs on the Worker, because a middleware rewrite cannot reach a prerendered file). Access covers only `/admin/*` and `/api/admin/*`.
 
 **Done when:** staging, behind Access, shows `/health` reading from D1; `vivafolia.com` shows the launching soon page to everyone; CI is green; `npm run dev` works from a fresh clone, with the steps in the repo's README.

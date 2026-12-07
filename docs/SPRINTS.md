@@ -43,7 +43,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 - wrangler.toml with DB, IMAGES, STATS bindings; migrations + seed applied locally **(L)**
 - tokens.css, self-hosted fonts, public layout with header and footer **(L)**
 - CI (typecheck, lint, test) and staging deploy behind Access; /health lists live countries **(L)**
-- Launching soon page live at vivafolia.com/ (static); the rest of production behind Access **(L)**
+- Launching soon page live on every public route of vivafolia.com while `PRELAUNCH` is "true"; Access only on /admin/* and /api/admin/* **(L)**
 
 **Angie**
 - Cloudflare account; move vivafolia.com DNS to Cloudflare
@@ -252,7 +252,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 **Mon 8 – Fri 12 Mar (Hari Raya Puasa: Wed 10)** · Vivafolia is live.
 
 **Build (AI tool + Angie's review)**
-- Production: replace the launching soon page with the real site; lift Access from public routes (keep it on /admin and /api/admin) **(L)**
+- Production: set `PRELAUNCH` to "false" so the real site replaces the launching soon page (Access stays on /admin and /api/admin) **(L)**
 - Switch launch countries live; submit the sitemap; ping IndexNow **(L)**
 - Watch errors and the dashboard; fix what comes up **(L)**
 
