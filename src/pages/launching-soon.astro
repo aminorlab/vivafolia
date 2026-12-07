@@ -1,8 +1,9 @@
 ---
-// What vivafolia.com shows before launch (BRIEF §8). Static: no JavaScript.
-// Astro idea: `prerender = true` builds this page to plain HTML once, at build time.
-// Markup and styles are copied from prototype/launching-soon.html; fonts are self-hosted.
-export const prerender = true;
+// What vivafolia.com shows before launch (BRIEF §8). No JavaScript, no database.
+// Astro idea: the middleware shows this page with `context.rewrite()`, and a rewrite can only reach pages that run
+// on the Worker. A prerendered page is a static file outside the Worker, so the rewrite fails with a 500.
+// So this page is rendered on request (`prerender = false`). It never touches D1, which is empty before launch.
+export const prerender = false;
 
 import '@fontsource/bricolage-grotesque/latin-700.css';
 import '@fontsource/manrope/latin-400.css';
