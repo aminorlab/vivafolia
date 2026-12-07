@@ -7,11 +7,12 @@ export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import CategoryBadge from '../components/CategoryBadge.astro';
+import CountryTiles from '../components/CountryTiles.astro';
 import CountryExplorer from '../components/CountryExplorer.vue';
 import LeafArt from '../components/LeafArt.astro';
 import ListingCard from '../components/ListingCard.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
-import { getLiveCountryBySlug } from '../lib/db/countries';
+import { getComingSoonCountryBySlug, getLiveCountryBySlug } from '../lib/db/countries';
 import { getCountryTiles, getPrimarySources } from '../lib/db/country-page';
 import { getCategoryMap } from '../lib/db/listing-page';
 import { listPublicListings } from '../lib/db/listings';
@@ -33,7 +34,13 @@ import { canonicalUrl, countryDescription, countryJsonLd, countryTitle } from '.
 
 const slug = Astro.params.country ?? '';
 const country = await getLiveCountryBySlug(env.DB, slug);
-if (!country) return new Response(null, { status: 404 }); // hidden countries have no page (Coming soon: story 5)
+if (!country) {
+  // A hidden country with coming_soon on shows the Coming soon page; any other hidden country is a 404.
+  const soon = await getComingSoonCountryBySlug(env.DB, slug);
+  if (!soon) return new Response(null, { status: 404 });
+  Astro.locals.comingSoon = soon.slug;
+  return Astro.rewrite(`/coming-soon/${soon.slug}`);
+}
 
 const now = new Date();
 const today = todayInTz(country.tz, now);
@@ -245,20 +252,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   {tiles.length > 0 && (
     <section class="container more">
       <h2>More places on Vivafolia</h2>
-      <ul class="tiles">
-        {tiles.map((t) => (
-          <li>
-            <a class="tile" href={`/${t.country.slug}`}>
-              <b>{t.country.name}</b>
-              <span>
-                {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
-                {t.events === 1 ? 'event' : 'events'}
-              </span>
-              {t.next && <span class="tile-next">Next: {displayName(t.next)}</span>}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <CountryTiles tiles={tiles} />
       <p class="all">
         <a href="/">All destinations ›</a>
       </p>
@@ -546,32 +540,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   }
   .yearly tbody th a {
     text-decoration: none;
-  }
-  .tiles {
-    list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 12px;
-  }
-  .tile {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 16px;
-    text-decoration: none;
-    height: 100%;
-  }
-  .tile b {
-    font-family: var(--font-display);
-    font-size: 20px;
-  }
-  .tile span {
-    font-size: 14px;
-    color: var(--muted-foreground);
   }
   .all a,
   .gathered-links a {

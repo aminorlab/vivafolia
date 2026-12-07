@@ -113,8 +113,8 @@ test.describe('Country page', () => {
     await expect(page.getByRole('link', { name: 'Suggest an event ›' })).toBeVisible();
   });
 
-  test('hidden countries have no page', async ({ request }) => {
-    expect((await request.get('/taiwan')).status()).toBe(404);
+  test('hidden countries without the Coming soon flag have no page', async ({ request }) => {
+    expect((await request.get('/indonesia')).status()).toBe(404);
     expect((await request.get('/nowhere')).status()).toBe(404);
   });
 });

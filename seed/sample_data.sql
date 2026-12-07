@@ -16,6 +16,9 @@ INSERT INTO countries (id, slug, name, region, tz, image_key, image_credit, imag
 ON CONFLICT(id) DO UPDATE SET image_key = excluded.image_key, image_credit = excluded.image_credit,
   image_alt = excluded.image_alt, intro = excluded.intro, is_live = excluded.is_live, sort = excluded.sort;
 
+-- Taiwan is a launch country still being filled in: its address shows the Coming soon page, not a 404.
+UPDATE countries SET coming_soon = 1 WHERE id = 'tw';
+
 INSERT INTO categories (id, label, sort, bg, ink, svg) VALUES
 ('lights', 'Lights', 1, '#244B50', '#FFFFFF', '<path d="M4 14 Q24 30 44 14" fill="none" stroke="#3E6B70" stroke-width="1.6"></path><g fill="#F3BA96"><circle cx="11" cy="21" r="3.2"></circle><circle cx="20" cy="25" r="3.2"></circle><circle cx="29" cy="25" r="3.2"></circle><circle cx="38" cy="21" r="3.2"></circle></g><path d="M4 30 Q24 46 44 30" fill="none" stroke="#3E6B70" stroke-width="1.6"></path><g fill="#F6CDB2"><circle cx="15" cy="39" r="2.6"></circle><circle cx="33" cy="39" r="2.6"></circle></g>'),
 ('street', 'Street', 2, '#D95D45', '#FFFFFF', '<path d="M2 10 Q24 22 46 10" fill="none" stroke="#F8EBDD" stroke-width="1.6"></path><g fill="#F8EBDD"><path d="M8 13l4 12 4-11z"></path><path d="M20 16l4 12 4-12z"></path><path d="M32 14l4 11 4-12z"></path></g><g fill="#F3BA96"><circle cx="12" cy="38" r="2"></circle><circle cx="26" cy="42" r="2"></circle><circle cx="38" cy="36" r="2"></circle></g>'),

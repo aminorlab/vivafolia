@@ -1,0 +1,59 @@
+---
+// The live countries as tiles: how many festivals and events, and what starts next. Used on the Country page
+// ("More places on Vivafolia"), the 404 page, the Coming soon page and the temporary home page.
+import type { CountryTile } from '../lib/db/country-page';
+import { displayName } from '../lib/listing-view';
+
+interface Props {
+  tiles: CountryTile[];
+}
+const { tiles } = Astro.props;
+---
+
+<ul class="tiles">
+  {tiles.map((t) => (
+    <li>
+      <a class="tile" href={`/${t.country.slug}`}>
+        <b>{t.country.name}</b>
+        <span>
+          {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
+          {t.events === 1 ? 'event' : 'events'}
+        </span>
+        {t.next && <span>Next: {displayName(t.next)}</span>}
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    text-decoration: none;
+    height: 100%;
+    background: var(--background);
+  }
+  .tile:hover {
+    box-shadow: var(--shadow-card);
+  }
+  .tile b {
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+  .tile span {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+</style>

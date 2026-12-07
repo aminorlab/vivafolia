@@ -1,0 +1,162 @@
+---
+// The Coming soon page for a hidden country with coming_soon on (DESIGN.md, 404 and Coming soon).
+// Visitors never type this address: /{country} hands over to it with Astro.rewrite, and passes the slug in
+// Astro.locals. Opened directly, it is a plain 404, so there is only one public address per country.
+// Astro idea: `locals` is a small bag of data that travels with one request, even across a rewrite.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import CountryTiles from '../../components/CountryTiles.astro';
+import LeafArt from '../../components/LeafArt.astro';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import { getComingSoonCountryBySlug } from '../../lib/db/countries';
+import { getCountryTiles } from '../../lib/db/country-page';
+
+const slug = Astro.params.country ?? '';
+if (Astro.locals.comingSoon !== slug) return new Response(null, { status: 404 });
+const country = await getComingSoonCountryBySlug(env.DB, slug);
+if (!country) return new Response(null, { status: 404 });
+
+// Live countries, the ones in the same region first ("nearby").
+const tiles = (await getCountryTiles(env.DB, '')).sort(
+  (a, b) =>
+    Number(b.country.region === country.region) - Number(a.country.region === country.region),
+);
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
+---
+
+<PublicLayout title={`${country.name} is on its way · Vivafolia`} noindex>
+  <section class="hero">
+    <div class="container hero-in">
+      <div class="leaf">
+        <LeafArt size={96} />
+      </div>
+      <p class="pill">Coming soon</p>
+      <h1>{country.name} is on its way.</h1>
+      <p class="line">
+        We’re gathering festivals and events in {country.name} now, one at a time, each checked
+        against its official site.
+      </p>
+      <p class="actions">
+        <a class="primary" href={`/contact?type=suggest&country=${country.slug}`}>
+          Suggest an event in {country.name}
+        </a>
+        <a class="ghost" href="/">
+          See everything that’s live
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <section class="container panels">
+    <div class="panel">
+      <h2>Know a festival in {country.name}?</h2>
+      <p>
+        Tell us about it and we’ll check it. Every listing links to the organiser’s official site,
+        so we only need the name and a link.
+      </p>
+      <a href={`/contact?type=suggest&country=${country.slug}`}>Suggest an event ›</a>
+    </div>
+    <div class="panel">
+      <h2>Travelling sooner?</h2>
+      <p>These places are live now, with dates, maps and official links.</p>
+    </div>
+  </section>
+
+  {tiles.length > 0 && (
+    <section class="container nearby">
+      <CountryTiles tiles={tiles} />
+    </section>
+  )}
+</PublicLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(135deg, #1b3a3e 0%, #244b50 55%, #3e6b70 100%);
+    color: var(--inverse-foreground);
+  }
+  .hero-in {
+    padding-top: 64px;
+    padding-bottom: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .pill {
+    margin: 0;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.03;
+    letter-spacing: -0.03em;
+  }
+  .line {
+    margin: 0;
+    max-width: 560px;
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--secondary-light);
+  }
+  .actions {
+    margin: 8px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .primary,
+  .ghost {
+    border-radius: var(--radius-pill);
+    padding: 12px 22px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .ghost {
+    border: 1px solid rgba(255, 254, 252, 0.4);
+    color: var(--inverse-foreground);
+  }
+  .panels {
+    padding-top: 40px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .panel {
+    background: var(--muted);
+    border-radius: 24px;
+    padding: 24px 28px;
+  }
+  .panel h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 24px;
+  }
+  .panel p {
+    margin: 0 0 12px;
+  }
+  .panel a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nearby {
+    padding-top: 16px;
+    padding-bottom: 72px;
+  }
+</style>

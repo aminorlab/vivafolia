@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { listLiveCountries } from '../../src/lib/db/countries';
+import { getComingSoonCountryBySlug, listLiveCountries } from '../../src/lib/db/countries';
 
 describe('listLiveCountries', () => {
   it('returns nothing while every country is hidden', async () => {
@@ -15,5 +15,22 @@ describe('listLiveCountries', () => {
       slug: 'singapore',
       tz: 'Asia/Singapore',
     });
+  });
+});
+
+describe('getComingSoonCountryBySlug', () => {
+  it('returns a hidden country only when its coming_soon flag is on', async () => {
+    expect(await getComingSoonCountryBySlug(env.DB, 'taiwan')).toBeNull();
+    await env.DB.prepare("UPDATE countries SET coming_soon = 1 WHERE id = 'tw'").run();
+    expect(await getComingSoonCountryBySlug(env.DB, 'taiwan')).toMatchObject({ id: 'tw' });
+  });
+
+  it('never returns a live country', async () => {
+    await env.DB.prepare("UPDATE countries SET is_live = 1 WHERE id = 'sg'").run();
+    expect(await getComingSoonCountryBySlug(env.DB, 'singapore')).toBeNull();
+  });
+
+  it('returns null for an unknown slug', async () => {
+    expect(await getComingSoonCountryBySlug(env.DB, 'atlantis')).toBeNull();
   });
 });
