@@ -156,7 +156,10 @@ describe('listPlaces', () => {
     });
     await addListing({ id: 'p3', country_id: 'th', locality: 'Chiang Mai' });
     const places = await listPlaces(env.DB);
-    expect(places.map((p) => `${p.kind}:${p.name}:${p.upcoming}`)).toEqual(['region:Hokkaido:2', 'city:Sapporo:2']);
+    expect(places.map((p) => `${p.kind}:${p.name}:${p.upcoming}`)).toEqual([
+      'region:Hokkaido:2',
+      'city:Sapporo:2',
+    ]);
     expect(await listPlaces(env.DB, 'singapore')).toEqual([]);
     expect((await listPlaces(env.DB, 'japan')).length).toBe(2);
   });

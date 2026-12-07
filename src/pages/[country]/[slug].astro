@@ -1,0 +1,628 @@
+---
+// The automatic listing page: /{country}/{series-id or listing-id} (ADMIN.md, Public pages).
+// Astro idea: a file named [country]/[slug].astro matches any two-part address; `Astro.params` holds the parts.
+// Static routes such as /api/listings win over this one, so it only sees real listing addresses and typos.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import CategoryBadge from '../../components/CategoryBadge.astro';
+import ListingRow from '../../components/ListingRow.astro';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import { getLiveCountryBySlug } from '../../lib/db/countries';
+import {
+  getCategory,
+  getCategoryMap,
+  getEditions,
+  getNearby,
+  getSources,
+  getTimes,
+  resolveListing,
+} from '../../lib/db/listing-page';
+import { listPublicListings } from '../../lib/db/listings';
+import {
+  formatDateLong,
+  monthName,
+  todayInTz,
+  tzOffsetLabel,
+  usuallyShort,
+} from '../../lib/format';
+import {
+  dateStatusLine,
+  displayName,
+  editionTable,
+  isPast,
+  listingMonth,
+  primarySource,
+  quickAnswers,
+  timeLines,
+  whenFacts,
+} from '../../lib/listing-view';
+import { appleMapLink, mapLink, placeLine } from '../../lib/maps';
+
+const { country: countrySlug = '', slug = '' } = Astro.params;
+const notFound = () => new Response(null, { status: 404 });
+
+// Hidden countries have no public pages (the Coming soon page arrives in story 5).
+const country = await getLiveCountryBySlug(env.DB, countrySlug);
+if (!country) return notFound();
+
+const resolved = await resolveListing(env.DB, countrySlug, slug, todayInTz(country.tz));
+if (!resolved) return notFound();
+if (resolved.type === 'redirect') return Astro.redirect(resolved.to, 301);
+
+const l = resolved.listing;
+const today = todayInTz(l.venue_tz); // "past" and "next" follow the venue's calendar
+const [times, sources, category, categories, editions, events, parents] = await Promise.all([
+  getTimes(env.DB, l.id),
+  getSources(env.DB, l.id),
+  getCategory(env.DB, l.category_id),
+  getCategoryMap(env.DB),
+  l.series_id ? getEditions(env.DB, l.series_id) : Promise.resolve([]),
+  l.kind === 'festival' ? listPublicListings(env.DB, { festival: l.id }) : Promise.resolve([]),
+  l.festival_id ? listPublicListings(env.DB, { id: l.festival_id }) : Promise.resolve([]),
+]);
+const parent = parents[0] ?? null; // the festival this event is during
+const nearby = isPast(l, today)
+  ? null
+  : await getNearby(env.DB, l, today, [...events.map((e) => e.id), ...(parent ? [parent.id] : [])]);
+
+const name = displayName(l);
+const status = dateStatusLine(l, primarySource(sources));
+const when = whenFacts(l);
+const timeRows = timeLines(l, times);
+const answers = quickAnswers(l, times);
+const mapSource = { ...l, country_name: l.country_name };
+const map = mapLink(mapSource);
+const appleMap = appleMapLink(mapSource);
+const place = placeLine(l);
+const nearbyMonth = listingMonth(l);
+const yearly = editionTable(editions, l.id, today);
+const timeZoneNote = `Shown in ${l.locality || l.country_name} time (${tzOffsetLabel(l.venue_tz)})`;
+const crumbs = [l.admin_area, l.locality].filter(
+  (p, i, all) => p && p !== l.country_name && all.indexOf(p) === i,
+);
+
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
+---
+
+<PublicLayout title={`${name}: dates, times & map · Vivafolia`}>
+  <nav aria-label="Breadcrumb" class="container crumbs">
+    <ol>
+      <li>
+        <a href={`/${l.country_slug}`}>{l.country_name}</a> ›
+      </li>
+      {crumbs.map((c) => (
+        <li>{c} ›</li>
+      ))}
+      <li aria-current="page">{displayName({ name: l.name, edition_year: null })}</li>
+    </ol>
+  </nav>
+
+  <section class="container hero">
+    <div class="intro">
+      <div class="tags">
+        <span class="tag">
+          {l.kind === 'festival' ? 'Festival' : 'Event'}
+          {l.type_label && ` · ${l.type_label}`}
+        </span>
+        {category && (
+          <span class="tag">
+            <CategoryBadge category={category} size={22} />
+            {category.label}
+          </span>
+        )}
+        {parent && (
+          <a class="tag tag-link" href={parent.path}>
+            During {displayName(parent)} ›
+          </a>
+        )}
+        {l.series_id && l.usually_text && (
+          <span class="tag tag-teal">Every year · {usuallyShort(l.usually_text)}</span>
+        )}
+        {l.change_status === 'postponed' && <span class="tag tag-warn">Postponed</span>}
+        {l.change_status === 'cancelled' && <span class="tag tag-warn">Cancelled</span>}
+      </div>
+      <h1>{name}</h1>
+      <p class="one-line">{l.one_line}</p>
+      <p class="status">
+        <span class={`status-label ${status.tone}`}>{status.label}</span>
+        <span>{status.source}</span>
+      </p>
+      {l.change_status !== 'none' && (
+        <p class="notice" role="note">
+          {l.change_status === 'postponed'
+            ? `This has been postponed${l.rescheduled_from ? ` from ${formatDateLong(l.rescheduled_from)}` : ''}. Check the official site for the latest.`
+            : 'This has been cancelled. Check the official site for the latest.'}
+        </p>
+      )}
+    </div>
+    <figure class="picture">
+      <div
+        class="art"
+        style={`background:${category?.bg ?? 'var(--muted-foreground)'}`}
+        role="img"
+        aria-label={category ? `${category.label} drawing` : 'Vivafolia'}
+      >
+        {category && (
+          <svg
+            viewBox="0 0 48 48"
+            width="150"
+            height="150"
+            aria-hidden="true"
+            set:html={category.svg}
+          />
+        )}
+      </div>
+    </figure>
+  </section>
+
+  <section class="container body">
+    <aside class="facts" aria-label="Key facts">
+      <div class="card">
+        <dl>
+          <div>
+            <dt>When</dt>
+            <dd>
+              <b>{when.main}</b>
+              {when.sub && (
+                <>
+                  <br />
+                  <span class="sub">{when.sub}</span>
+                </>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Times</dt>
+            <dd>
+              {timeRows.map((t) => (
+                <div>
+                  {t.label && <b>{t.label}: </b>}
+                  {t.text}
+                </div>
+              ))}
+              {l.times_mode !== 'tba' && <span class="sub">{timeZoneNote}</span>}
+            </dd>
+          </div>
+          <div>
+            <dt>Where</dt>
+            <dd>
+              {l.location_scope === 'country' ? (
+                <>Across {l.country_name}</>
+              ) : (
+                <>
+                  {l.venue_name}
+                  <br />
+                  <span class="sub">{place}</span>
+                </>
+              )}
+              {map && (
+                <>
+                  <br />
+                  <a
+                    class="maplink"
+                    href={map}
+                    data-apple-href={appleMap}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Map ↗
+                  </a>
+                </>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Cost</dt>
+            <dd>{l.cost_text || 'Not listed yet'}</dd>
+          </div>
+          {l.organiser_name && (
+            <div>
+              <dt>Organiser</dt>
+              <dd>{l.organiser_name}</dd>
+            </div>
+          )}
+        </dl>
+        <a class="official" href={l.official_url} target="_blank" rel="noopener">
+          Official site ↗
+        </a>
+        <span class="caution">
+          Dates and prices can change. Check the official site before you plan around it.
+        </span>
+      </div>
+    </aside>
+
+    <div class="main">
+      <section>
+        <h2>Quick answers</h2>
+        <div class="answers">
+          {answers.map((a) => (
+            <div class="answer">
+              <h3>{a.question}</h3>
+              <p>{a.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {l.series_id && (
+        <section>
+          <h2>Every year</h2>
+          <p>{l.usually_text ? `${l.usually_text}. ` : ''}This page always shows the next one.</p>
+          {yearly.length > 0 && (
+            <table>
+              <caption>Past and upcoming dates</caption>
+              <tbody>
+                {yearly.map((y) => (
+                  <tr class:list={{ now: y.tag === 'Next' || y.tag === 'Now' }}>
+                    <th scope="row">{y.year}</th>
+                    <td>{y.dates}</td>
+                    <td class="tag-cell">{y.tag}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
+
+      {events.length > 0 && (
+        <section>
+          <h2>Events during this festival</h2>
+          <div class="rows">
+            {events.map((e) => (
+              <ListingRow listing={e} category={categories.get(e.category_id ?? '') ?? null} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {nearby && nearbyMonth && (
+        <section>
+          <h2>
+            Also on in {nearby.label} in {monthName(nearbyMonth)}
+          </h2>
+          <div class="rows">
+            {nearby.listings.map((n) => (
+              <ListingRow listing={n} category={categories.get(n.category_id ?? '') ?? null} />
+            ))}
+          </div>
+          <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
+            Everything in {l.country_name} in {monthName(nearbyMonth)} ›
+          </a>
+        </section>
+      )}
+
+      <div class="yours">
+        <span>
+          Is this {l.kind === 'festival' ? 'festival' : 'event'} yours, or is something out of date?
+        </span>
+        <span class="yours-links">
+          <a href={`/contact?type=correct&listing=${l.id}`}>Suggest a correction</a>
+          <a href={`/contact?type=claim&listing=${l.id}`}>Claim this listing</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
+    if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints !== 0) {
+      document.querySelectorAll('a[data-apple-href]').forEach(function (a) {
+        const h = a.getAttribute('data-apple-href');
+        if (h) a.setAttribute('href', h);
+      });
+    }
+  </script>
+</PublicLayout>
+
+<style>
+  .crumbs {
+    padding-top: 22px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .crumbs ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .crumbs a {
+    color: var(--secondary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .hero {
+    padding-top: 18px;
+    padding-bottom: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .intro {
+    flex: 1 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--muted);
+  }
+  .tag-link {
+    text-decoration: none;
+    background: var(--secondary-tint);
+    color: var(--secondary);
+  }
+  .tag-teal {
+    background: var(--secondary-tint);
+    color: var(--muted-foreground);
+  }
+  .tag-warn {
+    background: var(--accent-tint);
+    color: var(--accent-text);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(38px, 5vw, 56px);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .one-line {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+    max-width: 640px;
+  }
+  .status {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .status-label {
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  .status-label.expected,
+  .status-label.tba {
+    color: var(--accent-text);
+  }
+  .notice {
+    margin: 0;
+    background: var(--accent-tint);
+    color: var(--accent-ink);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-weight: 600;
+  }
+  .picture {
+    flex: 1 1 380px;
+    margin: 0;
+    display: flex;
+  }
+  .art {
+    flex: 1;
+    min-height: 250px;
+    border-radius: 28px;
+    display: grid;
+    place-items: center;
+  }
+  .body {
+    padding-bottom: 72px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+  }
+  .facts {
+    flex: 0 1 380px;
+    min-width: 0;
+    order: 2;
+  }
+  .main {
+    flex: 1 1 560px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    order: 1;
+  }
+  @media (max-width: 900px) {
+    .facts {
+      order: 0;
+      flex-basis: 100%;
+    }
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    padding: 22px 24px;
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 18px 40px rgba(36, 75, 80, 0.08);
+  }
+  dl {
+    margin: 0;
+  }
+  dl > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  dl > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  dt {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  dd {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .sub {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .maplink {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 14px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+  .official {
+    margin-top: 8px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    padding: 14px 22px;
+    font-weight: 700;
+    text-decoration: none;
+    text-align: center;
+  }
+  .caution {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    text-align: center;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.15;
+    margin: 0 0 14px;
+  }
+  .answers {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .answer {
+    padding: 16px 20px;
+  }
+  .answer + .answer {
+    border-top: 1px solid var(--border);
+  }
+  h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .answer p {
+    margin: 0;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  section > p {
+    margin: 0 0 14px;
+    line-height: 1.6;
+  }
+  table {
+    border-collapse: collapse;
+    font-size: 15px;
+    width: 100%;
+    max-width: 480px;
+  }
+  caption {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+    padding-bottom: 6px;
+  }
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: left;
+  }
+  th {
+    font-weight: 700;
+  }
+  tr.now th,
+  tr.now td {
+    background: var(--accent-tint);
+  }
+  tr.now th {
+    border-radius: 10px 0 0 10px;
+  }
+  tr.now td:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .tag-cell {
+    text-align: right;
+    color: var(--muted-foreground);
+  }
+  tr.now .tag-cell {
+    color: var(--accent-text);
+    font-weight: 700;
+  }
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .more {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .yours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--muted);
+    border-radius: 18px;
+    padding: 16px 20px;
+    font-size: 15px;
+  }
+  .yours-links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .yours a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+</style>

@@ -9,3 +9,13 @@ export async function listLiveCountries(db: D1Database): Promise<Country[]> {
     .all<Country>();
   return results;
 }
+
+/** One live country by its page address ('singapore'), or null: hidden countries have no public pages. */
+export async function getLiveCountryBySlug(db: D1Database, slug: string): Promise<Country | null> {
+  return db
+    .prepare(
+      'SELECT id, slug, name, region, tz, intro, image_key, image_credit, image_alt FROM countries WHERE slug = ? AND is_live = 1',
+    )
+    .bind(slug)
+    .first<Country>();
+}

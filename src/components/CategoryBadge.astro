@@ -1,0 +1,32 @@
+---
+// A category's drawing on its colour: the same SVGs as the landing page and the Country page.
+import type { Category } from '../lib/types';
+
+interface Props {
+  category: Category | null;
+  size?: number; // px, the box is a rounded square
+}
+const { category, size = 44 } = Astro.props;
+---
+
+{category && (
+  <span class="badge" aria-hidden="true" style={`--size:${size}px;background:${category.bg}`}>
+    <svg
+      viewBox="0 0 48 48"
+      width={Math.round(size * 0.82)}
+      height={Math.round(size * 0.82)}
+      set:html={category.svg}
+    />
+  </span>
+)}
+
+<style>
+  .badge {
+    width: var(--size);
+    height: var(--size);
+    flex: none;
+    border-radius: calc(var(--size) / 4);
+    display: grid;
+    place-items: center;
+  }
+</style>
