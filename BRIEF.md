@@ -164,7 +164,7 @@ Read bindings the way the current `@astrojs/cloudflare` docs say. Don't copy old
 | `list-your-event.html`, `about.html`, `privacy.html`, `terms.html` | the same paths |
 | `404.html`, `taiwan.html` | 404 and Coming soon |
 | `report.html` | `/r/{token}` organiser report |
-| `launching-soon.html` | what `vivafolia.com` shows **before launch** (§8): a blank page with the logo and "Coming soon"; static, no JavaScript |
+| `launching-soon.html` | what `vivafolia.com` shows **before launch** (§8): the logo, a "Launching early 2027" pill, "Coming soon.", a one-line pitch, the launch countries, a row of the 8 category drawings, and a `hello@vivafolia.com` link for organisers; static, no JavaScript |
 | `admin/*.html` (16 screens: `index` = Dashboard, `insights`, `pitch-pack`, `listings`, `event`, `festival`, `new-listing`, `new-listing-details`, `dedicated-page`, `countries`, `country`, `inbox`, `import`, `audit-log`, `settings`, `sign-in`) | the `/admin` screens. `sign-in.html` only shows what Cloudflare Access's login looks like; don't build a login page |
 
 Ignore the top-level `index.html` (not `admin/index.html`), `js/app.js` and the prototype's own `README.md`: that's the retired design A and an outdated readme. `js/data.js` is only the origin of `seed/sample_data.sql`.
