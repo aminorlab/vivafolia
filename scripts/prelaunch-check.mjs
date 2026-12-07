@@ -62,6 +62,13 @@ try {
     check(!res.headers.has('set-cookie'), `${path} sets no cookie`);
     check(!body.includes('Live countries'), `${path} does not show the health page`);
   }
+  const robots = await fetch(base + '/robots.txt');
+  const robotsBody = await robots.text();
+  check(robots.status === 200, `/robots.txt -> ${robots.status} (want 200)`);
+  check(robotsBody.split(/\r?\n/).includes('Disallow: /'), '/robots.txt disallows everything');
+  check(!robotsBody.includes('Sitemap'), '/robots.txt names no sitemap');
+  const sitemap = await fetch(base + '/sitemap.xml');
+  check(sitemap.status === 404, `/sitemap.xml -> ${sitemap.status} (want 404)`);
 } catch (e) {
   console.error(e);
   failed++;

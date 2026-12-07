@@ -202,7 +202,7 @@ Sidebar order: Dashboard · Insights (→ Pitch pack) · Content (Listings [re-c
 - **Early access** submissions (`type = 'early'`) need an email and the opt-in tick. Every email to the list has an unsubscribe link that sets `submissions.unsubscribed_at`; the details are deleted 30 days later.
 - **Privacy and Terms:** `/privacy` and `/terms`, static pages. Fill in the highlighted wording before launch.
 - **Coming soon:** a hidden country with `coming_soon = 1` serves `/{country-slug}` as the Coming soon page (`noindex`, not in the sitemap). Any other hidden country, and any unknown address, returns the 404 page with status 404.
-- **Sitemap:** every listing page and Country page, plus `/list-your-event`, `/about`, `/privacy` and `/terms`, with `lastmod` = the newest of `updated_at` and the primary source's `last_checked`. Ping IndexNow on publish and on changes.
+- **Sitemap:** every listing page and Country page, plus `/list-your-event`, `/about`, `/privacy` and `/terms`, with `lastmod` = the newest of `updated_at` and the primary source's `last_checked`. Ping IndexNow on publish and on changes. Only pages that exist are listed: the static pages are added to the sitemap in the sprint that builds each one (S1 lists the home page, Country pages and listing pages). While `PRELAUNCH` is true, `/robots.txt` says `Disallow: /` and `/sitemap.xml` is a 404; both switch to the real files by themselves when it turns false.
 - **Titles and descriptions:** automatic, e.g. "Sapporo Snow Festival 2027: dates, times & map"; dedicated pages can override them.
 
 ## Public API (read by the site; cached)

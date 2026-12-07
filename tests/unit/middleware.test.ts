@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isAdminPath } from '../../src/lib/prelaunch';
+import { handlesOwnPrelaunch, isAdminPath } from '../../src/lib/prelaunch';
 
 describe('isAdminPath (stays reachable while PRELAUNCH is true)', () => {
   it('lets the admin and its API through', () => {
@@ -12,5 +12,14 @@ describe('isAdminPath (stays reachable while PRELAUNCH is true)', () => {
     for (const p of ['/', '/japan', '/administrator', '/api/adminx', '/api/listings']) {
       expect(isAdminPath(p)).toBe(false);
     }
+  });
+});
+
+describe('handlesOwnPrelaunch', () => {
+  it('is only robots.txt and sitemap.xml', () => {
+    expect(handlesOwnPrelaunch('/robots.txt')).toBe(true);
+    expect(handlesOwnPrelaunch('/sitemap.xml')).toBe(true);
+    expect(handlesOwnPrelaunch('/sitemap.xml/x')).toBe(false);
+    expect(handlesOwnPrelaunch('/japan')).toBe(false);
   });
 });
