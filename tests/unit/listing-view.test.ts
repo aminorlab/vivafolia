@@ -9,58 +9,7 @@ import {
   timeLines,
   whenFacts,
 } from '../../src/lib/listing-view';
-import type { PublicListing } from '../../src/lib/types';
-
-function listing(over: Partial<PublicListing> = {}): PublicListing {
-  return {
-    id: 'x',
-    series_id: null,
-    edition_year: null,
-    kind: 'festival',
-    name: 'Test Fest',
-    type_label: 'Festival',
-    category_id: 'lights',
-    festival_id: null,
-    one_line: 'A sample listing with enough words.',
-    country_id: 'jp',
-    country_slug: 'japan',
-    country_name: 'Japan',
-    path: '/japan/x',
-    page_kind: 'automatic',
-    location_scope: 'address',
-    venue_name: 'Odori Park',
-    street: '',
-    street2: '',
-    locality: 'Sapporo',
-    admin_area: 'Hokkaido',
-    postal_code: '',
-    latitude: null,
-    longitude: null,
-    map_url: '',
-    venue_tz: 'Asia/Tokyo',
-    date_status: 'confirmed',
-    start_date: '2027-02-04',
-    end_date: '2027-02-11',
-    month_hint: 2,
-    usually_text: null,
-    times_mode: 'all_day',
-    recurrence: null,
-    change_status: 'none',
-    rescheduled_from: null,
-    when_override: null,
-    cost_text: 'Free',
-    is_free: 1,
-    official_url: 'https://example.com/',
-    organiser_name: null,
-    image_key: null,
-    image_w: null,
-    image_h: null,
-    image_alt: '',
-    image_credit: '',
-    updated_at: '2026-12-01T00:00:00Z',
-    ...over,
-  };
-}
+import { listing } from './listing-factory';
 
 describe('chooseEdition', () => {
   const e2026 = listing({

@@ -60,6 +60,18 @@ export function formatDateRange(start: string, end?: string | null, long = false
   return `${one(a, false, false)} – ${one(b, true, true)}`;
 }
 
+/** For sentences and descriptions: '4–11 February 2027', '17 November 2026 – 3 January 2027', '22 January 2027'. */
+export function formatDateSpan(start: string, end?: string | null): string {
+  const a = parts(start);
+  const one = (p: ReturnType<typeof parts>, m: boolean, y: boolean) =>
+    `${p.d}${m ? ' ' + MONTHS_LONG[p.m - 1] : ''}${y ? ' ' + p.y : ''}`;
+  if (!end || end === start) return one(a, true, true);
+  const b = parts(end);
+  if (a.y !== b.y) return `${one(a, true, true)} – ${one(b, true, true)}`;
+  if (a.m !== b.m) return `${one(a, true, false)} – ${one(b, true, true)}`;
+  return `${a.d}–${one(b, true, true)}`;
+}
+
 /** '27 Nov 2026': one day with its year and no weekday. */
 export function formatDateLong(date: string): string {
   const p = parts(date);

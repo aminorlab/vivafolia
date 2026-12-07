@@ -38,6 +38,7 @@ import {
   whenFacts,
 } from '../../lib/listing-view';
 import { appleMapLink, mapLink, placeLine } from '../../lib/maps';
+import { canonicalUrl, listingDescription, listingJsonLd, listingTitle } from '../../lib/seo';
 
 const { country: countrySlug = '', slug = '' } = Astro.params;
 const notFound = () => new Response(null, { status: 404 });
@@ -67,6 +68,8 @@ const nearby = isPast(l, today)
   : await getNearby(env.DB, l, today, [...events.map((e) => e.id), ...(parent ? [parent.id] : [])]);
 
 const name = displayName(l);
+const canonical = canonicalUrl(l.path, Astro.site?.toString());
+const structuredData = listingJsonLd(l, canonical); // null unless the dates are confirmed
 const status = dateStatusLine(l, primarySource(sources));
 const when = whenFacts(l);
 const timeRows = timeLines(l, times);
@@ -85,7 +88,12 @@ const crumbs = [l.admin_area, l.locality].filter(
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 ---
 
-<PublicLayout title={`${name}: dates, times & map · Vivafolia`}>
+<PublicLayout
+  title={listingTitle(l)}
+  description={listingDescription(l)}
+  canonical={canonical}
+  jsonLd={structuredData ? [structuredData] : []}
+>
   <nav aria-label="Breadcrumb" class="container crumbs">
     <ol>
       <li>

@@ -10,14 +10,19 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import { jsonLdScript } from '../lib/seo';
 
 interface Props {
   title: string;
   description?: string;
+  /** The permanent address as a full URL, for search engines. */
+  canonical?: string;
+  /** Structured data: one object per <script type="application/ld+json"> tag. */
+  jsonLd?: object[];
   /** Keep a page out of search engines (the temporary /health page uses this). */
   noindex?: boolean;
 }
-const { title, description = '', noindex = false } = Astro.props;
+const { title, description = '', canonical = '', jsonLd = [], noindex = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -27,6 +32,10 @@ const { title, description = '', noindex = false } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    {jsonLd.map((d) => (
+      <script type="application/ld+json" set:html={jsonLdScript(d)} />
+    ))}
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/logo/favicon.ico" sizes="48x48" />
