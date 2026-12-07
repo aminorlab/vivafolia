@@ -11,6 +11,9 @@ export default defineConfig({
   // 'passthrough': we never use astro:assets, and the adapter's default would add its own
   // Cloudflare Images binding named IMAGES, which is the name we use for the R2 bucket.
   adapter: cloudflare({ imageService: 'passthrough' }),
+  // No Astro sessions: they use a cookie and a KV namespace (SESSION) that Wrangler would auto-provision.
+  // The admin is identified by the Cloudflare Access token on every request, and the public site has no cookies.
+  session: false,
   // Vue is only used for interactive "islands" (components with a client: directive).
   integrations: [vue()],
 });
