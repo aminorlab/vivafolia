@@ -42,7 +42,7 @@ const defaults: Row = {
 };
 
 export async function addListing(row: Row): Promise<void> {
-  const all = { ...defaults, name: row.id, ...row };
+  const all: Row = { ...defaults, name: row.id ?? null, ...row };
   const cols = Object.keys(all);
   await env.DB.prepare(
     `INSERT INTO listings (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
