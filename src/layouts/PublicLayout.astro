@@ -37,6 +37,7 @@ const { title, description = '', canonical = '', jsonLd = [], noindex = false } 
       <script type="application/ld+json" set:html={jsonLdScript(d)} />
     ))}
     {noindex && <meta name="robots" content="noindex" />}
+    <slot name="head" />
     <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/logo/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png" />

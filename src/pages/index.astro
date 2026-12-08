@@ -7,6 +7,7 @@ import { env } from 'cloudflare:workers';
 import LandingSearch from '../components/LandingSearch.vue';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { monthWindow } from '../lib/country-view';
+import { REVEAL_SCRIPT } from '../lib/destination';
 import { loadLanding } from '../lib/db/landing';
 import { parsePicks } from '../lib/landing-view';
 import { todayUtc } from '../lib/months';
@@ -28,6 +29,14 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   description="Festivals and events wherever you’re travelling, soonest first, each with a link to the official site."
   canonical="https://vivafolia.com/"
 >
+  <script is:inline slot="head" set:html={REVEAL_SCRIPT} />
+  <noscript slot="head">
+    <style>
+      html.vf-saved .landing {
+        visibility: visible;
+      }
+    </style>
+  </noscript>
   <LandingSearch
     client:idle
     rows={data.rows}

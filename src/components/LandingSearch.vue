@@ -3,7 +3,14 @@
 // list below. Vue renders it on the server from the URL's picks, so the first view reads well before
 // JavaScript loads; in the browser it only re-filters the rows it was given and keeps the URL in step.
 // Without JavaScript every chip is a normal link to the same page with ?country=&place=&category=&month=.
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import {
+  LOCATED_KEY,
+  parseSaved,
+  REVEAL_CLASS,
+  SAVED_KEY,
+  serialiseSaved,
+} from '../lib/destination';
 import type { MonthSlot } from '../lib/country-view';
 import {
   panelCounts,
@@ -18,6 +25,7 @@ import {
   type LandingRow,
   type PlaceOpt,
   type Picks,
+  type Where,
 } from '../lib/landing-view';
 
 const props = defineProps<{
@@ -73,6 +81,8 @@ function go(change: Partial<Picks>, event: Event) {
   event.preventDefault();
   Object.assign(picks, change);
   history.replaceState(null, '', href({}));
+  if ('where' in change) saveChoice(picks.where);
+  if ('where' in change) status.value = 'none';
 }
 
 const toggleCategory = (id: string, e: Event) =>
@@ -101,8 +111,98 @@ function onSearchKey(e: KeyboardEvent) {
 function pickSuggestion(type: 'country' | 'place', slug: string) {
   Object.assign(picks, { where: { type, slug } });
   history.replaceState(null, '', href({}));
+  saveChoice(picks.where);
+  status.value = 'none';
   query.value = '';
   activeIdx.value = -1;
+}
+
+// ---- where you are: a saved choice, or the browser's location (only ever on request) ----
+type Status = 'none' | 'locating' | 'located' | 'outside' | 'denied';
+const status = ref<Status>('none');
+const mounted = ref(false);
+const canLocate = ref(false);
+const locatedName = computed(() =>
+  picks.where?.type === 'country'
+    ? (props.countries.find((c) => c.slug === picks.where!.slug)?.name ?? '')
+    : '',
+);
+
+function saveChoice(where: Where) {
+  try {
+    localStorage.setItem(SAVED_KEY, serialiseSaved(where));
+  } catch {
+    // storage blocked (private mode): the choice just isn't remembered
+  }
+}
+
+function position(): Promise<{ lat: number; lon: number }> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      reject,
+      { timeout: 10000, maximumAge: 600000 },
+    );
+  });
+}
+
+/** Ask the Worker which live country the coordinates are in. They are sent once, in the body, and never stored. */
+async function useLocation(auto = false) {
+  if (!canLocate.value) return;
+  status.value = 'locating';
+  try {
+    const { lat, lon } = await position();
+    const res = await fetch('/api/locate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat, lon }),
+    });
+    const { country } = (await res.json()) as { country: string | null };
+    if (country && props.countries.some((c) => c.slug === country)) {
+      Object.assign(picks, { where: { type: 'country', slug: country } });
+      status.value = 'located';
+      try {
+        localStorage.setItem(LOCATED_KEY, '1');
+      } catch {
+        // fine
+      }
+    } else {
+      Object.assign(picks, { where: null });
+      status.value = 'outside';
+    }
+    history.replaceState(null, '', href({}));
+  } catch {
+    status.value = auto ? 'none' : 'denied'; // never nag on a silent start
+  }
+}
+
+/** Starting destination: the link, else the saved choice, else the location (if already allowed), else anywhere. */
+async function start() {
+  const html = document.documentElement;
+  try {
+    if (picks.where) return; // a destination in the link always wins
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(SAVED_KEY);
+    } catch {
+      // storage blocked
+    }
+    const saved = parseSaved(raw, props.countries, props.places);
+    if (saved) {
+      if (saved.where) {
+        Object.assign(picks, { where: saved.where });
+        history.replaceState(null, '', href({}));
+      }
+      return;
+    }
+    if (canLocate.value && navigator.permissions) {
+      const p = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
+      if (p?.state === 'granted') await useLocation(true);
+    }
+  } finally {
+    await nextTick(); // let the new list render while it is still hidden, then show it
+    requestAnimationFrame(() => html.classList.remove(REVEAL_CLASS));
+  }
 }
 
 function toggle(panel: 'what' | 'where' | 'when') {
@@ -125,6 +225,9 @@ function onClickAway(e: MouseEvent) {
     open.value = null;
 }
 onMounted(() => {
+  mounted.value = true;
+  canLocate.value = 'geolocation' in navigator;
+  void start();
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', onClickAway);
 });
@@ -186,9 +289,49 @@ onBeforeUnmount(() => {
             >.</span
           >
         </h1>
-        <p class="hint">
-          Tap the underlined words to change them. The list below updates as you go.
-        </p>
+        <div class="status" aria-live="polite">
+          <template v-if="status === 'located'">
+            <p class="hint">
+              Showing {{ locatedName }}, where you are now.
+              <a :href="href({ where: null })" @click="go({ where: null }, $event)"
+                >Show anywhere instead</a
+              >
+            </p>
+          </template>
+          <template v-else-if="status === 'outside'">
+            <p class="hint">
+              Nothing’s listed near you yet, so here’s everything we cover.
+              <a href="/contact">Suggest an event near you</a>
+            </p>
+          </template>
+          <template v-else-if="status === 'denied'">
+            <p class="hint">
+              We couldn’t get your location. Search for a place instead, using the “anywhere” word.
+            </p>
+          </template>
+          <template v-else>
+            <p class="hint">
+              {{
+                status === 'locating'
+                  ? 'Finding where you are…'
+                  : 'Tap the underlined words to change them. The list below updates as you go.'
+              }}
+            </p>
+            <button
+              v-if="mounted && canLocate"
+              type="button"
+              class="locate"
+              :disabled="status === 'locating'"
+              @click="useLocation()"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+                <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+              </svg>
+              Use my location
+            </button>
+          </template>
+        </div>
 
         <div
           id="panel-what"
@@ -230,6 +373,19 @@ onBeforeUnmount(() => {
             <button type="button" class="done" @click="close(true)">Done</button>
           </div>
           <div class="chips">
+            <button
+              v-if="mounted && canLocate"
+              type="button"
+              class="locate"
+              :disabled="status === 'locating'"
+              @click="useLocation()"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+                <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+              </svg>
+              Use my location
+            </button>
             <a
               class="chip"
               :class="{ sel: !picks.where }"
@@ -462,10 +618,53 @@ onBeforeUnmount(() => {
   margin-left: 0.35em;
   vertical-align: 0.3em;
 }
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 18px;
+  min-height: 40px; /* the same height with a pill, a message or neither: nothing below it moves */
+}
 .hint {
-  margin: 18px 0 0;
+  margin: 0;
   font-size: 15px;
   color: var(--muted-foreground);
+}
+.hint a {
+  font-weight: 700;
+  color: var(--secondary);
+}
+.locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 1px solid var(--secondary);
+  color: var(--secondary);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.locate:hover:not(:disabled) {
+  background: var(--secondary-tint);
+}
+.locate:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* A saved destination is applied before anything shows (see destination.ts), so nothing jumps. If scripts
+   never run, the content appears after two seconds anyway. */
+:global(html.vf-saved) .landing {
+  visibility: hidden;
+  animation: vf-reveal 0s linear 2s forwards;
+}
+@keyframes vf-reveal {
+  to {
+    visibility: visible;
+  }
 }
 .panel {
   margin-top: 18px;
@@ -747,6 +946,9 @@ b {
   padding: 12px 22px;
 }
 @media (max-width: 640px) {
+  .status {
+    min-height: 92px;
+  }
   .chips.one-row {
     display: grid;
     gap: 6px;
