@@ -4,10 +4,11 @@
 // JavaScript loads; in the browser it only re-filters the rows it was given and keeps the URL in step.
 // Without JavaScript every chip is a normal link to the same page with ?country=&place=&category=&month=.
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import { groupByMonth, type MonthSlot } from '../lib/country-view';
+import type { MonthSlot } from '../lib/country-view';
 import {
   panelCounts,
   picksToQuery,
+  resultGroups,
   sentenceWords,
   visibleRows,
   type CategoryOpt,
@@ -35,7 +36,7 @@ const root = ref<HTMLElement | null>(null);
 const words = computed(() => sentenceWords(picks, props.categories, props.countries, props.places));
 const counts = computed(() => panelCounts(props.rows, picks, props.places, props.slots));
 const visible = computed(() => visibleRows(props.rows, picks, props.places, props.slots));
-const groups = computed(() => groupByMonth(visible.value, props.today));
+const groups = computed(() => resultGroups(visible.value, picks.month, props.slots, props.today));
 const anyPick = computed(
   () => picks.category !== null || picks.where !== null || picks.month !== null,
 );

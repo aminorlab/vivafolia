@@ -98,3 +98,14 @@ test.describe('Landing page: sentence search', () => {
     await ctx.close();
   });
 });
+
+test('a picked month shows one group named for it, never an earlier month heading', async ({
+  page,
+}) => {
+  await page.goto('/?month=12');
+  await expect(page.locator('.group h3')).toHaveCount(1);
+  await expect(page.locator('.group h3')).toContainText('December 2026');
+  await page.goto('/?month=1');
+  await expect(page.locator('.group h3')).toHaveCount(1);
+  await expect(page.locator('.group h3')).toContainText('January 2027');
+});

@@ -5,6 +5,7 @@ import {
   panelCounts,
   parsePicks,
   picksToQuery,
+  resultGroups,
   rowOf,
   sentenceWords,
   slugify,
@@ -170,5 +171,39 @@ describe('sentenceWords', () => {
         places,
       ),
     ).toEqual({ what: 'light festivals', where: 'in Sapporo', when: 'in February' });
+  });
+});
+
+describe('resultGroups', () => {
+  const xmas = rowOf(
+    listing({ id: 'xmas', name: 'Xmas', start_date: '2026-11-17', end_date: '2027-01-03' }),
+  );
+  const lantern = rowOf(
+    listing({ id: 'lantern', name: 'Lantern', start_date: '2026-12-11', end_date: '2027-01-31' }),
+  );
+
+  it('groups by start month while no month is picked (running listings sit in this month)', () => {
+    const feb = rowOf(
+      listing({ id: 'feb', name: 'Feb', start_date: '2027-02-04', end_date: null }),
+    );
+    expect(
+      resultGroups([xmas, lantern, feb], null, slots, '2026-12-07').map((g) => g.title),
+    ).toEqual(['December 2026', 'February 2027']);
+  });
+
+  it('one group named for the picked month, even when listings started earlier', () => {
+    for (const [month, title] of [
+      [12, 'December 2026'],
+      [1, 'January 2027'],
+    ] as const) {
+      const g = resultGroups([xmas, lantern], month, slots, '2026-12-07');
+      expect(g).toHaveLength(1);
+      expect(g[0]!.title).toBe(title);
+      expect(g[0]!.listings.map((r) => r.id)).toEqual(['xmas', 'lantern']);
+    }
+  });
+
+  it('no group when the picked month has nothing', () => {
+    expect(resultGroups([], 3, slots, '2026-12-07')).toEqual([]);
   });
 });

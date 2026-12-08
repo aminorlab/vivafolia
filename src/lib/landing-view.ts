@@ -2,6 +2,8 @@
 // filtering and counts. Plain functions used by the server (first render) AND the Vue island, so both agree.
 import {
   categoryCounts,
+  groupByMonth,
+  type Group,
   matches,
   monthCounts,
   type Kind,
@@ -201,4 +203,31 @@ export function sentenceWords(
     where,
     when: picks.month ? `in ${monthName(picks.month)}` : 'coming up next',
   };
+}
+
+/**
+ * The list's groups. Unpicked, listings sit under the month they start in. With a month picked there is one
+ * group with everything on during that month, so a festival running 17 Nov to 3 Jan appears under December
+ * and under January, never under a November heading the visitor didn't ask for.
+ */
+export function resultGroups(
+  rows: LandingRow[],
+  month: number | null,
+  slots: MonthSlot[],
+  today: string,
+): Group<LandingRow>[] {
+  const grouped = groupByMonth(rows, today);
+  const slot = month ? slots.find((s) => s.month === month) : null;
+  if (!slot) return grouped;
+  const listings = grouped.flatMap((g) => g.listings);
+  if (!listings.length) return [];
+  return [
+    {
+      key: slot.from.slice(0, 7),
+      title: `${monthName(slot.month)} ${slot.year}`,
+      listings,
+      running: 0,
+      starting: 0,
+    },
+  ];
 }
