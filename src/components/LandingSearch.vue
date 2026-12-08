@@ -3,7 +3,7 @@
 // list below. Vue renders it on the server from the URL's picks, so the first view reads well before
 // JavaScript loads; in the browser it only re-filters the rows it was given and keeps the URL in step.
 // Without JavaScript every chip is a normal link to the same page with ?country=&place=&category=&month=.
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
   LOCATED_KEY,
   parseSaved,
@@ -13,10 +13,15 @@ import {
 } from '../lib/destination';
 import type { MonthSlot } from '../lib/country-view';
 import {
+  eventsDuring,
+  festivalsFor,
+  groupCountText,
+  NO_PICKS,
   panelCounts,
   picksToQuery,
   popularCities,
   resultGroups,
+  sliceGroups,
   sentenceWords,
   suggest,
   visibleRows,
@@ -47,9 +52,36 @@ const words = computed(() => sentenceWords(picks, props.categories, props.countr
 const counts = computed(() => panelCounts(props.rows, picks, props.places, props.slots));
 const visible = computed(() => visibleRows(props.rows, picks, props.places, props.slots));
 const groups = computed(() => resultGroups(visible.value, picks.month, props.slots, props.today));
-const anyPick = computed(
-  () => picks.category !== null || picks.where !== null || picks.month !== null,
+const anyPick = computed(() => Object.values(picks).some((v) => v !== null));
+
+// ---- festivals row, destination row, the All / Festivals / Events switch and "Show 20 more" ----
+const FIRST = 10;
+const MORE = 20;
+const shown = ref(FIRST);
+watch(
+  () => [picks.category, picks.where, picks.month, picks.kind, picks.festival],
+  () => (shown.value = FIRST),
 );
+const shownGroups = computed(() => sliceGroups(groups.value, shown.value));
+const shownCount = computed(() => Math.min(shown.value, visible.value.length));
+const remaining = computed(() => visible.value.length - shownCount.value);
+
+const festivals = computed(() => festivalsFor(props.rows, picks, props.places, props.slots));
+const festivalCards = computed(() => festivals.value.slice(0, 10));
+const showSeeAll = computed(() => festivals.value.length > 10 && picks.kind !== 'festival');
+const festivalsTitle = computed(() =>
+  picks.where ? 'Festivals while you’re there' : 'Festivals coming up',
+);
+const pickedFestival = computed(() => props.rows.find((r) => r.id === picks.festival) ?? null);
+const during = (id: string) => eventsDuring(props.rows, id);
+const festivalName = (id: string) => props.rows.find((r) => r.id === id)?.name ?? '';
+const isApple = ref(false);
+
+const regions = computed(() => {
+  const out = new Map<string, CountryOpt[]>();
+  for (const c of props.countries) out.set(c.region, [...(out.get(c.region) ?? []), c]);
+  return [...out];
+});
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -92,7 +124,10 @@ const isWhere = (type: 'country' | 'place', slug: string) =>
   picks.where?.type === type && picks.where.slug === slug;
 const toggleWhere = (type: 'country' | 'place', slug: string, e: Event) =>
   go({ where: isWhere(type, slug) ? null : { type, slug } }, e);
-const clearAll = (e: Event) => go({ category: null, where: null, month: null }, e);
+const clearAll = (e: Event) => go({ ...NO_PICKS }, e);
+const toggleFestival = (id: string, e: Event) =>
+  go({ festival: picks.festival === id ? null : id }, e);
+const setKind = (kind: Picks['kind'], e: Event) => go({ kind, festival: null }, e);
 
 function onSearchKey(e: KeyboardEvent) {
   const n = suggestions.value.length;
@@ -226,6 +261,9 @@ function onClickAway(e: MouseEvent) {
 }
 onMounted(() => {
   mounted.value = true;
+  // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
+  isApple.value =
+    /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints !== 0;
   canLocate.value = 'geolocation' in navigator;
   void start();
   document.addEventListener('keydown', onKey);
@@ -331,6 +369,40 @@ onBeforeUnmount(() => {
               Use my location
             </button>
           </template>
+        </div>
+
+        <div v-if="!picks.where" class="dest" aria-label="Start with a destination">
+          <p class="dest-label">Or start with a destination</p>
+          <div class="dest-row">
+            <template v-for="[region, list] in regions" :key="region">
+              <span class="dest-region">{{ region }}</span>
+              <a
+                v-for="c in list"
+                :key="c.slug"
+                class="dest-pill"
+                :href="href({ where: { type: 'country', slug: c.slug } })"
+                @click="go({ where: { type: 'country', slug: c.slug } }, $event)"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                  <circle
+                    cx="12"
+                    cy="10"
+                    r="2.3"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                </svg>
+                {{ c.name }} <b>{{ counts.countries.get(c.slug) ?? 0 }}</b>
+              </a>
+            </template>
+          </div>
         </div>
 
         <div
@@ -496,72 +568,155 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
+    <section
+      v-if="festivalCards.length && picks.kind !== 'event'"
+      class="festivals container"
+      aria-labelledby="fest-h"
+    >
+      <div class="section-head">
+        <h2 id="fest-h">{{ festivalsTitle }}</h2>
+        <p>Pick one to see it with the events happening during it</p>
+      </div>
+      <ul class="fest-row">
+        <li v-for="f in festivalCards" :key="f.id">
+          <a
+            class="fest"
+            :class="{ sel: picks.festival === f.id }"
+            :href="href({ festival: picks.festival === f.id ? null : f.id })"
+            :aria-pressed="picks.festival === f.id"
+            @click="toggleFestival(f.id, $event)"
+          >
+            <span class="fest-tag">Festival · {{ f.type }}</span>
+            <b>{{ f.name }}</b>
+            <span class="fest-when">{{ f.when }}</span>
+            <span class="fest-during">{{
+              during(f.id)
+                ? `${plural(during(f.id), 'event', 'events')} listed during it →`
+                : 'No events listed during it yet'
+            }}</span>
+          </a>
+        </li>
+        <li v-if="showSeeAll">
+          <a
+            class="fest all"
+            :href="href({ kind: 'festival', festival: null })"
+            @click="setKind('festival', $event)"
+          >
+            <b>See all {{ festivals.length }} festivals</b>
+            <span class="fest-during">Switch the list to festivals →</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
     <section class="results container" aria-labelledby="results-h">
       <div class="results-head">
         <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }}, soonest first</h2>
-        <a
-          v-if="anyPick"
-          class="clear"
-          :href="href({ category: null, where: null, month: null })"
-          @click="clearAll"
-          >Clear my picks</a
-        >
+        <div class="kinds" role="group" aria-label="Show">
+          <a
+            v-for="[k, label] in [
+              [null, 'All'],
+              ['festival', 'Festivals'],
+              ['event', 'Events'],
+            ] as const"
+            :key="label"
+            :class="{ on: picks.kind === k }"
+            :href="href({ kind: k, festival: null })"
+            :aria-pressed="picks.kind === k"
+            @click="setKind(k, $event)"
+            >{{ label }}</a
+          >
+        </div>
       </div>
+      <p v-if="pickedFestival" class="during-line">
+        <b>{{ pickedFestival.name }}</b> and what’s on during it.
+        <a :href="href({ festival: null })" @click="go({ festival: null }, $event)"
+          >Show everything again</a
+        >
+      </p>
+      <p v-else-if="anyPick" class="during-line">
+        <a :href="href(NO_PICKS)" @click="clearAll">Clear my picks</a>
+      </p>
 
       <div v-if="!visible.length" class="empty">
         <h3>Nothing listed for those picks yet</h3>
         <p>Try another month or place, or clear your picks to see everything.</p>
-        <a class="btn" href="/" @click="clearAll">Clear my picks</a>
+        <div class="empty-actions">
+          <a class="btn" :href="href(NO_PICKS)" @click="clearAll">Clear my picks</a>
+          <a class="btn ghost" href="/contact">Suggest an event</a>
+        </div>
       </div>
 
-      <section v-for="g in groups" :key="g.key" class="group">
+      <section v-for="g in shownGroups" :key="g.key" class="group">
         <h3>
           {{ g.title }}
-          <span class="count">{{ plural(g.listings.length, 'listing', 'listings') }}</span>
+          <span class="count">{{ groupCountText(g) }}</span>
         </h3>
         <ul class="rows">
-          <li v-for="r in g.listings" :key="r.id">
-            <a class="row" :href="r.path">
-              <span class="tile">
-                <span class="month">{{ tileMonth(r) }}</span>
-                <span class="day" :class="{ tba: !r.start }">{{ tileDay(r) }}</span>
-              </span>
-              <span
-                v-if="r.category && catById.get(r.category)"
-                class="badge"
-                aria-hidden="true"
-                :style="{ background: catById.get(r.category)!.bg }"
-              >
-                <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
-                <!-- eslint-disable vue/no-v-html -->
-                <svg
-                  viewBox="0 0 48 48"
-                  width="36"
-                  height="36"
-                  v-html="catById.get(r.category)!.svg"
-                />
-                <!-- eslint-enable vue/no-v-html -->
-              </span>
-              <span class="text">
-                <b
-                  >{{ r.name }}<span v-if="r.notice" class="notice">{{ r.notice }}</span></b
+          <li v-for="r in g.listings" :key="r.id" class="card">
+            <span class="tile">
+              <span class="month">{{ tileMonth(r) }}</span>
+              <span class="day" :class="{ tba: !r.start }">{{ tileDay(r) }}</span>
+            </span>
+            <span
+              v-if="r.category && catById.get(r.category)"
+              class="badge"
+              aria-hidden="true"
+              :style="{ background: catById.get(r.category)!.bg }"
+            >
+              <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
+              <!-- eslint-disable vue/no-v-html -->
+              <svg
+                viewBox="0 0 48 48"
+                width="36"
+                height="36"
+                v-html="catById.get(r.category)!.svg"
+              />
+              <!-- eslint-enable vue/no-v-html -->
+            </span>
+            <div class="body">
+              <p class="tags">
+                {{ r.kind === 'festival' ? 'Festival' : 'Event' }}{{ r.type ? ' · ' + r.type : ''
+                }}<template v-if="!picks.where"> · {{ r.countryName }}</template>
+                <span v-if="r.notice" class="notice">{{ r.notice }}</span>
+              </p>
+              <h3 class="name">
+                <a :href="r.path">{{ r.name }}</a>
+              </h3>
+              <p v-if="r.festival && festivalName(r.festival)" class="during">
+                During {{ festivalName(r.festival) }}
+              </p>
+              <p class="line">{{ r.oneLine }}</p>
+              <p class="facts">
+                <span>{{ r.when }}</span>
+                <span>{{ r.place }}</span>
+                <a
+                  v-if="r.map"
+                  class="map"
+                  :href="isApple && r.appleMap ? r.appleMap : r.map"
+                  target="_blank"
+                  rel="noopener"
+                  >Map ↗</a
                 >
-                <span class="meta">{{
-                  [
-                    r.when,
-                    r.place,
-                    picks.where ? '' : r.countryName,
-                    r.kind === 'festival' ? 'Festival' : 'Event',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                }}</span>
-              </span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
+                <span>{{ r.cost }}</span>
+              </p>
+              <p class="source">{{ r.source }}</p>
+            </div>
+            <a class="official" :href="r.official" target="_blank" rel="noopener"
+              >Official site ↗</a
+            >
           </li>
         </ul>
       </section>
+
+      <div v-if="visible.length > FIRST" class="more-row">
+        <button v-if="remaining > 0" type="button" class="more" @click="shown += MORE">
+          Show {{ Math.min(MORE, remaining) }} more
+        </button>
+        <span class="shown" aria-live="polite"
+          >Showing {{ shownCount }} of {{ visible.length }}</span
+        >
+      </div>
     </section>
   </div>
 </template>
@@ -825,7 +980,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: var(--secondary);
 }
-.group h3 {
+.group > h3 {
   margin: 28px 0 12px;
   font-family: var(--font-display);
   font-weight: 600;
@@ -846,19 +1001,81 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
 }
-.row {
+.card {
   display: flex;
   gap: 16px;
-  align-items: center;
+  align-items: flex-start;
   border: 1px solid var(--border);
   border-radius: 20px;
-  padding: 14px 18px;
-  text-decoration: none;
-  color: var(--foreground);
+  padding: 16px 18px;
   background: var(--background);
 }
-.row:hover {
-  box-shadow: var(--shadow-card);
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.body p {
+  margin: 0;
+}
+.tags {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.name a {
+  text-decoration: none;
+}
+.name a:hover {
+  text-decoration: underline;
+}
+.during {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.line {
+  color: var(--muted-foreground);
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.map {
+  color: var(--secondary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.source {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  opacity: 0.85;
+}
+.official {
+  flex: none;
+  align-self: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-pill);
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
 }
 .tile {
   width: 58px;
@@ -893,16 +1110,8 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
 }
-.text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
 b {
   font-weight: 700;
-  font-size: 16px;
 }
 .notice {
   margin-left: 8px;
@@ -912,14 +1121,6 @@ b {
   background: var(--accent-tint);
   border-radius: var(--radius-pill);
   padding: 2px 8px;
-}
-.meta {
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
-.chev {
-  color: var(--secondary);
-  font-weight: 700;
 }
 .empty {
   margin-top: 28px;
@@ -945,9 +1146,216 @@ b {
   border-radius: var(--radius-pill);
   padding: 12px 22px;
 }
+
+.dest {
+  margin-top: 22px;
+}
+.dest-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.dest-row {
+  display: flex;
+  flex-wrap: nowrap; /* one line that scrolls sideways; it never wraps and never grows taller */
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+}
+.dest-region {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-left: 4px;
+}
+.dest-region:first-child {
+  margin-left: 0;
+}
+.dest-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.dest-pill svg {
+  color: var(--secondary);
+}
+.dest-pill:hover {
+  background: var(--muted);
+}
+.dest-pill b {
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.festivals {
+  padding-top: 28px;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 26px;
+}
+.section-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.fest-row {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.fest-row li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.fest {
+  width: 280px;
+  height: 100%;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--radius-tile);
+  background: var(--inverse);
+  color: var(--inverse-foreground);
+  text-decoration: none;
+  border: 2px solid transparent;
+}
+.fest:hover {
+  box-shadow: var(--shadow-card);
+}
+.fest.sel {
+  border-color: var(--primary);
+}
+.fest-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary-light);
+}
+.fest b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.fest-when {
+  font-size: 14px;
+  opacity: 0.9;
+}
+.fest-during {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fest.all {
+  justify-content: center;
+  background: var(--secondary-tint);
+  color: var(--muted-foreground);
+}
+.fest.all .fest-during {
+  margin-top: 0;
+}
+.kinds {
+  display: inline-flex;
+  background: var(--muted);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+  flex: none;
+}
+.kinds a {
+  text-decoration: none;
+  padding: 7px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+}
+.kinds a.on {
+  background: var(--foreground);
+  color: var(--background);
+}
+.during-line {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--muted-foreground);
+}
+.during-line a {
+  font-weight: 700;
+  color: var(--secondary);
+  margin-left: 6px;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.btn.ghost {
+  background: none;
+  color: var(--foreground);
+  border: 1px solid var(--foreground);
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+.more {
+  background: var(--foreground);
+  color: var(--background);
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 13px 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shown {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
 @media (max-width: 640px) {
   .status {
     min-height: 92px;
+  }
+  .section-head {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fest {
+    width: 250px;
+  }
+  .results-head {
+    flex-wrap: wrap;
   }
   .chips.one-row {
     display: grid;
@@ -969,9 +1377,18 @@ b {
   .top {
     padding-top: 24px;
   }
-  .row {
-    gap: 12px;
+  .card {
+    flex-wrap: wrap;
+    gap: 10px 12px;
     padding: 12px;
+  }
+  .body {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .official {
+    order: 4;
+    align-self: flex-start;
   }
   .panel {
     padding: 16px;

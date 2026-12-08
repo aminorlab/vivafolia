@@ -4,22 +4,29 @@
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
+import BrowseTiles from '../components/BrowseTiles.astro';
+import GatheredCard from '../components/GatheredCard.astro';
 import LandingSearch from '../components/LandingSearch.vue';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { monthWindow } from '../lib/country-view';
 import { REVEAL_SCRIPT } from '../lib/destination';
+import { getCountryTiles } from '../lib/db/country-page';
 import { loadLanding } from '../lib/db/landing';
 import { parsePicks } from '../lib/landing-view';
 import { todayUtc } from '../lib/months';
 
 const now = new Date();
 const today = todayUtc(now);
-const data = await loadLanding(env.DB, now);
+const [data, tiles] = await Promise.all([
+  loadLanding(env.DB, now),
+  getCountryTiles(env.DB, '', now),
+]);
 const picks = parsePicks(
   Astro.url.searchParams,
   data.categories.map((c) => c.id),
   data.countries.map((c) => c.slug),
   data.places.map((p) => p.slug),
+  data.rows.filter((r) => r.kind === 'festival').map((r) => r.id),
 );
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 ---
@@ -47,4 +54,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     initial={picks}
     today={today}
   />
+  <BrowseTiles tiles={tiles} />
+  <GatheredCard />
 </PublicLayout>

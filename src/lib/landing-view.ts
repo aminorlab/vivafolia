@@ -10,14 +10,23 @@ import {
   type Meta,
   type MonthSlot,
 } from './country-view';
-import { monthName } from './format';
+import { formatDateLong, monthName } from './format';
 import { displayName, placeShort, whenShort } from './listing-view';
+import { appleMapLink, mapLink } from './maps';
 import type { PublicListing } from './types';
 
 /** A listing slimmed to what a landing row shows and the filters read. Also a `Meta`. */
 export interface LandingRow extends Meta {
   path: string;
   name: string;
+  type: string; // 'Lantern festival'
+  festival: string | null; // the festival this event is during
+  oneLine: string;
+  official: string; // the organiser's own page
+  cost: string; // 'Free', 'Ticketed', 'See official site'
+  map: string | null; // Google Maps link; null for country-wide listings
+  appleMap: string | null;
+  source: string; // 'From visitsingapore.com · checked 27 Nov 2026'
   start_date: string | null; // same as `start`; groupByMonth reads this name
   countrySlug: string;
   countryName: string;
@@ -29,11 +38,30 @@ export interface LandingRow extends Meta {
   area: string;
 }
 
-export function rowOf(l: PublicListing): LandingRow {
+export interface RowSource {
+  domain: string;
+  last_checked: string | null;
+}
+
+/** 'From sapporo.travel · checked 27 Nov 2026': says plainly when nothing has been checked. */
+export function sourceText(src: RowSource | null | undefined): string {
+  if (!src) return 'Not checked yet';
+  return `From ${src.domain} · ${src.last_checked ? 'checked ' + formatDateLong(src.last_checked) : 'not checked yet'}`;
+}
+
+export function rowOf(l: PublicListing, src?: RowSource | null): LandingRow {
   return {
     id: l.id,
     path: l.path,
     name: displayName(l),
+    type: l.type_label,
+    festival: l.festival_id,
+    oneLine: l.one_line,
+    official: l.official_url,
+    cost: l.cost_text,
+    map: mapLink(l),
+    appleMap: appleMapLink(l),
+    source: sourceText(src),
     start: l.start_date,
     start_date: l.start_date,
     end: l.end_date ?? l.start_date,
@@ -87,7 +115,17 @@ export interface Picks {
   category: string | null;
   where: Where;
   month: number | null; // 1 to 12: the next time that month comes round
+  kind: Kind | null; // the All / Festivals / Events switch
+  festival: string | null; // a festival picked in the row: show it with the events during it
 }
+
+export const NO_PICKS: Picks = {
+  category: null,
+  where: null,
+  month: null,
+  kind: null,
+  festival: null,
+};
 
 export const slugify = (s: string): string =>
   s
@@ -117,11 +155,14 @@ export function parsePicks(
   categoryIds: string[],
   countrySlugs: string[],
   placeSlugs: string[],
+  festivalIds: string[] = [],
 ): Picks {
   const month = Number(params.get('month'));
   const category = params.get('category');
   const country = (params.get('country') ?? '').toLowerCase();
   const place = (params.get('place') ?? '').toLowerCase();
+  const kind = params.get('kind');
+  const festival = params.get('festival');
   let where: Where = null;
   if (placeSlugs.includes(place)) where = { type: 'place', slug: place };
   else if (countrySlugs.includes(country)) where = { type: 'country', slug: country };
@@ -129,15 +170,19 @@ export function parsePicks(
     category: category && categoryIds.includes(category) ? category : null,
     where,
     month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : null,
+    kind: kind === 'festival' || kind === 'event' ? kind : null,
+    festival: festival && festivalIds.includes(festival) ? festival : null,
   };
 }
 
-/** '?country=japan&category=lights&month=2' (empty when nothing is picked). */
+/** '?country=japan&category=lights&month=2&kind=festival' (empty when nothing is picked). */
 export function picksToQuery(p: Picks): string {
   const q = new URLSearchParams();
   if (p.where) q.set(p.where.type, p.where.slug);
   if (p.category) q.set('category', p.category);
   if (p.month) q.set('month', String(p.month));
+  if (p.kind) q.set('kind', p.kind);
+  if (p.festival) q.set('festival', p.festival);
   const s = q.toString();
   return s ? `?${s}` : '';
 }
@@ -163,7 +208,10 @@ export function visibleRows(
   places: PlaceOpt[],
   slots: MonthSlot[],
 ): LandingRow[] {
-  const f = { month: picks.month, category: picks.category, kind: null };
+  // A festival picked in the row shows itself and the events during it, whatever else is picked.
+  if (picks.festival)
+    return rows.filter((r) => r.id === picks.festival || r.festival === picks.festival);
+  const f = { month: picks.month, category: picks.category, kind: picks.kind };
   return rows.filter((r) => inWhere(r, picks.where, places) && matches(r, f, slots));
 }
 
@@ -174,7 +222,7 @@ export function panelCounts(
   places: PlaceOpt[],
   slots: MonthSlot[],
 ): { categories: Map<string, number>; months: number[]; countries: Map<string, number> } {
-  const f = { month: picks.month, category: picks.category, kind: null };
+  const f = { month: picks.month, category: picks.category, kind: picks.kind };
   const inPlace = rows.filter((r) => inWhere(r, picks.where, places));
   const countries = new Map<string, number>();
   for (const r of rows.filter((x) => matches(x, f, slots)))
@@ -292,4 +340,53 @@ export function suggest(
     .sort((a, b) => a.r - b.r || b.w - a.w || a.label.localeCompare(b.label))
     .slice(0, max)
     .map(({ type, slug, label, sub }) => ({ type, slug, label, sub }));
+}
+
+/** Festivals for the row: the where / what / when picks apply; the All / Festivals / Events switch does not. */
+export function festivalsFor(
+  rows: LandingRow[],
+  picks: Picks,
+  places: PlaceOpt[],
+  slots: MonthSlot[],
+): LandingRow[] {
+  const f = { month: picks.month, category: picks.category, kind: 'festival' as const };
+  return rows.filter((r) => inWhere(r, picks.where, places) && matches(r, f, slots));
+}
+
+/** Events listed during a festival, for "2 events listed during it". */
+export function eventsDuring(rows: LandingRow[], festivalId: string): number {
+  return rows.filter((r) => r.festival === festivalId).length;
+}
+
+export interface ShownGroup<T> {
+  key: string;
+  title: string;
+  listings: T[]; // only the ones shown
+  total: number; // how many the group has
+}
+
+/** The first `shown` listings across the groups, in order, so "Show 20 more" just raises the number. */
+export function sliceGroups<T>(
+  groups: { key: string; title: string; listings: T[] }[],
+  shown: number,
+): ShownGroup<T>[] {
+  const out: ShownGroup<T>[] = [];
+  let left = shown;
+  for (const g of groups) {
+    if (left <= 0) break;
+    out.push({
+      key: g.key,
+      title: g.title,
+      listings: g.listings.slice(0, left),
+      total: g.listings.length,
+    });
+    left -= g.listings.length;
+  }
+  return out;
+}
+
+/** '5 listings', or 'showing 5 of 6' while part of the group is still hidden. */
+export function groupCountText(g: { listings: unknown[]; total: number }): string {
+  if (g.listings.length < g.total) return `showing ${g.listings.length} of ${g.total}`;
+  return `${g.total} ${g.total === 1 ? 'listing' : 'listings'}`;
 }

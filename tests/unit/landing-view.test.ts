@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { monthWindow } from '../../src/lib/country-view';
 import {
   inWhere,
+  NO_PICKS,
   panelCounts,
   parsePicks,
+  eventsDuring,
+  festivalsFor,
+  groupCountText,
   popularCities,
   picksToQuery,
   resultGroups,
   rowOf,
   sentenceWords,
+  sliceGroups,
   slugify,
   suggest,
   visibleRows,
@@ -86,6 +91,7 @@ describe('parsePicks and picksToQuery', () => {
 
   it('reads every pick, with places and countries in lowercase', () => {
     expect(parse('place=SAPPORO&category=lights&month=2')).toEqual({
+      ...NO_PICKS,
       where: { type: 'place', slug: 'sapporo' },
       category: 'lights',
       month: 2,
@@ -94,11 +100,7 @@ describe('parsePicks and picksToQuery', () => {
   });
 
   it('ignores anything unknown or out of range', () => {
-    expect(parse('country=mars&category=x&month=13')).toEqual({
-      where: null,
-      category: null,
-      month: null,
-    });
+    expect(parse('country=mars&category=x&month=13&kind=y&festival=z')).toEqual(NO_PICKS);
     expect(parse('month=abc').month).toBeNull();
   });
 
@@ -109,7 +111,7 @@ describe('parsePicks and picksToQuery', () => {
   it('round-trips to a link', () => {
     const p = parse('country=japan&category=food&month=2');
     expect(picksToQuery(p)).toBe('?country=japan&category=food&month=2');
-    expect(picksToQuery({ where: null, category: null, month: null })).toBe('');
+    expect(picksToQuery(NO_PICKS)).toBe('');
   });
 });
 
@@ -133,7 +135,7 @@ describe('inWhere', () => {
 
 describe('visibleRows', () => {
   it('combines the three picks', () => {
-    const all = { where: null, category: null, month: null };
+    const all = NO_PICKS;
     expect(visibleRows(rows, all, places, slots)).toHaveLength(3);
     expect(visibleRows(rows, { ...all, month: 2 }, places, slots).map((r) => r.id)).toEqual([
       'snow',
@@ -142,7 +144,7 @@ describe('visibleRows', () => {
     expect(
       visibleRows(
         rows,
-        { where: { type: 'country', slug: 'japan' }, category: 'lights', month: 2 },
+        { ...NO_PICKS, where: { type: 'country', slug: 'japan' }, category: 'lights', month: 2 },
         places,
         slots,
       ).map((r) => r.id),
@@ -154,6 +156,7 @@ describe('visibleRows', () => {
 describe('panelCounts', () => {
   it('counts each panel with the other picks applied, not its own', () => {
     const picks = {
+      ...NO_PICKS,
       where: { type: 'country' as const, slug: 'japan' },
       category: 'lights',
       month: 2,
@@ -169,9 +172,7 @@ describe('panelCounts', () => {
 
 describe('sentenceWords', () => {
   it('reads "everything, anywhere, coming up next" by default', () => {
-    expect(
-      sentenceWords({ where: null, category: null, month: null }, categories, countries, places),
-    ).toEqual({
+    expect(sentenceWords(NO_PICKS, categories, countries, places)).toEqual({
       what: 'everything',
       where: 'anywhere',
       when: 'coming up next',
@@ -181,7 +182,7 @@ describe('sentenceWords', () => {
   it('reflects the picks', () => {
     expect(
       sentenceWords(
-        { where: { type: 'place', slug: 'sapporo' }, category: 'lights', month: 2 },
+        { ...NO_PICKS, where: { type: 'place', slug: 'sapporo' }, category: 'lights', month: 2 },
         categories,
         countries,
         places,
@@ -273,5 +274,71 @@ describe('where search suggestions', () => {
 
   it('Popular is the busiest cities only', () => {
     expect(popularCities(places).map((p) => p.slug)).toEqual(['sapporo']);
+  });
+});
+
+describe('kind and festival picks', () => {
+  const parse = (q: string) =>
+    parsePicks(new URLSearchParams(q), ['lights'], ['japan'], [], ['snow']);
+
+  it('reads kind and a known festival, and writes them back', () => {
+    const p = parse('kind=festival&festival=snow');
+    expect(p).toMatchObject({ kind: 'festival', festival: 'snow' });
+    expect(picksToQuery(p)).toBe('?kind=festival&festival=snow');
+    expect(parse('festival=nope').festival).toBeNull();
+  });
+
+  const fest = rowOf(
+    listing({ id: 'snow', kind: 'festival', start_date: '2027-02-04', end_date: '2027-02-11' }),
+  );
+  const ev1 = rowOf(
+    listing({
+      id: 'ev1',
+      kind: 'event',
+      festival_id: 'snow',
+      category_id: 'food',
+      start_date: '2027-02-05',
+    }),
+  );
+  const ev2 = rowOf(listing({ id: 'ev2', kind: 'event', start_date: '2027-02-06' }));
+  const all = [fest, ev1, ev2];
+
+  it('the All / Festivals / Events switch filters by kind', () => {
+    expect(
+      visibleRows(all, { ...NO_PICKS, kind: 'event' }, places, slots).map((r) => r.id),
+    ).toEqual(['ev1', 'ev2']);
+    expect(
+      visibleRows(all, { ...NO_PICKS, kind: 'festival' }, places, slots).map((r) => r.id),
+    ).toEqual(['snow']);
+  });
+
+  it('a picked festival shows itself and the events during it, whatever else is picked', () => {
+    const picks = { ...NO_PICKS, festival: 'snow', category: 'lights', month: 7 };
+    expect(visibleRows(all, picks, places, slots).map((r) => r.id)).toEqual(['snow', 'ev1']);
+    expect(eventsDuring(all, 'snow')).toBe(1);
+    expect(eventsDuring(all, 'nope')).toBe(0);
+  });
+
+  it('the festivals row follows where / what / when but not the kind switch', () => {
+    expect(
+      festivalsFor(all, { ...NO_PICKS, kind: 'event' }, places, slots).map((r) => r.id),
+    ).toEqual(['snow']);
+    expect(festivalsFor(all, { ...NO_PICKS, category: 'food' }, places, slots)).toEqual([]);
+  });
+});
+
+describe('sliceGroups and groupCountText', () => {
+  const groups = [
+    { key: 'a', title: 'A', listings: [1, 2, 3] },
+    { key: 'b', title: 'B', listings: [4, 5] },
+  ];
+
+  it('shows the first N across groups and says how many a group has', () => {
+    const s = sliceGroups(groups, 4);
+    expect(s.map((g) => g.listings)).toEqual([[1, 2, 3], [4]]);
+    expect(s.map(groupCountText)).toEqual(['3 listings', 'showing 1 of 2']);
+    expect(sliceGroups(groups, 2).map((g) => g.listings)).toEqual([[1, 2]]);
+    expect(sliceGroups(groups, 99).map(groupCountText)).toEqual(['3 listings', '2 listings']);
+    expect(groupCountText({ listings: [1], total: 1 })).toBe('1 listing');
   });
 });

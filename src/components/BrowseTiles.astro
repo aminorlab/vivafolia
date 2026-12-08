@@ -1,0 +1,122 @@
+---
+// "Browse by destination" at the bottom of the landing page: one big tile per live country, each opening its
+// Country page. Photos arrive in Sprint 5; until a country has one, the tile is a colour with the leaf drawing.
+import type { CountryTile } from '../lib/db/country-page';
+import { displayName } from '../lib/listing-view';
+import LeafArt from './LeafArt.astro';
+
+interface Props {
+  tiles: CountryTile[];
+}
+const { tiles } = Astro.props;
+// Dark enough for white text (4.5:1 or better) with the tokens in tokens.css.
+const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
+---
+
+<section class="browse container" aria-labelledby="browse-h">
+  <div class="head">
+    <h2 id="browse-h">Browse by destination</h2>
+    <p>Each country has its own page, with a month-by-month calendar.</p>
+  </div>
+  <ul class="tiles">
+    {tiles.map((t, i) => (
+      <li>
+        <a
+          class="tile"
+          href={`/${t.country.slug}`}
+          style={`--bg: var(${COLOURS[i % COLOURS.length]})`}
+        >
+          <span class="leaf" aria-hidden="true">
+            <LeafArt size={150} />
+          </span>
+          <b>{t.country.name}</b>
+          <span>
+            {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
+            {t.events === 1 ? 'event' : 'events'}
+          </span>
+          {t.next && <span class="next">Next: {displayName(t.next)}</span>}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .browse {
+    padding-top: 8px;
+    padding-bottom: 36px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 30px;
+  }
+  .head p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .tiles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+  .tile {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    min-height: 190px;
+    height: 100%;
+    padding: 18px;
+    border-radius: var(--radius-tile);
+    background: var(--bg);
+    color: #fff;
+    text-decoration: none;
+  }
+  .tile:hover {
+    box-shadow: var(--shadow-card);
+  }
+  .leaf {
+    position: absolute;
+    right: -24px;
+    top: -10px;
+    opacity: 0.18;
+  }
+  b {
+    position: relative;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .tile span {
+    position: relative;
+    font-size: 14px;
+  }
+  .next {
+    font-weight: 600;
+  }
+  @media (max-width: 640px) {
+    .head {
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tile {
+      min-height: 150px;
+    }
+  }
+</style>

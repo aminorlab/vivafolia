@@ -200,7 +200,7 @@ test.describe('Starting destination', () => {
     const page = await ctx.newPage();
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Show me');
-    await expect(page.locator('.row').first()).toBeVisible();
+    await expect(page.locator('.card').first()).toBeVisible();
     await ctx.close();
   });
 });
