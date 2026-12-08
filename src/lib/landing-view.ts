@@ -1,0 +1,204 @@
+// The landing page's logic: what a row needs, the three picks (what / where / when), their URL form,
+// filtering and counts. Plain functions used by the server (first render) AND the Vue island, so both agree.
+import {
+  categoryCounts,
+  matches,
+  monthCounts,
+  type Kind,
+  type Meta,
+  type MonthSlot,
+} from './country-view';
+import { monthName } from './format';
+import { displayName, placeShort, whenShort } from './listing-view';
+import type { PublicListing } from './types';
+
+/** A listing slimmed to what a landing row shows and the filters read. Also a `Meta`. */
+export interface LandingRow extends Meta {
+  path: string;
+  name: string;
+  start_date: string | null; // same as `start`; groupByMonth reads this name
+  countrySlug: string;
+  countryName: string;
+  when: string; // '4 – 11 Feb 2027'
+  place: string; // 'Sapporo, Hokkaido' or 'Across Japan'
+  notice: string; // 'Postponed', 'Cancelled' or ''
+  scope: PublicListing['location_scope'];
+  locality: string;
+  area: string;
+}
+
+export function rowOf(l: PublicListing): LandingRow {
+  return {
+    id: l.id,
+    path: l.path,
+    name: displayName(l),
+    start: l.start_date,
+    start_date: l.start_date,
+    end: l.end_date ?? l.start_date,
+    hint: l.month_hint,
+    category: l.category_id,
+    kind: l.kind as Kind,
+    countrySlug: l.country_slug,
+    countryName: l.country_name,
+    when: whenShort(l),
+    place: placeShort(l),
+    notice:
+      l.change_status === 'postponed'
+        ? 'Postponed'
+        : l.change_status === 'cancelled'
+          ? 'Cancelled'
+          : '',
+    scope: l.location_scope,
+    locality: l.locality,
+    area: l.admin_area,
+  };
+}
+
+export interface CountryOpt {
+  slug: string;
+  name: string;
+  region: string;
+  count: number;
+}
+
+/** A city or region someone can pick in the where panel. */
+export interface PlaceOpt {
+  slug: string; // 'sapporo'
+  name: string; // 'Sapporo'
+  countrySlug: string;
+  countryName: string;
+  upcoming: number;
+}
+
+export interface CategoryOpt {
+  id: string;
+  label: string;
+  phrase: string; // 'light festivals', for the sentence
+  bg: string;
+  svg: string;
+}
+
+export type Where = { type: 'country' | 'place'; slug: string } | null;
+
+export interface Picks {
+  category: string | null;
+  where: Where;
+  month: number | null; // 1 to 12: the next time that month comes round
+}
+
+export const slugify = (s: string): string =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** How each category reads in "Show me …"; any other category falls back to its lower-case label. */
+const PHRASES: Record<string, string> = {
+  lights: 'light festivals',
+  street: 'street parties & parades',
+  heritage: 'heritage festivals',
+  cultural: 'arts & culture',
+  music: 'music',
+  fire: 'fire & fireworks',
+  food: 'food',
+  seasonal: 'seasonal festivals',
+};
+export const categoryPhrase = (id: string, label: string): string =>
+  PHRASES[id] ?? label.toLowerCase();
+
+/** Parse ?country=&place=&category=&month= leniently: anything unknown is ignored. Place wins over country. */
+export function parsePicks(
+  params: URLSearchParams,
+  categoryIds: string[],
+  countrySlugs: string[],
+  placeSlugs: string[],
+): Picks {
+  const month = Number(params.get('month'));
+  const category = params.get('category');
+  const country = (params.get('country') ?? '').toLowerCase();
+  const place = (params.get('place') ?? '').toLowerCase();
+  let where: Where = null;
+  if (placeSlugs.includes(place)) where = { type: 'place', slug: place };
+  else if (countrySlugs.includes(country)) where = { type: 'country', slug: country };
+  return {
+    category: category && categoryIds.includes(category) ? category : null,
+    where,
+    month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : null,
+  };
+}
+
+/** '?country=japan&category=lights&month=2' (empty when nothing is picked). */
+export function picksToQuery(p: Picks): string {
+  const q = new URLSearchParams();
+  if (p.where) q.set(p.where.type, p.where.slug);
+  if (p.category) q.set('category', p.category);
+  if (p.month) q.set('month', String(p.month));
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+/** Does a row sit in the picked country or city/region? Country-wide festivals count for any place in their country. */
+export function inWhere(row: LandingRow, where: Where, places: PlaceOpt[]): boolean {
+  if (!where) return true;
+  if (where.type === 'country') return row.countrySlug === where.slug;
+  const place = places.find((p) => p.slug === where.slug);
+  if (!place) return false;
+  const name = place.name.toLowerCase();
+  return (
+    row.locality.toLowerCase() === name ||
+    row.area.toLowerCase() === name ||
+    (row.scope === 'country' && row.countrySlug === place.countrySlug)
+  );
+}
+
+/** The rows the picks leave, in the order given. */
+export function visibleRows(
+  rows: LandingRow[],
+  picks: Picks,
+  places: PlaceOpt[],
+  slots: MonthSlot[],
+): LandingRow[] {
+  const f = { month: picks.month, category: picks.category, kind: null };
+  return rows.filter((r) => inWhere(r, picks.where, places) && matches(r, f, slots));
+}
+
+/** Panel counts: the where pick applies to both, and each panel ignores its own pick. */
+export function panelCounts(
+  rows: LandingRow[],
+  picks: Picks,
+  places: PlaceOpt[],
+  slots: MonthSlot[],
+): { categories: Map<string, number>; months: number[]; countries: Map<string, number> } {
+  const f = { month: picks.month, category: picks.category, kind: null };
+  const inPlace = rows.filter((r) => inWhere(r, picks.where, places));
+  const countries = new Map<string, number>();
+  for (const r of rows.filter((x) => matches(x, f, slots)))
+    countries.set(r.countrySlug, (countries.get(r.countrySlug) ?? 0) + 1);
+  return {
+    categories: categoryCounts(inPlace, f, slots),
+    months: monthCounts(inPlace, f, slots),
+    countries,
+  };
+}
+
+/** The three changeable words of the sentence. */
+export function sentenceWords(
+  picks: Picks,
+  categories: CategoryOpt[],
+  countries: CountryOpt[],
+  places: PlaceOpt[],
+): { what: string; where: string; when: string } {
+  const cat = categories.find((c) => c.id === picks.category);
+  let where = 'anywhere';
+  if (picks.where?.type === 'country')
+    where = `in ${countries.find((c) => c.slug === picks.where!.slug)?.name ?? 'anywhere'}`;
+  if (picks.where?.type === 'place')
+    where = `in ${places.find((p) => p.slug === picks.where!.slug)?.name ?? 'anywhere'}`;
+  return {
+    what: cat ? cat.phrase : 'everything',
+    where,
+    when: picks.month ? `in ${monthName(picks.month)}` : 'coming up next',
+  };
+}

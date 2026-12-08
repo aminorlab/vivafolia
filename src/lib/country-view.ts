@@ -151,10 +151,10 @@ export function daysLeft(l: PublicListing, now: Date = new Date()): string {
   return `${left} days left`;
 }
 
-export interface Group {
+export interface Group<T extends { start_date: string | null; name: string } = PublicListing> {
   key: string; // '2026-12' or 'tba'
   title: string; // 'December 2026' or 'Dates not announced yet'
-  listings: PublicListing[];
+  listings: T[];
   /** Of these, running today and started in an earlier month (current month group only). */
   running: number;
   starting: number;
@@ -164,7 +164,10 @@ export interface Group {
  * Listings grouped by the month they start in, soonest first. A listing already running sits in
  * the current month. Listings without dates go last in their own group.
  */
-export function groupByMonth(listings: PublicListing[], today: string): Group[] {
+export function groupByMonth<T extends { start_date: string | null; name: string }>(
+  listings: T[],
+  today: string,
+): Group<T>[] {
   const sorted = [...listings].sort((a, b) =>
     a.start_date === null || b.start_date === null
       ? Number(a.start_date === null) - Number(b.start_date === null) ||
@@ -172,7 +175,7 @@ export function groupByMonth(listings: PublicListing[], today: string): Group[] 
       : a.start_date.localeCompare(b.start_date) || a.name.localeCompare(b.name),
   );
   const thisMonth = today.slice(0, 7);
-  const groups = new Map<string, Group>();
+  const groups = new Map<string, Group<T>>();
   for (const l of sorted) {
     let key: string;
     let started = false;
