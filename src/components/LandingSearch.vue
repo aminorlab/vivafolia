@@ -131,8 +131,7 @@ onBeforeUnmount(() => {
             {{ words.what
             }}<span class="caret" aria-hidden="true">{{
               open === 'what' ? '▲' : '▼'
-            }}</span>
-</button
+            }}</span></button
           >,
           <button
             type="button"
@@ -146,8 +145,7 @@ onBeforeUnmount(() => {
             {{ words.where
             }}<span class="caret" aria-hidden="true">{{
               open === 'where' ? '▲' : '▼'
-            }}</span>
-</button
+            }}</span></button
           >,
           <span class="nowrap"
             ><button
@@ -226,7 +224,7 @@ onBeforeUnmount(() => {
               type="search"
               placeholder="Search a city, region or country"
               autocomplete="off"
-            >
+            />
           </label>
           <template v-if="found">
             <div class="chips">
