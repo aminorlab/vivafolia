@@ -8,8 +8,10 @@ import type { MonthSlot } from '../lib/country-view';
 import {
   panelCounts,
   picksToQuery,
+  popularCities,
   resultGroups,
   sentenceWords,
+  suggest,
   visibleRows,
   type CategoryOpt,
   type CountryOpt,
@@ -48,20 +50,18 @@ const tileMonth = (r: LandingRow) =>
 const tileDay = (r: LandingRow) => (r.start ? String(Number(r.start.slice(8, 10))) : 'TBA');
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// ---- where panel: countries by region, popular places, and a search over both ----
-const popular = computed(() => props.places.slice(0, 5));
-const regions = computed(() => {
-  const out = new Map<string, CountryOpt[]>();
-  for (const c of props.countries) out.set(c.region, [...(out.get(c.region) ?? []), c]);
-  return [...out];
-});
-const found = computed(() => {
-  const q = query.value.trim().toLowerCase();
-  if (!q) return null;
-  return {
-    countries: props.countries.filter((c) => c.name.toLowerCase().includes(q)),
-    places: props.places.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8),
-  };
+// ---- where panel: autocomplete over cities, regions and countries, plus the busiest cities ----
+const popular = computed(() => popularCities(props.places));
+const suggestions = computed(() => suggest(query.value, props.countries, props.places));
+const activeIdx = ref(-1);
+const pickedLabel = computed(() => {
+  const w = picks.where;
+  if (!w) return '';
+  return (
+    (w.type === 'country'
+      ? props.countries.find((c) => c.slug === w.slug)?.name
+      : props.places.find((p) => p.slug === w.slug)?.name) ?? ''
+  );
 });
 
 /** The same page with some picks changed: the link every chip points to. */
@@ -83,6 +83,27 @@ const isWhere = (type: 'country' | 'place', slug: string) =>
 const toggleWhere = (type: 'country' | 'place', slug: string, e: Event) =>
   go({ where: isWhere(type, slug) ? null : { type, slug } }, e);
 const clearAll = (e: Event) => go({ category: null, where: null, month: null }, e);
+
+function onSearchKey(e: KeyboardEvent) {
+  const n = suggestions.value.length;
+  if (e.key === 'ArrowDown' && n) {
+    e.preventDefault();
+    activeIdx.value = (activeIdx.value + 1) % n;
+  } else if (e.key === 'ArrowUp' && n) {
+    e.preventDefault();
+    activeIdx.value = (activeIdx.value - 1 + n) % n;
+  } else if (e.key === 'Enter' && n) {
+    e.preventDefault();
+    const s = suggestions.value[activeIdx.value >= 0 ? activeIdx.value : 0]!;
+    pickSuggestion(s.type, s.slug);
+  }
+}
+function pickSuggestion(type: 'country' | 'place', slug: string) {
+  Object.assign(picks, { where: { type, slug } });
+  history.replaceState(null, '', href({}));
+  query.value = '';
+  activeIdx.value = -1;
+}
 
 function toggle(panel: 'what' | 'where' | 'when') {
   open.value = open.value === panel ? null : panel;
@@ -180,7 +201,7 @@ onBeforeUnmount(() => {
             <span class="label">What are you into?</span>
             <button type="button" class="done" @click="close(true)">Done</button>
           </div>
-          <div class="chips">
+          <div class="chips one-row what">
             <a
               v-for="c in categories"
               :key="c.id"
@@ -202,10 +223,10 @@ onBeforeUnmount(() => {
           class="panel"
           :hidden="open !== 'where'"
           role="group"
-          aria-label="Where to?"
+          aria-label="Where are you headed?"
         >
           <div class="panel-head">
-            <span class="label">Where to?</span>
+            <span class="label">Where are you headed?</span>
             <button type="button" class="done" @click="close(true)">Done</button>
           </div>
           <div class="chips">
@@ -217,69 +238,76 @@ onBeforeUnmount(() => {
               @click="go({ where: null }, $event)"
               >Anywhere</a
             >
+            <a
+              v-if="picks.where"
+              class="chip sel"
+              :href="href({ where: null })"
+              :aria-label="'Clear ' + pickedLabel"
+              @click="go({ where: null }, $event)"
+              >{{ pickedLabel }} <span aria-hidden="true">✕</span></a
+            >
           </div>
-          <label class="search">
-            <span class="sr">Search a city, region or country</span>
+          <div class="search">
+            <svg class="pin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <circle
+                cx="12"
+                cy="10"
+                r="2.3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+            </svg>
             <input
               v-model="query"
-              type="search"
-              placeholder="Search a city, region or country"
+              type="text"
+              role="combobox"
+              aria-label="City, region or country"
+              aria-autocomplete="list"
+              aria-controls="where-suggest"
+              :aria-expanded="suggestions.length > 0"
+              :aria-activedescendant="activeIdx >= 0 ? 'sug-' + activeIdx : undefined"
+              placeholder="City, region or country"
               autocomplete="off"
+              @input="activeIdx = -1"
+              @keydown="onSearchKey"
             />
-          </label>
-          <template v-if="found">
-            <div class="chips">
+          </div>
+          <ul v-if="query.trim()" id="where-suggest" class="suggest" role="listbox">
+            <li
+              v-for="(s, i) in suggestions"
+              :id="'sug-' + i"
+              :key="s.type + s.slug"
+              role="option"
+              :aria-selected="i === activeIdx"
+            >
               <a
-                v-for="c in found.countries"
-                :key="'c' + c.slug"
-                class="chip"
-                :class="{ sel: isWhere('country', c.slug) }"
-                :href="href({ where: { type: 'country', slug: c.slug } })"
-                @click="toggleWhere('country', c.slug, $event)"
-                >{{ c.name }} <span class="n">{{ counts.countries.get(c.slug) ?? 0 }}</span></a
+                :class="{ active: i === activeIdx }"
+                :href="href({ where: { type: s.type, slug: s.slug } })"
+                @click.prevent="pickSuggestion(s.type, s.slug)"
+                >{{ s.label }} <span class="sub">{{ s.sub }}</span></a
               >
-              <a
-                v-for="p in found.places"
-                :key="'p' + p.slug"
-                class="chip"
-                :class="{ sel: isWhere('place', p.slug) }"
-                :href="href({ where: { type: 'place', slug: p.slug } })"
-                @click="toggleWhere('place', p.slug, $event)"
-                >{{ p.name }} <span class="sub">{{ p.countryName }}</span></a
-              >
-            </div>
-            <p v-if="!found.countries.length && !found.places.length" class="none">
-              Nothing listed there yet. Try a country, or clear the search.
-            </p>
-          </template>
-          <template v-else>
-            <p class="sublabel">Popular</p>
-            <div class="chips">
-              <a
-                v-for="p in popular"
-                :key="p.slug"
-                class="chip"
-                :class="{ sel: isWhere('place', p.slug) }"
-                :href="href({ where: { type: 'place', slug: p.slug } })"
-                @click="toggleWhere('place', p.slug, $event)"
-                >{{ p.name }}</a
-              >
-            </div>
-            <div v-for="[region, list] in regions" :key="region" class="region">
-              <p class="sublabel">{{ region }}</p>
-              <div class="chips">
-                <a
-                  v-for="c in list"
-                  :key="c.slug"
-                  class="chip"
-                  :class="{ sel: isWhere('country', c.slug) }"
-                  :href="href({ where: { type: 'country', slug: c.slug } })"
-                  @click="toggleWhere('country', c.slug, $event)"
-                  >{{ c.name }} <span class="n">{{ counts.countries.get(c.slug) ?? 0 }}</span></a
-                >
-              </div>
-            </div>
-          </template>
+            </li>
+            <li v-if="!suggestions.length" class="none">Nothing listed there yet.</li>
+          </ul>
+          <div v-else class="chips popular">
+            <span class="sublabel">Popular:</span>
+            <a
+              v-for="p in popular"
+              :key="p.slug"
+              class="chip"
+              :class="{ sel: isWhere('place', p.slug) }"
+              :href="href({ where: { type: 'place', slug: p.slug } })"
+              @click="toggleWhere('place', p.slug, $event)"
+              >{{ p.name }}</a
+            >
+          </div>
         </div>
 
         <div
@@ -293,7 +321,7 @@ onBeforeUnmount(() => {
             <span class="label">When are you going?</span>
             <button type="button" class="done" @click="close(true)">Done</button>
           </div>
-          <div class="chips">
+          <div class="chips one-row when">
             <a
               v-for="(s, i) in slots"
               :key="s.from"
@@ -441,7 +469,6 @@ onBeforeUnmount(() => {
 }
 .panel {
   margin-top: 18px;
-  max-width: 880px;
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -475,7 +502,18 @@ onBeforeUnmount(() => {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+}
+.chips.one-row {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.one-row .chip {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 8px 6px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 .chip {
   display: inline-flex;
@@ -509,24 +547,53 @@ onBeforeUnmount(() => {
   opacity: 0.7;
 }
 .sublabel {
-  margin: 16px 0 8px;
   font-size: 13px;
-  font-weight: 700;
   color: var(--muted-foreground);
 }
+.popular {
+  margin-top: 14px;
+  align-items: center;
+}
 .search {
-  display: block;
-  margin: 16px 0 0;
+  position: relative;
+  margin: 14px 0 0;
+}
+.search .pin {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--secondary);
 }
 .search input {
   width: 100%;
-  border: 1px solid var(--input);
-  border-radius: var(--radius-pill);
-  background: var(--background);
-  padding: 11px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--muted);
+  padding: 13px 18px 13px 46px;
+}
+.suggest {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.suggest a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 600;
+}
+.suggest a:hover,
+.suggest a.active {
+  background: var(--muted);
 }
 .none {
-  margin: 12px 0 0;
+  padding: 10px 14px;
   color: var(--muted-foreground);
 }
 .sr {
@@ -678,6 +745,23 @@ b {
   font-weight: 700;
   border-radius: var(--radius-pill);
   padding: 12px 22px;
+}
+@media (max-width: 640px) {
+  .chips.one-row {
+    display: grid;
+    gap: 6px;
+  }
+  .chips.what {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .chips.when {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .one-row .chip {
+    padding: 8px 2px;
+    font-size: 13px;
+    gap: 3px;
+  }
 }
 @media (max-width: 480px) {
   .top {

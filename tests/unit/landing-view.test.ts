@@ -4,11 +4,13 @@ import {
   inWhere,
   panelCounts,
   parsePicks,
+  popularCities,
   picksToQuery,
   resultGroups,
   rowOf,
   sentenceWords,
   slugify,
+  suggest,
   visibleRows,
   type CategoryOpt,
   type CountryOpt,
@@ -18,8 +20,22 @@ import { listing } from './listing-factory';
 
 const slots = monthWindow('2026-12-07');
 const places: PlaceOpt[] = [
-  { slug: 'sapporo', name: 'Sapporo', countrySlug: 'japan', countryName: 'Japan', upcoming: 1 },
-  { slug: 'hokkaido', name: 'Hokkaido', countrySlug: 'japan', countryName: 'Japan', upcoming: 1 },
+  {
+    kind: 'city',
+    slug: 'sapporo',
+    name: 'Sapporo',
+    countrySlug: 'japan',
+    countryName: 'Japan',
+    upcoming: 1,
+  },
+  {
+    kind: 'region',
+    slug: 'hokkaido',
+    name: 'Hokkaido',
+    countrySlug: 'japan',
+    countryName: 'Japan',
+    upcoming: 1,
+  },
 ];
 const countries: CountryOpt[] = [
   { slug: 'japan', name: 'Japan', region: 'East Asia', count: 3 },
@@ -205,5 +221,57 @@ describe('resultGroups', () => {
 
   it('no group when the picked month has nothing', () => {
     expect(resultGroups([], 3, slots, '2026-12-07')).toEqual([]);
+  });
+});
+
+describe('where search suggestions', () => {
+  it('suggests cities, regions and countries, names that start with the text first', () => {
+    const s = suggest('s', countries, places);
+    expect(s.map((x) => x.label)).toEqual(['Sapporo', 'Singapore']);
+    expect(suggest('hok', countries, places)[0]).toMatchObject({
+      type: 'place',
+      slug: 'hokkaido',
+      sub: 'Region · Japan',
+    });
+    expect(suggest('jap', countries, places)[0]).toMatchObject({
+      type: 'country',
+      slug: 'japan',
+      sub: 'Country',
+    });
+  });
+
+  it('matches the start of any word and ignores accents and case', () => {
+    const kl: PlaceOpt = {
+      kind: 'city',
+      slug: 'kuala-lumpur',
+      name: 'Kuala Lumpur',
+      countrySlug: 'malaysia',
+      countryName: 'Malaysia',
+      upcoming: 2,
+    };
+    expect(suggest('LUMP', countries, [kl]).map((x) => x.slug)).toEqual(['kuala-lumpur']);
+    expect(suggest('zur', countries, [{ ...kl, name: 'Zürich', slug: 'zurich' }]).length).toBe(1);
+  });
+
+  it('does not list a city twice when a country has the same name', () => {
+    const sg: PlaceOpt = {
+      kind: 'city',
+      slug: 'singapore',
+      name: 'Singapore',
+      countrySlug: 'singapore',
+      countryName: 'Singapore',
+      upcoming: 9,
+    };
+    expect(suggest('sing', countries, [sg]).map((x) => x.type)).toEqual(['country']);
+  });
+
+  it('is empty for no text or no match, and respects the limit', () => {
+    expect(suggest('', countries, places)).toEqual([]);
+    expect(suggest('zzz', countries, places)).toEqual([]);
+    expect(suggest('s', countries, places, 1)).toHaveLength(1);
+  });
+
+  it('Popular is the busiest cities only', () => {
+    expect(popularCities(places).map((p) => p.slug)).toEqual(['sapporo']);
   });
 });

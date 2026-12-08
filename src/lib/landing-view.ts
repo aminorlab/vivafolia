@@ -65,6 +65,7 @@ export interface CountryOpt {
 
 /** A city or region someone can pick in the where panel. */
 export interface PlaceOpt {
+  kind: 'city' | 'region';
   slug: string; // 'sapporo'
   name: string; // 'Sapporo'
   countrySlug: string;
@@ -230,4 +231,65 @@ export function resultGroups(
       starting: 0,
     },
   ];
+}
+
+/** The five busiest cities for "Popular:" (regions are searchable but not suggested). */
+export function popularCities(places: PlaceOpt[], n = 5): PlaceOpt[] {
+  return places.filter((p) => p.kind === 'city').slice(0, n);
+}
+
+export interface Suggestion {
+  type: 'country' | 'place';
+  slug: string;
+  label: string;
+  sub: string; // 'Japan', 'Region · Japan', 'Country'
+}
+
+const plain = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * Autocomplete for the where search: cities, regions and countries whose name starts with, or has a word that
+ * starts with, what was typed. Names that start with it come first, then busier places. At most `max`.
+ */
+export function suggest(
+  query: string,
+  countries: CountryOpt[],
+  places: PlaceOpt[],
+  max = 8,
+): Suggestion[] {
+  const q = plain(query.trim());
+  if (!q) return [];
+  const rank = (name: string): number => {
+    const n = plain(name);
+    if (n.startsWith(q)) return 0;
+    return n.split(/[\s-]+/).some((w) => w.startsWith(q)) ? 1 : -1;
+  };
+  const found: (Suggestion & { r: number; w: number })[] = [];
+  for (const c of countries) {
+    const r = rank(c.name);
+    if (r >= 0)
+      found.push({ type: 'country', slug: c.slug, label: c.name, sub: 'Country', r, w: c.count });
+  }
+  const countryNames = new Set(countries.map((c) => plain(c.name)));
+  for (const p of places) {
+    if (countryNames.has(plain(p.name))) continue; // "Singapore" the country already covers "Singapore" the city
+    const r = rank(p.name);
+    if (r >= 0)
+      found.push({
+        type: 'place',
+        slug: p.slug,
+        label: p.name,
+        sub: p.kind === 'region' ? `Region · ${p.countryName}` : p.countryName,
+        r,
+        w: p.upcoming,
+      });
+  }
+  return found
+    .sort((a, b) => a.r - b.r || b.w - a.w || a.label.localeCompare(b.label))
+    .slice(0, max)
+    .map(({ type, slug, label, sub }) => ({ type, slug, label, sub }));
 }

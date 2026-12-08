@@ -46,6 +46,7 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
     if (!slug || seen.has(slug)) continue; // same name in two countries: the busier one wins
     seen.add(slug);
     places.push({
+      kind: p.kind,
       slug,
       name: p.name,
       countrySlug: p.country_slug,
