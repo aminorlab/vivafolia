@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
               {{
                 status === 'locating'
                   ? 'Finding where you are…'
-                  : 'Tap the underlined words to change them. The list below updates as you go.'
+                  : 'Change the underlined words to update the list below.'
               }}
             </p>
             <button
@@ -597,7 +597,6 @@ onBeforeUnmount(() => {
     >
       <div class="section-head">
         <h2 id="fest-h">{{ festivalsTitle }}</h2>
-        <p>Pick one to see it with the events happening during it</p>
       </div>
       <ul class="fest-row" @wheel="wheelSideways">
         <li v-for="f in festivalCards" :key="f.id">
@@ -633,7 +632,7 @@ onBeforeUnmount(() => {
 
     <section class="results container" aria-labelledby="results-h">
       <div class="results-head">
-        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }}, soonest first</h2>
+        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }} found</h2>
         <div class="kinds" role="group" aria-label="Show">
           <a
             v-for="[k, label] in [
@@ -718,9 +717,12 @@ onBeforeUnmount(() => {
                 <span>{{ r.cost }}</span>
               </p>
             </div>
-            <a class="official" :href="r.official" target="_blank" rel="noopener"
-              >Official site ↗</a
-            >
+            <div class="aside">
+              <a class="official" :href="r.official" target="_blank" rel="noopener"
+                >Official site ↗</a
+              >
+              <p class="source">{{ r.source }}</p>
+            </div>
           </li>
         </ul>
       </section>
@@ -739,8 +741,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .top {
-  padding-top: 40px;
-  padding-bottom: 8px;
+  padding-top: 80px;
 }
 .eyebrow {
   margin: 0 0 14px;
@@ -754,7 +755,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(40px, 6.4vw, 74px);
+  font-size: clamp(40px, 6.4vw, 72px);
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
@@ -799,7 +800,7 @@ onBeforeUnmount(() => {
 }
 .hint {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .hint a {
@@ -809,13 +810,13 @@ onBeforeUnmount(() => {
 .locate {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   background: none;
   border: 1px solid var(--secondary);
   color: var(--secondary);
   border-radius: var(--radius-pill);
-  padding: 8px 16px;
-  font-size: 14px;
+  padding: 6px 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -841,9 +842,10 @@ onBeforeUnmount(() => {
   margin-top: 18px;
   background: var(--background);
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 20px 22px 22px;
+  border-radius: 20px;
+  padding: 12px 22px 22px;
   box-shadow: var(--shadow-card);
+  width: 1000px;
 }
 .panel[hidden] {
   display: none;
@@ -852,7 +854,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 14px;
+  margin-bottom: 4px;
 }
 .label {
   font-size: 12px;
@@ -882,7 +884,7 @@ onBeforeUnmount(() => {
   flex: 1 1 0;
   justify-content: center;
   padding: 8px 6px;
-  font-size: 14px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .chip {
@@ -891,9 +893,10 @@ onBeforeUnmount(() => {
   gap: 6px;
   background: var(--muted);
   border-radius: var(--radius-pill);
-  padding: 10px 18px;
+  padding: 6px 18px;
   text-decoration: none;
   font-weight: 500;
+  font-size: 13px;
 }
 .chip:hover {
   background: var(--secondary-light);
@@ -910,7 +913,7 @@ onBeforeUnmount(() => {
 }
 .n {
   font-weight: 500;
-  opacity: 0.8;
+  opacity: 0.6;
 }
 .sub {
   font-size: 13px;
@@ -948,6 +951,8 @@ onBeforeUnmount(() => {
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 16px;
+  font-size: 13px;
+  line-height: 1em;
 }
 .suggest a {
   display: flex;
@@ -1063,6 +1068,7 @@ onBeforeUnmount(() => {
 }
 .line {
   color: var(--muted-foreground);
+  font-size: 14px;
 }
 .facts {
   display: flex;
@@ -1076,17 +1082,35 @@ onBeforeUnmount(() => {
   font-weight: 700;
   text-decoration: none;
 }
-.official {
+.aside {
   flex: none;
   align-self: center;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 260px;
+}
+.official {
+  border: 1px solid var(--secondary);
+  color: var(--foreground);
+  background: transparent;
   border-radius: var(--radius-pill);
-  padding: 10px 16px;
-  font-weight: 700;
-  font-size: 14px;
+  padding: 11px 20px;
+  font-weight: 600;
+  font-size: 15px;
   text-decoration: none;
   white-space: nowrap;
+}
+.official:hover {
+  background: var(--muted);
+}
+.source {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .tile {
   position: relative;
@@ -1123,7 +1147,7 @@ onBeforeUnmount(() => {
   font-size: 20px;
 }
 .month {
-  margin-top: 3px;
+  margin-top: -3px;
   font-size: 14px;
   font-weight: 600;
   min-height: 1em;
@@ -1189,13 +1213,13 @@ b {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  padding: 8px 14px;
+  padding: 6px 12px;
   text-decoration: none;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 13px;
   background: var(--background);
   color: var(--foreground);
 }
@@ -1211,7 +1235,7 @@ b {
 }
 
 .festivals {
-  padding-top: 28px;
+  padding-top: 80px;
 }
 .section-head {
   display: flex;
@@ -1395,12 +1419,18 @@ b {
     order: 3;
     flex: 1 1 100%;
   }
-  .official {
+  .aside {
     order: 4;
     align-self: flex-start;
+    align-items: flex-start;
+    max-width: none;
+  }
+  .source {
+    text-align: left;
   }
   .panel {
     padding: 16px;
+    width: 100%;
   }
 }
 </style>
