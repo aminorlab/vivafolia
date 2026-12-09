@@ -81,6 +81,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 ---
 
 <PublicLayout
+  destination={{ known: true, type: 'country', slug: country.slug, label: country.name }}
   title={countryTitle(country.name)}
   description={countryDescription(
     country.name,

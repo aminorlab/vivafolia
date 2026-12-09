@@ -4,6 +4,7 @@
 // JavaScript loads; in the browser it only re-filters the rows it was given and keeps the URL in step.
 // Without JavaScript every chip is a normal link to the same page with ?country=&place=&category=&month=.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { announceWhere, PICK_EVENT } from '../lib/destination-sync';
 import {
   LOCATED_KEY,
   parseSaved,
@@ -259,8 +260,25 @@ function onClickAway(e: MouseEvent) {
   )
     open.value = null;
 }
+/** The header picker chose a place: apply it exactly as picking it in the where panel would. */
+function onPick(e: Event) {
+  const where = (e as CustomEvent<{ where: Where }>).detail.where;
+  Object.assign(picks, { where });
+  history.replaceState(null, '', href({}));
+  saveChoice(where);
+  status.value = 'none';
+}
+const whereLabel = () => pickedLabel.value || 'All destinations';
+
 onMounted(() => {
   mounted.value = true;
+  window.addEventListener(PICK_EVENT, onPick);
+  announceWhere({ where: picks.where, label: whereLabel() });
+  watch(
+    () => picks.where,
+    () => announceWhere({ where: picks.where, label: whereLabel() }),
+  );
+  if (location.hash === '#categories') open.value = 'what'; // the header's Categories link
   // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
   isApple.value =
     /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints !== 0;
@@ -270,6 +288,7 @@ onMounted(() => {
   document.addEventListener('click', onClickAway);
 });
 onBeforeUnmount(() => {
+  window.removeEventListener(PICK_EVENT, onPick);
   document.removeEventListener('keydown', onKey);
   document.removeEventListener('click', onClickAway);
 });

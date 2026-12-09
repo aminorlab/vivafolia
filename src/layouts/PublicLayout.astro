@@ -11,6 +11,7 @@ import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { jsonLdScript } from '../lib/seo';
+import type { PickerState } from '../lib/landing-view';
 
 interface Props {
   title: string;
@@ -21,8 +22,17 @@ interface Props {
   jsonLd?: object[];
   /** Keep a page out of search engines (the temporary /health page uses this). */
   noindex?: boolean;
+  /** The place the page is about, for the header's destination picker. */
+  destination?: PickerState;
 }
-const { title, description = '', canonical = '', jsonLd = [], noindex = false } = Astro.props;
+const {
+  title,
+  description = '',
+  canonical = '',
+  jsonLd = [],
+  noindex = false,
+  destination,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -46,7 +56,7 @@ const { title, description = '', canonical = '', jsonLd = [], noindex = false } 
     <a class="skip-link" href="#main">
       Skip to content
     </a>
-    <SiteHeader />
+    <SiteHeader destination={destination} />
     <main id="main">
       <slot />
     </main>

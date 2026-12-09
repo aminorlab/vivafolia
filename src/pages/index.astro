@@ -12,7 +12,7 @@ import { monthWindow } from '../lib/country-view';
 import { REVEAL_SCRIPT } from '../lib/destination';
 import { getCountryTiles } from '../lib/db/country-page';
 import { loadLanding } from '../lib/db/landing';
-import { parsePicks } from '../lib/landing-view';
+import { ALL_DESTINATIONS, parsePicks, type PickerState } from '../lib/landing-view';
 import { todayUtc } from '../lib/months';
 
 const now = new Date();
@@ -28,10 +28,24 @@ const picks = parsePicks(
   data.places.map((p) => p.slug),
   data.rows.filter((r) => r.kind === 'festival').map((r) => r.id),
 );
+const where = picks.where;
+const destination: PickerState = where
+  ? {
+      known: true,
+      type: where.type,
+      slug: where.slug,
+      label:
+        (where.type === 'country'
+          ? data.countries.find((c) => c.slug === where.slug)?.name
+          : data.places.find((p) => p.slug === where.slug)?.name) ?? where.slug,
+    }
+  : // No place in the link: the saved choice may still apply in the browser, and the picker follows it.
+    { ...ALL_DESTINATIONS };
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 ---
 
 <PublicLayout
+  destination={destination}
   title="Festivals & events wherever you’re travelling · Vivafolia"
   description="Festivals and events wherever you’re travelling, soonest first, each with a link to the official site."
   canonical="https://vivafolia.com/"

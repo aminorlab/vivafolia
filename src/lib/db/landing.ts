@@ -1,9 +1,9 @@
 import { isOver } from '../country-view';
 import {
+  buildDestinations,
   categoryPhrase,
   rowOf,
   type RowSource,
-  slugify,
   type CategoryOpt,
   type CountryOpt,
   type LandingRow,
@@ -43,25 +43,7 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
   const sourceOf = new Map(sources.results.map((r) => [r.listing_id, r]));
   const rows = listings.filter((l) => !isOver(l, now)).map((l) => rowOf(l, sourceOf.get(l.id)));
 
-  const counts = new Map<string, number>();
-  for (const r of rows) counts.set(r.countrySlug, (counts.get(r.countrySlug) ?? 0) + 1);
-
-  const countryName = new Map(liveCountries.map((c) => [c.slug, c.name]));
-  const seen = new Set<string>();
-  const places: PlaceOpt[] = [];
-  for (const p of placeRows) {
-    const slug = slugify(p.name);
-    if (!slug || seen.has(slug)) continue; // same name in two countries: the busier one wins
-    seen.add(slug);
-    places.push({
-      kind: p.kind,
-      slug,
-      name: p.name,
-      countrySlug: p.country_slug,
-      countryName: countryName.get(p.country_slug) ?? '',
-      upcoming: p.upcoming,
-    });
-  }
+  const { countries, places } = buildDestinations(rows, liveCountries, placeRows);
 
   return {
     rows,
@@ -72,12 +54,7 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
       bg: c.bg,
       svg: c.svg,
     })),
-    countries: liveCountries.map((c) => ({
-      slug: c.slug,
-      name: c.name,
-      region: c.region,
-      count: counts.get(c.slug) ?? 0,
-    })),
+    countries,
     places,
   };
 }

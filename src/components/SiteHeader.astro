@@ -1,5 +1,20 @@
 ---
-// Header: logo only for now. The destination picker, links and Menu arrive with the landing page (Sprint 2).
+// Header on every page (DESIGN.md, Site header): logo, the destination picker, links and "Suggest an event".
+// On phones (760px and below) the links and button move into a Menu: a <details>, so it works without JavaScript.
+import { ALL_DESTINATIONS, type PickerState } from '../lib/landing-view';
+import DestinationPicker from './DestinationPicker.vue';
+
+interface Props {
+  /** The place this page is about, if it is about one (a Country or listing page). Otherwise the saved choice decides. */
+  destination?: PickerState;
+}
+const { destination = { ...ALL_DESTINATIONS, known: false } } = Astro.props;
+const landing = Astro.url.pathname === '/';
+const links = [
+  { href: '/#categories', label: 'Categories' },
+  { href: '/about', label: 'About' },
+  { href: '/list-your-event', label: 'For organisers' },
+];
 ---
 
 <header class="site-header">
@@ -7,6 +22,37 @@
     <a href="/" class="logo">
       <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="122" height="32" />
     </a>
+    <div class="pick">
+      <DestinationPicker client:idle initial={destination} landing={landing} />
+    </div>
+    <div class="links">
+      {links.map((l) => (
+        <a href={l.href}>{l.label}</a>
+      ))}
+    </div>
+    <a class="suggest" href="/contact?type=suggest">
+      Suggest an event
+    </a>
+    <details class="menu">
+      <summary aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M4 7h16M4 12h16M4 17h16"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+      </summary>
+      <div class="menu-panel">
+        {links.map((l) => (
+          <a href={l.href}>{l.label}</a>
+        ))}
+        <a class="menu-suggest" href="/contact?type=suggest">
+          Suggest an event
+        </a>
+      </div>
+    </details>
   </nav>
 </header>
 
@@ -19,19 +65,118 @@
   .nav {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding-top: 18px;
-    padding-bottom: 18px;
+    gap: 14px 18px;
+    padding-top: 14px;
+    padding-bottom: 14px;
   }
   .logo {
     display: flex;
     align-items: center;
     text-decoration: none;
+    flex: none;
   }
   .logo img {
     display: block;
     height: 32px;
     width: auto;
+  }
+  .links {
+    display: flex;
+    gap: 26px;
+    margin: 0 auto;
+    color: var(--muted-foreground);
+  }
+  .links a {
+    text-decoration: none;
+  }
+  .links a:hover {
+    text-decoration: underline;
+  }
+  .suggest {
+    text-decoration: none;
+    border: 1px solid var(--input);
+    border-radius: var(--radius-pill);
+    padding: 9px 20px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .suggest:hover {
+    background: var(--muted);
+  }
+  .menu {
+    display: none;
+    position: relative;
+    margin-left: auto;
+  }
+  .menu summary {
+    list-style: none;
+    cursor: pointer;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--input);
+    border-radius: 50%;
+  }
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 30;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-soft);
+    padding: 10px;
+  }
+  .menu-panel a {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .menu-panel a:hover {
+    background: var(--muted);
+  }
+  .menu-panel .menu-suggest {
+    margin-top: 6px;
+    text-align: center;
+    background: var(--foreground);
+    color: var(--background);
+    border-radius: var(--radius-pill);
+  }
+  @media (max-width: 760px) {
+    .nav {
+      flex-wrap: wrap;
+    }
+    .logo {
+      order: 1;
+    }
+    .menu {
+      order: 2;
+    }
+    /* On phones the picker takes its own full-width line under the logo and Menu, always the same height. */
+    .pick {
+      order: 3;
+      flex: 1 1 100%;
+      --pill-w: 100%;
+    }
+    .links,
+    .suggest {
+      display: none;
+    }
+    .menu {
+      display: block;
+    }
   }
 </style>

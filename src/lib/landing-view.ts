@@ -13,7 +13,7 @@ import {
 import { formatDateLong, monthName } from './format';
 import { displayName, placeShort, whenShort } from './listing-view';
 import { appleMapLink, mapLink } from './maps';
-import type { PublicListing } from './types';
+import type { Country, PlaceRow, PublicListing } from './types';
 
 /** A listing slimmed to what a landing row shows and the filters read. Also a `Meta`. */
 export interface LandingRow extends Meta {
@@ -390,3 +390,54 @@ export function groupCountText(g: { listings: unknown[]; total: number }): strin
   if (g.listings.length < g.total) return `showing ${g.listings.length} of ${g.total}`;
   return `${g.total} ${g.total === 1 ? 'listing' : 'listings'}`;
 }
+
+/** The countries (with how many listings each has) and the cities / regions a visitor can pick. */
+export function buildDestinations(
+  rows: { countrySlug: string }[],
+  liveCountries: Country[],
+  placeRows: PlaceRow[],
+): { countries: CountryOpt[]; places: PlaceOpt[] } {
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.countrySlug, (counts.get(r.countrySlug) ?? 0) + 1);
+
+  const countryName = new Map(liveCountries.map((c) => [c.slug, c.name]));
+  const seen = new Set<string>();
+  const places: PlaceOpt[] = [];
+  for (const p of placeRows) {
+    const slug = slugify(p.name);
+    if (!slug || seen.has(slug)) continue; // same name in two countries: the busier one wins
+    seen.add(slug);
+    places.push({
+      kind: p.kind,
+      slug,
+      name: p.name,
+      countrySlug: p.country_slug,
+      countryName: countryName.get(p.country_slug) ?? '',
+      upcoming: p.upcoming,
+    });
+  }
+  return {
+    countries: liveCountries.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      region: c.region,
+      count: counts.get(c.slug) ?? 0,
+    })),
+    places,
+  };
+}
+
+/** What the header's destination picker shows for the current page or choice. */
+export interface PickerState {
+  known: boolean; // false: the page doesn't say, so the browser's saved choice decides
+  type: 'country' | 'place' | null;
+  slug: string;
+  label: string; // 'Japan' or 'All destinations'
+}
+
+export const ALL_DESTINATIONS: PickerState = {
+  known: true,
+  type: null,
+  slug: '',
+  label: 'All destinations',
+};

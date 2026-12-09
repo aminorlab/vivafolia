@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { monthWindow } from '../../src/lib/country-view';
 import {
+  buildDestinations,
   inWhere,
   NO_PICKS,
   panelCounts,
@@ -340,5 +341,59 @@ describe('sliceGroups and groupCountText', () => {
     expect(sliceGroups(groups, 2).map((g) => g.listings)).toEqual([[1, 2]]);
     expect(sliceGroups(groups, 99).map(groupCountText)).toEqual(['3 listings', '2 listings']);
     expect(groupCountText({ listings: [1], total: 1 })).toBe('1 listing');
+  });
+});
+
+describe('buildDestinations', () => {
+  const live = [
+    { id: 'sg', slug: 'singapore', name: 'Singapore', region: 'Southeast Asia' },
+    { id: 'jp', slug: 'japan', name: 'Japan', region: 'East Asia' },
+  ] as unknown as import('../../src/lib/types').Country[];
+  const placeRows = [
+    {
+      kind: 'city',
+      country_id: 'jp',
+      country_slug: 'japan',
+      name: 'Sapporo',
+      inside: 'Hokkaido',
+      listings: 2,
+      upcoming: 2,
+    },
+    {
+      kind: 'city',
+      country_id: 'sg',
+      country_slug: 'singapore',
+      name: 'Kuala Lumpur',
+      inside: null,
+      listings: 1,
+      upcoming: 1,
+    },
+    {
+      kind: 'region',
+      country_id: 'jp',
+      country_slug: 'japan',
+      name: 'Kuala Lumpur',
+      inside: null,
+      listings: 1,
+      upcoming: 1,
+    },
+  ] as import('../../src/lib/types').PlaceRow[];
+
+  it('counts listings per country, in the countries\u2019 own order', () => {
+    const d = buildDestinations(
+      [{ countrySlug: 'japan' }, { countrySlug: 'japan' }, { countrySlug: 'singapore' }],
+      live,
+      placeRows,
+    );
+    expect(d.countries.map((c) => [c.slug, c.count])).toEqual([
+      ['singapore', 1],
+      ['japan', 2],
+    ]);
+  });
+
+  it('gives each place a lowercase slug, and the busier of two same-named places wins', () => {
+    const d = buildDestinations([], live, placeRows);
+    expect(d.places.map((p) => p.slug)).toEqual(['sapporo', 'kuala-lumpur']);
+    expect(d.places[1]).toMatchObject({ countryName: 'Singapore', kind: 'city' });
   });
 });
