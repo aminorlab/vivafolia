@@ -717,7 +717,6 @@ onBeforeUnmount(() => {
                 >
                 <span>{{ r.cost }}</span>
               </p>
-              <p class="source">{{ r.source }}</p>
             </div>
             <a class="official" :href="r.official" target="_blank" rel="noopener"
               >Official site ↗</a
@@ -1076,11 +1075,6 @@ onBeforeUnmount(() => {
   color: var(--secondary);
   font-weight: 700;
   text-decoration: none;
-}
-.source {
-  font-size: 13px;
-  color: var(--muted-foreground);
-  opacity: 0.85;
 }
 .official {
   flex: none;

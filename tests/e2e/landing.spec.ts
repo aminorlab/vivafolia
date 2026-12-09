@@ -249,7 +249,7 @@ test.describe('Landing page: destination row, festivals, list and tiles', () => 
       'href',
       /^https?:/,
     );
-    await expect(card.locator('.source')).toContainText(/From .+ · checked|Not checked yet/);
+    await expect(card.locator('.source')).toHaveCount(0); // no "From … · checked …" line
     await expect(card.locator('.name a')).toHaveAttribute('href', /^\/singapore\//);
   });
 
