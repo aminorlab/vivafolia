@@ -159,7 +159,7 @@ test.describe('Landing page: destination row, festivals, list and tiles', () => 
     await ready(page);
     const row = page.locator('.dest-row');
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Southeast Asia');
+    await expect(row).not.toContainText('Southeast Asia'); // no region names, just the countries
     // one line that scrolls sideways: every pill sits on the same row
     const tops = await row
       .locator('.dest-pill')
@@ -169,6 +169,27 @@ test.describe('Landing page: destination row, festivals, list and tiles', () => 
     await expect(word(page, 'where')).toContainText('in Japan');
     await expect(row).toHaveCount(0);
     await expect(page).toHaveURL(/country=japan/);
+  });
+
+  test('the mouse wheel scrolls the festivals row sideways, and the date sits on the picture', async ({
+    page,
+  }, info) => {
+    await page.goto('/');
+    await ready(page);
+    const row = page.locator('.fest-row');
+    const overflows = await row.evaluate((el) => el.scrollWidth > el.clientWidth + 10);
+    if (info.project.name === 'desktop' && overflows) {
+      await row.hover();
+      await page.mouse.wheel(0, 300);
+      await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    }
+    const tile = page.locator('.card .tile').first();
+    await expect(tile.locator('.art svg')).toHaveCount(1); // the category picture is behind the date
+    const [day, month] = await Promise.all([
+      tile.locator('.day').boundingBox(),
+      tile.locator('.month').boundingBox(),
+    ]);
+    expect(day!.y).toBeLessThan(month!.y); // day over month
   });
 
   test('festivals row: cards, and picking one shows it with the events during it', async ({

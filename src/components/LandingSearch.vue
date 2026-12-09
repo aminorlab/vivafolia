@@ -78,14 +78,20 @@ const during = (id: string) => eventsDuring(props.rows, id);
 const festivalName = (id: string) => props.rows.find((r) => r.id === id)?.name ?? '';
 const isApple = ref(false);
 
-const regions = computed(() => {
-  const out = new Map<string, CountryOpt[]>();
-  for (const c of props.countries) out.set(c.region, [...(out.get(c.region) ?? []), c]);
-  return [...out];
-});
+// A mouse wheel only turns up and down, so over the festivals row it scrolls the row sideways. At either end it
+// lets go, so the page keeps scrolling and the visitor is never stuck on the row.
+const wheelSideways = (e: WheelEvent) => {
+  const el = e.currentTarget as HTMLElement;
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+  const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
+  const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0;
+  if (atStart || atEnd) return;
+  e.preventDefault();
+  el.scrollLeft += e.deltaY;
+};
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const tileMonth = (r: LandingRow) =>
   r.start ? MONTHS[Number(r.start.slice(5, 7)) - 1] : r.hint ? MONTHS[r.hint - 1] : '';
 const tileDay = (r: LandingRow) => (r.start ? String(Number(r.start.slice(8, 10))) : 'TBA');
@@ -393,11 +399,8 @@ onBeforeUnmount(() => {
         <div v-if="!picks.where" class="dest" aria-label="Start with a destination">
           <p class="dest-label">Or start with a destination</p>
           <div class="dest-row">
-            <template v-for="[region, list] in regions" :key="region">
-              <span class="dest-region">{{ region }}</span>
+            <template v-for="c in countries" :key="c.slug">
               <a
-                v-for="c in list"
-                :key="c.slug"
                 class="dest-pill"
                 :href="href({ where: { type: 'country', slug: c.slug } })"
                 @click="go({ where: { type: 'country', slug: c.slug } }, $event)"
@@ -596,7 +599,7 @@ onBeforeUnmount(() => {
         <h2 id="fest-h">{{ festivalsTitle }}</h2>
         <p>Pick one to see it with the events happening during it</p>
       </div>
-      <ul class="fest-row">
+      <ul class="fest-row" @wheel="wheelSideways">
         <li v-for="f in festivalCards" :key="f.id">
           <a
             class="fest"
@@ -674,24 +677,19 @@ onBeforeUnmount(() => {
         <ul class="rows">
           <li v-for="r in g.listings" :key="r.id" class="card">
             <span class="tile">
-              <span class="month">{{ tileMonth(r) }}</span>
+              <span v-if="r.category && catById.get(r.category)" class="art" aria-hidden="true">
+                <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
+                <!-- eslint-disable vue/no-v-html -->
+                <svg
+                  viewBox="0 0 48 48"
+                  width="76"
+                  height="76"
+                  v-html="catById.get(r.category)!.svg"
+                />
+                <!-- eslint-enable vue/no-v-html -->
+              </span>
               <span class="day" :class="{ tba: !r.start }">{{ tileDay(r) }}</span>
-            </span>
-            <span
-              v-if="r.category && catById.get(r.category)"
-              class="badge"
-              aria-hidden="true"
-              :style="{ background: catById.get(r.category)!.bg }"
-            >
-              <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
-              <!-- eslint-disable vue/no-v-html -->
-              <svg
-                viewBox="0 0 48 48"
-                width="36"
-                height="36"
-                v-html="catById.get(r.category)!.svg"
-              />
-              <!-- eslint-enable vue/no-v-html -->
+              <span class="month">{{ tileMonth(r) }}</span>
             </span>
             <div class="body">
               <p class="tags">
@@ -1097,37 +1095,44 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .tile {
-  width: 58px;
+  position: relative;
+  overflow: hidden;
+  width: 76px;
+  height: 76px;
   flex: none;
-  border-radius: 14px;
-  background: var(--muted);
+  border-radius: 18px;
+  background: var(--inverse); /* always dark, so the light date reads on every category */
+  color: var(--inverse-foreground);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 0;
+  justify-content: center;
 }
+.art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0.4;
+}
+.day,
 .month {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-text);
-  min-height: 1em;
+  position: relative; /* above the drawing */
 }
 .day {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 30px;
+  font-weight: 600;
   line-height: 1;
 }
 .day.tba {
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 20px;
 }
-.badge {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
+.month {
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 1em;
 }
 b {
   font-weight: 700;
@@ -1185,15 +1190,6 @@ b {
   overflow-x: auto;
   padding-bottom: 6px;
   scrollbar-width: thin;
-}
-.dest-region {
-  flex: none;
-  font-size: 13px;
-  color: var(--muted-foreground);
-  margin-left: 4px;
-}
-.dest-region:first-child {
-  margin-left: 0;
 }
 .dest-pill {
   flex: none;
