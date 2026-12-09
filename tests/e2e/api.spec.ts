@@ -15,7 +15,11 @@ test.describe('public API', () => {
     request,
   }) => {
     const body = await (await request.get('/api/listings')).json();
-    expect(body.count).toBe(18);
+    // 18 from seed/sample_data.sql; seed/sample_bulk.sql (if loaded) adds 82 more, all with ids starting "sample-"
+    expect(body.listings.filter((l: { id: string }) => !l.id.startsWith('sample-'))).toHaveLength(
+      18,
+    );
+    expect([18, 100]).toContain(body.count);
     const dates: (string | null)[] = body.listings.map(
       (l: { start_date: string | null }) => l.start_date,
     );

@@ -11,6 +11,7 @@ npm install
 cp .dev.vars.example .dev.vars   # local settings (PRELAUNCH=false); this file is git-ignored
 npm run db:migrate               # creates the tables and adds every country (hidden), in a local D1
 npm run db:seed                  # sample data: local and staging only, never production
+npm run db:seed:bulk             # optional: 82 more made-up "(sample)" listings, for testing a list of 100+
 npm run dev                      # http://localhost:4321/health lists the live countries
 ```
 
@@ -54,12 +55,16 @@ npx wrangler r2 bucket create vivafolia-images-staging
 npx wrangler d1 migrations apply vivafolia-staging --remote --env staging
 # Sample data (staging only)
 npx wrangler d1 execute vivafolia-staging --remote --env staging --file seed/sample_data.sql
+# 82 more made-up "(sample)" listings, for the long-list test (staging only)
+npx wrangler d1 execute vivafolia-staging --remote --env staging --file seed/sample_bulk.sql
+# Remove them again
+npx wrangler d1 execute vivafolia-staging --remote --env staging --command "DELETE FROM listings WHERE id LIKE 'sample-%'"
 ```
 
 ### Database: production
 
 ```bash
-# Schema + every country (hidden). NEVER load seed/sample_data.sql here.
+# Schema + every country (hidden). NEVER load seed/sample_data.sql or seed/sample_bulk.sql here.
 npx wrangler d1 migrations apply vivafolia --remote
 ```
 

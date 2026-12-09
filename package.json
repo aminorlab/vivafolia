@@ -42,6 +42,8 @@
     "test:e2e": "playwright test",
     "db:migrate": "wrangler d1 migrations apply vivafolia --local",
     "db:seed": "wrangler d1 execute vivafolia --local --file seed/sample_data.sql",
+    "db:seed:bulk": "wrangler d1 execute vivafolia --local --file seed/sample_bulk.sql",
+    "make:bulk": "node scripts/make-sample-bulk.mjs",
     "types": "wrangler types",
     "test:prelaunch": "node scripts/prelaunch-check.mjs"
   },
