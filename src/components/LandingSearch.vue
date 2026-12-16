@@ -760,7 +760,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .top {
-  padding-top: 80px;
+  padding-top: 100px;
 }
 .eyebrow {
   margin: 0 0 14px;
@@ -999,8 +999,8 @@ onBeforeUnmount(() => {
 }
 
 .results {
-  padding-top: 36px;
-  padding-bottom: 72px;
+  padding-top: 60px;
+  padding-bottom: 92px;
 }
 .results-head {
   display: flex;
@@ -1008,7 +1008,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   gap: 16px;
   border-bottom: 2px solid var(--foreground);
-  padding-bottom: 14px;
+  padding-bottom: 8px;
 }
 .results-head h2 {
   margin: 0;
@@ -1021,7 +1021,7 @@ onBeforeUnmount(() => {
   color: var(--secondary);
 }
 .group > h3 {
-  margin: 28px 0 12px;
+  margin: 28px 0 6px;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 22px;
@@ -1039,14 +1039,14 @@ onBeforeUnmount(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 4px;
 }
 .card {
   display: flex;
-  gap: 16px;
+  gap: 20px;
   align-items: flex-start;
   border-bottom: 1px solid var(--border);
-  padding: 16px 18px;
+  padding: 16px 0px;
 }
 .body {
   flex: 1;
@@ -1234,7 +1234,6 @@ b {
   display: flex;
   gap: 14px;
   overflow-x: auto;
-  scroll-snap-type: x proximity;
   scrollbar-width: none; /* the arrows are the navigation */
 }
 .fest-row::-webkit-scrollbar {
@@ -1268,7 +1267,6 @@ b {
 }
 .fest-row li {
   flex: none;
-  scroll-snap-align: start;
 }
 .fest {
   width: 280px;
@@ -1362,7 +1360,7 @@ b {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 20px;
 }
 .more {
   background: var(--foreground);
@@ -1420,7 +1418,7 @@ b {
 }
 @media (max-width: 480px) {
   .top {
-    padding-top: 24px;
+    padding-top: 60px;
   }
   .card {
     flex-wrap: wrap;
