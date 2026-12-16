@@ -90,7 +90,8 @@ const wheelSideways = (e: WheelEvent) => {
   el.scrollLeft += e.deltaY;
 };
 // Festivals slider: left and right arrows move the row by most of its width. The arrows show only when the cards
-// overflow, and each greys out at its end. (Touch still swipes, the wheel still works, there is no scrollbar.)
+// overflow, and each greys out at its end. (Touch still swipes, the wheel still works, there is no scrollbar.) The slide always animates, even where the
+// system asks for reduced motion, because a jump of whole cards is the thing this slider must not do.
 const festRow = ref<HTMLElement | null>(null);
 const slide = reactive({ overflow: false, prev: false, next: false });
 const updateSlide = () => {
@@ -103,8 +104,7 @@ const updateSlide = () => {
 const slideBy = (dir: 1 | -1) => {
   const el = festRow.value;
   if (!el) return;
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' });
+  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
 };
 watch(festivalCards, () => void nextTick(updateSlide));
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));
