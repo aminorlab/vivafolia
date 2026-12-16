@@ -40,13 +40,9 @@ test.describe('Landing page with 100+ listings', () => {
     await expect(page.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0);
   });
 
-  test('the top keeps its height: one line of destinations, one row of at most 10 festivals', async ({
-    page,
-  }) => {
+  test('the top keeps its height: one row of at most 10 festivals', async ({ page }) => {
     await page.goto('/');
     await ready(page);
-    const dest = await page.locator('.dest-row').boundingBox();
-    expect(dest!.height).toBeLessThan(80); // a single line, however many countries
     const tops = await page
       .locator('.fest-row li')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));

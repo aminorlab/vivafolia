@@ -89,6 +89,24 @@ const wheelSideways = (e: WheelEvent) => {
   e.preventDefault();
   el.scrollLeft += e.deltaY;
 };
+// Festivals slider: left and right arrows move the row by most of its width. The arrows show only when the cards
+// overflow, and each greys out at its end. (Touch still swipes, the wheel still works, there is no scrollbar.)
+const festRow = ref<HTMLElement | null>(null);
+const slide = reactive({ overflow: false, prev: false, next: false });
+const updateSlide = () => {
+  const el = festRow.value;
+  if (!el) return;
+  slide.overflow = el.scrollWidth > el.clientWidth + 1;
+  slide.prev = el.scrollLeft > 1;
+  slide.next = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+};
+const slideBy = (dir: 1 | -1) => {
+  const el = festRow.value;
+  if (!el) return;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: calm ? 'auto' : 'smooth' });
+};
+watch(festivalCards, () => void nextTick(updateSlide));
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -292,11 +310,14 @@ onMounted(() => {
   void start();
   document.addEventListener('keydown', onKey);
   document.addEventListener('click', onClickAway);
+  window.addEventListener('resize', updateSlide);
+  updateSlide();
 });
 onBeforeUnmount(() => {
   window.removeEventListener(PICK_EVENT, onPick);
   document.removeEventListener('keydown', onKey);
   document.removeEventListener('click', onClickAway);
+  window.removeEventListener('resize', updateSlide);
 });
 </script>
 
@@ -394,37 +415,6 @@ onBeforeUnmount(() => {
               Use my location
             </button>
           </template>
-        </div>
-
-        <div v-if="!picks.where" class="dest" aria-label="Start with a destination">
-          <p class="dest-label">Or start with a destination</p>
-          <div class="dest-row">
-            <template v-for="c in countries" :key="c.slug">
-              <a
-                class="dest-pill"
-                :href="href({ where: { type: 'country', slug: c.slug } })"
-                @click="go({ where: { type: 'country', slug: c.slug } }, $event)"
-              >
-                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                  <path
-                    d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                  <circle
-                    cx="12"
-                    cy="10"
-                    r="2.3"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
-                {{ c.name }} <b>{{ counts.countries.get(c.slug) ?? 0 }}</b>
-              </a>
-            </template>
-          </div>
         </div>
 
         <div
@@ -597,8 +587,37 @@ onBeforeUnmount(() => {
     >
       <div class="section-head">
         <h2 id="fest-h">{{ festivalsTitle }}</h2>
+        <div
+          class="slider-nav"
+          :class="{ on: slide.overflow }"
+          role="group"
+          aria-label="Scroll festivals"
+        >
+          <button
+            type="button"
+            class="arrow"
+            aria-label="Previous festivals"
+            :disabled="!slide.prev"
+            @click="slideBy(-1)"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="arrow"
+            aria-label="Next festivals"
+            :disabled="!slide.next"
+            @click="slideBy(1)"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <ul class="fest-row" @wheel="wheelSideways">
+      <ul ref="festRow" class="fest-row" @wheel="wheelSideways" @scroll.passive="updateSlide">
         <li v-for="f in festivalCards" :key="f.id">
           <a
             class="fest"
@@ -1026,10 +1045,8 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  border: 1px solid var(--border);
-  border-radius: 20px;
+  border-bottom: 1px solid var(--border);
   padding: 16px 18px;
-  background: var(--background);
 }
 .body {
   flex: 1;
@@ -1089,16 +1106,16 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  max-width: 260px;
+  max-width: 360px;
 }
 .official {
   border: 1px solid var(--secondary);
   color: var(--foreground);
   background: transparent;
   border-radius: var(--radius-pill);
-  padding: 11px 20px;
+  padding: 6px 16px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1107,7 +1124,7 @@ onBeforeUnmount(() => {
 }
 .source {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted-foreground);
   text-align: right;
   overflow-wrap: anywhere;
@@ -1189,51 +1206,6 @@ b {
   padding: 12px 22px;
 }
 
-.dest {
-  margin-top: 22px;
-}
-.dest-label {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.dest-row {
-  display: flex;
-  flex-wrap: nowrap; /* one line that scrolls sideways; it never wraps and never grows taller */
-  align-items: center;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  scrollbar-width: thin;
-}
-.dest-pill {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 6px 12px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 13px;
-  background: var(--background);
-  color: var(--foreground);
-}
-.dest-pill svg {
-  color: var(--secondary);
-}
-.dest-pill:hover {
-  background: var(--muted);
-}
-.dest-pill b {
-  font-weight: 700;
-  color: var(--muted-foreground);
-}
-
 .festivals {
   padding-top: 80px;
 }
@@ -1263,7 +1235,36 @@ b {
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  scrollbar-width: none; /* the arrows are the navigation */
+}
+.fest-row::-webkit-scrollbar {
+  display: none;
+}
+.slider-nav {
+  display: flex;
+  gap: 8px;
+  visibility: hidden; /* takes its space from the start, so showing it moves nothing */
+}
+.slider-nav.on {
+  visibility: visible;
+}
+.arrow {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--secondary);
+  border-radius: var(--radius-pill);
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.arrow:hover:not(:disabled) {
+  background: var(--muted);
+}
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .fest-row li {
   flex: none;
@@ -1381,8 +1382,19 @@ b {
     min-height: 92px;
   }
   .section-head {
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+  }
+  .section-head h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 22px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .arrow {
+    width: 36px;
+    height: 36px;
   }
   .fest {
     width: 250px;

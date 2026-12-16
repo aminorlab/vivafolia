@@ -152,23 +152,36 @@ test('the category and month pills stay on one row on desktop', async ({ page, v
 });
 
 test.describe('Landing page: destination row, festivals, list and tiles', () => {
-  test('the destination row shows only while the place is anywhere, and a pill sets the place', async ({
+  test('there is no "Or start with a destination" row', async ({ page }) => {
+    await page.goto('/');
+    await ready(page);
+    await expect(page.getByText('Or start with a destination')).toHaveCount(0);
+    await expect(page.locator('.dest-row')).toHaveCount(0);
+  });
+
+  test('festivals slider: arrows move the row, each greys out at its end, no scrollbar', async ({
     page,
   }) => {
     await page.goto('/');
     await ready(page);
-    const row = page.locator('.dest-row');
-    await expect(row).toBeVisible();
-    await expect(row).not.toContainText('Southeast Asia'); // no region names, just the countries
-    // one line that scrolls sideways: every pill sits on the same row
-    const tops = await row
-      .locator('.dest-pill')
-      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(1);
-    await row.getByRole('link', { name: /^Japan/ }).click();
-    await expect(word(page, 'where')).toContainText('in Japan');
-    await expect(row).toHaveCount(0);
-    await expect(page).toHaveURL(/country=japan/);
+    const row = page.locator('.fest-row');
+    const prev = page.getByRole('button', { name: 'Previous festivals' });
+    const next = page.getByRole('button', { name: 'Next festivals' });
+    const overflows = await row.evaluate((el) => el.scrollWidth > el.clientWidth + 10);
+    test.skip(!overflows, 'all the festival cards fit, so there is nothing to slide');
+    await expect(next).toBeVisible();
+    await expect(prev).toBeDisabled();
+    await next.click();
+    await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    await expect(prev).toBeEnabled();
+    for (let i = 0; i < 15 && (await next.isEnabled()); i++) {
+      await next.click();
+      await page.waitForTimeout(450);
+    }
+    await expect(next).toBeDisabled();
+    await prev.click();
+    await expect(next).toBeEnabled();
+    expect(await row.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('none');
   });
 
   test('the mouse wheel scrolls the festivals row sideways, and the date sits on the picture', async ({
