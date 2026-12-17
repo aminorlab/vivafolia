@@ -1,5 +1,11 @@
 ---
-// The honest note at the foot of the landing page: who gathers the listings, and why to check the official site.
+// The honest note at the foot of the landing page and the Country page: who gathers the listings, and why to
+// check the official site. The Country page passes links that already name its country.
+interface Props {
+  suggestHref?: string;
+  claimHref?: string;
+}
+const { suggestHref = '/contact', claimHref = '/contact' } = Astro.props;
 ---
 
 <section class="container wrap">
@@ -12,10 +18,10 @@
       </p>
     </div>
     <div class="actions">
-      <a class="btn" href="/contact">
+      <a class="btn" href={suggestHref}>
         Suggest an event
       </a>
-      <a class="btn ghost" href="/contact">
+      <a class="btn ghost" href={claimHref}>
         Is a listing yours?
       </a>
     </div>

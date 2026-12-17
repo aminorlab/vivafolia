@@ -9,6 +9,7 @@ import { env } from 'cloudflare:workers';
 import CategoryBadge from '../components/CategoryBadge.astro';
 import BrowseTiles from '../components/BrowseTiles.astro';
 import CountryExplorer from '../components/CountryExplorer.vue';
+import GatheredCard from '../components/GatheredCard.astro';
 import ListingCard from '../components/ListingCard.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { getComingSoonCountryBySlug, getLiveCountryBySlug } from '../lib/db/countries';
@@ -317,21 +318,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     />
   )}
 
-  <section class="container gathered">
-    <div class="gathered-in">
-      <div>
-        <h2>Gathered by a traveller, for travellers</h2>
-        <p>
-          Every listing here was found on public sites and is kept short on purpose. Dates and
-          prices can change, so always check the official site before you plan around it.
-        </p>
-      </div>
-      <p class="gathered-links">
-        <a href={`/contact?type=suggest&country=${country.slug}`}>Suggest an event</a>
-        <a href="/contact?type=claim">Is a listing yours?</a>
-      </p>
-    </div>
-  </section>
+  <GatheredCard
+    suggestHref={`/contact?type=suggest&country=${country.slug}`}
+    claimHref="/contact?type=claim"
+  />
 
   <script is:inline>
     // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
@@ -650,10 +640,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     gap: 4px;
   }
   .yearly {
-    padding-bottom: 40px;
+    padding-bottom: 80px;
   }
-  .yearly h2,
-  .gathered h2 {
+  .yearly h2 {
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 26px;
@@ -712,33 +701,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   }
   .yearly td {
     color: var(--foreground);
-  }
-  .gathered-links a {
-    color: var(--secondary);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .gathered {
-    padding-bottom: 56px;
-  }
-  .gathered-in {
-    background: var(--muted);
-    border-radius: 24px;
-    padding: 24px 28px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 32px;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .gathered-in p {
-    margin: 0;
-    max-width: 640px;
-  }
-  .gathered-links {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
   }
   @media (max-width: 640px) {
     .yearly-in {
