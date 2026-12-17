@@ -5,7 +5,6 @@ import { displayName, whenShort } from '../lib/listing-view';
 import { appleMapLink, mapLink } from '../lib/maps';
 import { formatDateLong } from '../lib/format';
 import type { Category, PublicListing } from '../lib/types';
-import CategoryBadge from './CategoryBadge.astro';
 
 interface Props {
   listing: PublicListing;
@@ -17,7 +16,7 @@ interface Props {
 }
 const { listing: l, category, source, during, hidden = false } = Astro.props;
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const tileMonth = l.start_date
   ? MONTHS[Number(l.start_date.slice(5, 7)) - 1]
   : l.month_hint
@@ -40,12 +39,16 @@ const notice =
 
 <li class="card" data-card data-id={l.id} hidden={hidden}>
   <div class="tile">
-    <span class="month">{tileMonth}</span>
+    {category && (
+      <span class="art" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="76" height="76" set:html={category.svg} />
+      </span>
+    )}
     <span class="day" class:list={{ tba: !l.start_date }}>
       {tileDay}
     </span>
+    <span class="month">{tileMonth}</span>
   </div>
-  <CategoryBadge category={category} size={48} />
   <div class="body">
     <p class="tags">
       {tags}
@@ -66,55 +69,70 @@ const notice =
       )}
       <span>{l.cost_text}</span>
     </p>
+  </div>
+  <div class="aside">
+    <a class="official" href={l.official_url} target="_blank" rel="noopener">
+      Official site ↗
+    </a>
     <p class="source">
       {source
         ? `From ${source.domain} · ${source.last_checked ? 'checked ' + formatDateLong(source.last_checked) : 'not checked yet'}`
         : 'Not checked yet'}
     </p>
   </div>
-  <a class="official" href={l.official_url} target="_blank" rel="noopener">
-    Official site ↗
-  </a>
 </li>
 
 <style>
   .card {
     list-style: none;
     display: flex;
-    gap: 16px;
+    gap: 20px;
     align-items: flex-start;
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 16px 18px;
-    background: var(--background);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
   }
   .card[hidden] {
     display: none;
   }
   .tile {
-    width: 58px;
+    position: relative;
+    overflow: hidden;
+    width: 76px;
+    height: 76px;
     flex: none;
-    border-radius: 14px;
-    background: var(--muted);
+    border-radius: 18px;
+    background: var(--inverse); /* always dark, so the light date reads on every category */
+    color: var(--inverse-foreground);
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 8px 0;
+    justify-content: center;
   }
+  .art {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0.4;
+  }
+  .day,
   .month {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--accent-text);
-    min-height: 1em;
+    position: relative; /* above the drawing */
   }
   .day {
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 30px;
+    font-weight: 600;
     line-height: 1;
   }
   .day.tba {
-    font-size: 16px;
-    line-height: 1.5;
+    font-size: 20px;
+  }
+  .month {
+    margin-top: -3px;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 1em;
   }
   .body {
     flex: 1;
@@ -158,6 +176,7 @@ const notice =
     font-weight: 600;
   }
   .line {
+    font-size: 14px;
     color: var(--muted-foreground);
   }
   .facts {
@@ -172,36 +191,54 @@ const notice =
     font-weight: 700;
     text-decoration: none;
   }
-  .source {
-    font-size: 13px;
-    color: var(--muted-foreground);
-    opacity: 0.85;
-  }
-  .official {
+  .aside {
     flex: none;
     align-self: center;
-    background: var(--primary);
-    color: var(--primary-foreground);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: 360px;
+  }
+  .official {
+    border: 1px solid var(--secondary);
+    color: var(--foreground);
+    background: transparent;
     border-radius: var(--radius-pill);
-    padding: 10px 16px;
-    font-weight: 700;
+    padding: 6px 16px;
+    font-weight: 600;
     font-size: 14px;
     text-decoration: none;
     white-space: nowrap;
   }
-  /* Phones: tile and drawing on one line, then the text, then the button, each full width. */
-  @media (max-width: 640px) {
+  .official:hover {
+    background: var(--muted);
+  }
+  .source {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  /* Phones: the date tile on one line, then the text, then the button and source, each full width. */
+  @media (max-width: 480px) {
     .card {
       flex-wrap: wrap;
       gap: 10px 12px;
+      padding: 12px 0;
     }
     .body {
       order: 3;
       flex: 1 1 100%;
     }
-    .official {
+    .aside {
       order: 4;
       align-self: flex-start;
+      align-items: flex-start;
+      max-width: none;
+    }
+    .source {
+      text-align: left;
     }
   }
 </style>

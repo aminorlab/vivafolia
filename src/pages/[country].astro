@@ -9,7 +9,6 @@ import { env } from 'cloudflare:workers';
 import CategoryBadge from '../components/CategoryBadge.astro';
 import CountryTiles from '../components/CountryTiles.astro';
 import CountryExplorer from '../components/CountryExplorer.vue';
-import LeafArt from '../components/LeafArt.astro';
 import ListingCard from '../components/ListingCard.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { getComingSoonCountryBySlug, getLiveCountryBySlug } from '../lib/db/countries';
@@ -28,7 +27,7 @@ import {
   parseFilters,
   yearlyRows,
 } from '../lib/country-view';
-import { formatDateLong, formatDateShort, todayInTz, tzOffsetLabel } from '../lib/format';
+import { formatDateRange, todayInTz, tzOffsetLabel } from '../lib/format';
 import { displayName, whenShort } from '../lib/listing-view';
 import { canonicalUrl, countryDescription, countryJsonLd, countryTitle } from '../lib/seo';
 
@@ -98,39 +97,79 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   ]}
 >
   <section class="hero">
+    <div class="container">
+      <nav aria-label="Breadcrumb" class="crumbs">
+        <a href="/">All destinations</a> › <span aria-current="page">{country.name}</span>
+      </nav>
+    </div>
     <div class="container hero-in">
       <div class="hero-text">
-        <nav aria-label="Breadcrumb" class="crumbs">
-          <a href="/">All destinations</a> › <span aria-current="page">{country.name}</span>
-        </nav>
         <p class="eyebrow">{country.region} · Country guide</p>
-        <h1>Festivals &amp; events in {country.name}</h1>
+        <h1>
+          <span class="lead">Festivals &amp; events in</span>{' '}
+          <span class="name">{country.name}</span>
+        </h1>
         {country.intro && <p class="intro">{country.intro}</p>}
-        <p class="stats">
-          <span>
-            <b>{festivals}</b> {festivals === 1 ? 'festival' : 'festivals'}
-          </span>
-          <span>
-            <b>{events}</b> {events === 1 ? 'event' : 'events'}
-          </span>
-          <span>
-            <b>{onNow.length}</b> on now
-          </span>
-        </p>
-        {next && (
-          <p class="next">
-            Next to start: <a href={next.path}>{displayName(next)} ›</a>
-            <span class="next-when">{whenShort(next)}</span>
+        <div class="stats">
+          <p class="stat">
+            <b>{festivals}</b>
+            <span>{festivals === 1 ? 'festival' : 'festivals'}</span>
           </p>
-        )}
+          <p class="stat">
+            <b>{events}</b>
+            <span>{events === 1 ? 'event' : 'events'}</span>
+          </p>
+          <p class="stat">
+            <b>{onNow.length}</b>
+            <span>on now</span>
+          </p>
+          {next && (
+            <p class="stat next">
+              <span>Next to start</span>
+              <a href={next.path}>{displayName(next)} ›</a>
+              <span class="next-when">{whenShort(next)}</span>
+            </p>
+          )}
+        </div>
         <p class="note">
           Every listing links to its official site and shows when we last checked it. Shown in{' '}
           {country.name} time ({tzOffsetLabel(country.tz, now)}).
         </p>
       </div>
-      <figure class="photo" aria-hidden="true">
-        <div class="photo-art">
-          <LeafArt size={150} />
+      <figure class="photo">
+        <div class="photo-art" aria-hidden="true">
+          <svg class="leaves" viewBox="0 0 200 200" width="260" height="260">
+            <path
+              d="M70 10C30 40 12 80 24 122c12 32 44 48 76 40 44-12 60-60 40-104-8-18-28-36-70-48z"
+              fill="#fffefc"
+              opacity="0.18"
+            ></path>
+            <path
+              d="M160 60c-30 20-44 50-38 84 24 6 52-6 66-30 10-20 6-42-4-60-6 0-16 2-24 6z"
+              fill="#fffefc"
+              opacity="0.14"
+            ></path>
+          </svg>
+          <svg viewBox="0 0 24 24" width="38" height="38" class="photo-icon">
+            <rect
+              x="3"
+              y="4"
+              width="18"
+              height="16"
+              rx="3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            ></rect>
+            <circle cx="9" cy="10" r="1.8" fill="currentColor"></circle>
+            <path
+              d="m4 18 5.5-5.5 4 4 2.5-2.5L20 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            ></path>
+          </svg>
         </div>
       </figure>
     </div>
@@ -139,29 +178,37 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   {onNow.length > 0 && (
     <section class="now" aria-labelledby="now-h">
       <div class="container">
-        <h2 id="now-h">On now in {country.name}</h2>
-        <p class="now-sub">Already here? These are running today, {formatDateLong(today)}.</p>
+        <div class="now-head">
+          <h2 id="now-h">
+            <span class="now-dot" aria-hidden="true"></span>On now in {country.name}
+          </h2>
+          <p class="now-sub">Already here? These are running today, {formatDateRange(today)}.</p>
+        </div>
         <ul class="now-cards">
           {onNow.map((l) => (
             <li class="now-card">
-              <div class="now-top">
-                <CategoryBadge category={categories.get(l.category_id ?? '') ?? null} size={44} />
+              <CategoryBadge category={categories.get(l.category_id ?? '') ?? null} size={64} />
+              <div class="now-body">
                 <span class="now-type">
                   {l.type_label || (l.kind === 'festival' ? 'Festival' : 'Event')}
                 </span>
-                <span class="now-left">{daysLeft(l, now)}</span>
+                <h3>
+                  <a href={l.path}>{displayName(l)}</a>
+                </h3>
+                <p class="now-meta">
+                  <span>Until {formatDateRange(l.end_date ?? l.start_date!)}</span>
+                  <span>
+                    {l.location_scope === 'country' ? `Across ${l.country_name}` : l.venue_name}
+                  </span>
+                  <span>{l.cost_text}</span>
+                </p>
+                <p class="now-foot">
+                  <span class="now-left">{daysLeft(l, now)}</span>
+                  <a class="now-official" href={l.official_url} target="_blank" rel="noopener">
+                    Official site ↗
+                  </a>
+                </p>
               </div>
-              <h3>
-                <a href={l.path}>{displayName(l)}</a>
-              </h3>
-              <p class="now-meta">
-                Until {formatDateShort(l.end_date ?? l.start_date!, null)} ·{' '}
-                {l.location_scope === 'country' ? `Across ${l.country_name}` : l.venue_name} ·{' '}
-                {l.cost_text}
-              </p>
-              <a class="now-official" href={l.official_url} target="_blank" rel="noopener">
-                Official site ↗
-              </a>
             </li>
           ))}
         </ul>
@@ -289,24 +336,25 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 
 <style>
   .hero {
-    background: var(--muted);
+    background: var(--background);
   }
   .hero-in {
     display: flex;
     flex-wrap: wrap;
-    gap: 28px;
-    padding-top: 24px;
-    padding-bottom: 40px;
-    align-items: center;
+    gap: 28px 48px;
+    padding-top: 16px;
+    padding-bottom: 64px;
+    align-items: flex-start;
   }
   .hero-text {
     flex: 1 1 560px;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
   .crumbs {
+    padding-top: 24px;
     font-size: 14px;
     color: var(--muted-foreground);
   }
@@ -326,10 +374,20 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: clamp(38px, 6vw, 72px);
-    line-height: 1.03;
     letter-spacing: -0.03em;
+  }
+  .lead {
+    display: block;
+    font-weight: 500;
+    font-size: clamp(22px, 3vw, 30px);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .name {
+    display: block;
+    font-weight: 700;
+    font-size: clamp(56px, 11vw, 120px);
+    line-height: 1;
   }
   .intro {
     margin: 0;
@@ -339,59 +397,119 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     max-width: 640px;
   }
   .stats {
-    margin: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 20px;
-    font-size: 16px;
+    gap: 14px 0;
   }
-  .stats b {
-    font-family: var(--font-display);
-    font-size: 22px;
-  }
-  .next {
+  .stat {
     margin: 0;
+    padding: 0 22px;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .stat:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .stat b {
+    font-family: var(--font-display);
+    font-size: 32px;
+    line-height: 1.1;
+    color: var(--foreground);
   }
   .next a {
     color: var(--secondary);
     font-weight: 700;
+    font-size: 16px;
     text-decoration: none;
   }
   .next-when {
-    margin-left: 10px;
-    color: var(--muted-foreground);
+    font-size: 13px;
   }
   .note {
     margin: 0;
     font-size: 14px;
     color: var(--muted-foreground);
+    max-width: 560px;
   }
   .photo {
     flex: 1 1 340px;
     margin: 0;
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: stretch;
   }
   .photo-art {
+    position: relative;
+    overflow: hidden;
     flex: 1;
-    min-height: 260px;
+    min-height: 300px;
     border-radius: 28px;
-    background: linear-gradient(135deg, #1b3a3e 0%, #3e6b70 60%, #e98243 160%);
-    display: grid;
-    place-items: center;
+    background: linear-gradient(135deg, #1b3a3e 0%, #3e6b70 60%, #8f7a55 100%);
+    color: var(--inverse-foreground);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+  }
+  .leaves {
+    position: absolute;
+    top: -10px;
+    right: -20px;
+  }
+  .photo-icon {
+    position: relative;
+    opacity: 0.9;
   }
   .now {
-    background: var(--inverse);
+    background: #243a3e;
     color: var(--inverse-foreground);
-    padding: 36px 0;
+    padding: 40px 0;
+  }
+  .now-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 24px;
+    margin-bottom: 18px;
   }
   .now h2 {
     margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 28px;
   }
+  .now-dot {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 50%;
+    background: rgba(233, 130, 67, 0.35);
+    display: grid;
+    place-items: center;
+  }
+  .now-dot::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
   .now-sub {
-    margin: 4px 0 18px;
+    margin: 0;
+    font-size: 14px;
     color: var(--secondary-light);
   }
   .now-cards {
@@ -399,22 +517,24 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 16px;
   }
   .now-card {
     background: rgba(255, 254, 252, 0.08);
-    border: 1px solid rgba(255, 254, 252, 0.18);
-    border-radius: 20px;
-    padding: 16px;
+    border: 1px solid rgba(255, 254, 252, 0.16);
+    border-radius: 24px;
+    padding: 18px 20px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .now-body {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-  }
-  .now-top {
-    display: flex;
-    gap: 10px;
-    align-items: center;
+    gap: 6px;
   }
   .now-type {
     font-size: 12px;
@@ -422,35 +542,56 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--primary-light);
-    flex: 1;
-  }
-  .now-left {
-    background: var(--primary);
-    color: var(--primary-foreground);
-    border-radius: var(--radius-pill);
-    padding: 3px 10px;
-    font-size: 13px;
-    font-weight: 700;
   }
   .now-card h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 20px;
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.15;
   }
   .now-card h3 a {
     text-decoration: none;
   }
   .now-meta {
     margin: 0;
-    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    font-size: 15px;
     color: var(--secondary-light);
   }
+  .now-foot {
+    margin: 6px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+  }
+  .now-left {
+    background: #d9814e;
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
   .now-official {
-    align-self: flex-start;
-    color: var(--primary-light);
+    color: var(--inverse-foreground);
     font-weight: 700;
     text-decoration: none;
+  }
+  @media (max-width: 480px) {
+    .now-cards {
+      grid-template-columns: 1fr;
+    }
+    .now-card {
+      padding: 14px;
+      gap: 12px;
+    }
+    .now-card h3 {
+      font-size: 22px;
+    }
   }
   .explore {
     padding-top: 40px;
@@ -494,7 +635,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 4px;
   }
   .yearly,
   .more {
