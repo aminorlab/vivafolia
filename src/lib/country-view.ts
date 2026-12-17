@@ -261,7 +261,7 @@ export function describeFilters(
     if (s) parts.push(`${monthName(s.month)} ${s.year}`);
   }
   if (f.kind) parts.push(f.kind === 'festival' ? 'Festivals' : 'Events');
-  return parts.length ? parts.join(' · ') : 'Soonest first. Dates not announced go last.';
+  return parts.length ? parts.join(' · ') : '';
 }
 
 /** The name as listed on the page: kept here so server and island agree. */

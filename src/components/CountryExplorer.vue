@@ -103,9 +103,6 @@ watch(state, sync);
   <div class="explorer">
     <section class="block" aria-labelledby="when-h">
       <h2 id="when-h">When are you going?</h2>
-      <p class="hint">
-        Listings in each month, for the next 12 months. Pick one to narrow the list.
-      </p>
       <ol class="months">
         <li v-for="(s, i) in slots" :key="s.month">
           <a

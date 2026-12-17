@@ -250,7 +250,7 @@ describe('filters in the address', () => {
   });
   it('describes what is picked', () => {
     const w = monthWindow(TODAY);
-    expect(describeFilters(none, null, w)).toBe('Soonest first. Dates not announced go last.');
+    expect(describeFilters(none, null, w)).toBe(''); // nothing picked: no description line
     expect(describeFilters({ month: 2, category: 'lights', kind: 'festival' }, 'Lights', w)).toBe(
       'Lights · February 2027 · Festivals',
     );

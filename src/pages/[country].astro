@@ -7,7 +7,7 @@ export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import CategoryBadge from '../components/CategoryBadge.astro';
-import CountryTiles from '../components/CountryTiles.astro';
+import BrowseTiles from '../components/BrowseTiles.astro';
 import CountryExplorer from '../components/CountryExplorer.vue';
 import ListingCard from '../components/ListingCard.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
@@ -271,40 +271,50 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 
   {yearly.length > 0 && (
     <section class="container yearly">
-      <h2>Every year in {country.name}</h2>
-      <p class="hint">Planning further ahead? These come back every year, around the same time.</p>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Festival or event</th>
-            <th scope="col">Usually</th>
-            <th scope="col">Next</th>
-          </tr>
-        </thead>
-        <tbody>
-          {yearly.map((y) => (
+      <div class="yearly-in">
+        <h2>Every year in {country.name}</h2>
+        <table>
+          <thead>
             <tr>
-              <th scope="row">
-                <CategoryBadge category={categories.get(y.categoryId ?? '') ?? null} size={32} />
-                <a href={y.path}>{y.name}</a>
+              <th scope="col" class="c-name">
+                Festival or event
               </th>
-              <td>{y.usually.replace(/^Usually /, '') || '–'}</td>
-              <td>{y.next}</td>
+              <th scope="col" class="c-usually">
+                Usually
+              </th>
+              <th scope="col" class="c-next">
+                Next
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {yearly.map((y) => (
+              <tr>
+                <th scope="row" class="c-name">
+                  <span class="name-cell">
+                    <CategoryBadge
+                      category={categories.get(y.categoryId ?? '') ?? null}
+                      size={32}
+                    />
+                    <a href={y.path}>{y.name}</a>
+                  </span>
+                </th>
+                <td class="c-usually">{y.usually || '–'}</td>
+                <td class="c-next">{y.next}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )}
 
   {tiles.length > 0 && (
-    <section class="container more">
-      <h2>More places on Vivafolia</h2>
-      <CountryTiles tiles={tiles} />
-      <p class="all">
-        <a href="/">All destinations ›</a>
-      </p>
-    </section>
+    <BrowseTiles
+      tiles={tiles}
+      heading="More places on Vivafolia"
+      link={{ href: '/', label: 'All destinations ›' }}
+    />
   )}
 
   <section class="container gathered">
@@ -354,8 +364,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     gap: 14px;
   }
   .crumbs {
-    padding-top: 24px;
-    font-size: 14px;
+    padding-top: 64px;
+    font-size: 13px;
     color: var(--muted-foreground);
   }
   .crumbs a {
@@ -386,7 +396,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   .name {
     display: block;
     font-weight: 700;
-    font-size: clamp(56px, 11vw, 120px);
+    font-size: clamp(56px, 11vw, 100px);
     line-height: 1;
   }
   .intro {
@@ -400,6 +410,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     display: flex;
     flex-wrap: wrap;
     gap: 14px 0;
+    padding-top: 50px;
   }
   .stat {
     margin: 0;
@@ -432,7 +443,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   }
   .note {
     margin: 0;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--muted-foreground);
     max-width: 560px;
   }
@@ -472,7 +483,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   .now {
     background: #243a3e;
     color: var(--inverse-foreground);
-    padding: 40px 0;
+    padding: 60px 0 80px;
   }
   .now-head {
     display: flex;
@@ -558,7 +569,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     display: flex;
     flex-wrap: wrap;
     gap: 2px 16px;
-    font-size: 15px;
+    font-size: 14px;
     color: var(--secondary-light);
   }
   .now-foot {
@@ -572,14 +583,15 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     background: #d9814e;
     color: var(--primary-foreground);
     border-radius: var(--radius-pill);
-    padding: 4px 12px;
-    font-size: 14px;
+    padding: 4px 16px;
+    font-size: 13px;
     font-weight: 600;
   }
   .now-official {
     color: var(--inverse-foreground);
     font-weight: 700;
     text-decoration: none;
+    font-size: 14px;
   }
   @media (max-width: 480px) {
     .now-cards {
@@ -594,8 +606,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     }
   }
   .explore {
-    padding-top: 40px;
-    padding-bottom: 40px;
+    padding-top: 80px;
+    padding-bottom: 80px;
   }
   .list {
     margin-top: 16px;
@@ -637,12 +649,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     flex-direction: column;
     gap: 4px;
   }
-  .yearly,
-  .more {
+  .yearly {
     padding-bottom: 40px;
   }
   .yearly h2,
-  .more h2,
   .gathered h2 {
     font-family: var(--font-display);
     font-weight: 600;
@@ -653,37 +663,56 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     margin: 0 0 14px;
     color: var(--muted-foreground);
   }
+  .yearly-in {
+    border: 1px solid var(--border);
+    border-radius: 36px;
+    padding: 32px 30px 20px;
+    background: var(--background);
+  }
+  .yearly .hint {
+    margin: 0 0 18px;
+  }
   .yearly table {
     width: 100%;
     border-collapse: collapse;
-    border: 1px solid var(--border);
-    border-radius: 20px;
     font-size: 15px;
   }
   .yearly thead th {
     text-align: left;
     font-size: 12px;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--accent-text);
-    padding: 12px 16px;
+    padding: 8px 16px 10px 0;
   }
   .yearly tbody th,
   .yearly td {
     text-align: left;
-    padding: 12px 16px;
+    padding: 14px 16px 14px 0;
     border-top: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .yearly .c-name {
+    width: 42%;
+  }
+  .yearly .c-usually {
+    width: 33%;
   }
   .yearly tbody th {
+    font-weight: 700;
+  }
+  .name-cell {
     display: flex;
     gap: 12px;
     align-items: center;
-    font-weight: 700;
   }
   .yearly tbody th a {
     text-decoration: none;
   }
-  .all a,
+  .yearly td {
+    color: var(--foreground);
+  }
   .gathered-links a {
     color: var(--secondary);
     font-weight: 700;
@@ -712,22 +741,27 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     flex-wrap: wrap;
   }
   @media (max-width: 640px) {
+    .yearly-in {
+      padding: 22px 18px 12px;
+      border-radius: 28px;
+    }
     .yearly thead {
       display: none;
     }
     .yearly tr {
       display: block;
-      padding: 8px 0;
+      padding: 10px 0;
       border-top: 1px solid var(--border);
+    }
+    .yearly .c-name,
+    .yearly .c-usually {
+      width: auto;
     }
     .yearly tbody th,
     .yearly td {
       display: block;
       border-top: 0;
-      padding: 4px 16px;
-    }
-    .yearly tbody th {
-      display: flex;
+      padding: 3px 0;
     }
   }
 </style>

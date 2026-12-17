@@ -1,21 +1,29 @@
 ---
-// "Browse by destination" at the bottom of the landing page: one big tile per live country, each opening its
-// Country page. Photos arrive in Sprint 5; until a country has one, the tile is a colour with the leaf drawing.
+// "Browse by destination" at the bottom of the landing page, and "More places on Vivafolia" on the Country page:
+// one big tile per live country, each opening its Country page. Photos arrive in Sprint 5; until a country has one, the tile is a colour with the leaf drawing.
 import type { CountryTile } from '../lib/db/country-page';
 import { displayName } from '../lib/listing-view';
 import LeafArt from './LeafArt.astro';
 
 interface Props {
   tiles: CountryTile[];
+  heading?: string;
+  /** A link at the right of the heading, such as "All destinations ›". */
+  link?: { href: string; label: string };
 }
-const { tiles } = Astro.props;
+const { tiles, heading = 'Browse by destination', link } = Astro.props;
 // Dark enough for white text (4.5:1 or better) with the tokens in tokens.css.
 const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
 ---
 
 <section class="browse container" aria-labelledby="browse-h">
   <div class="head">
-    <h2 id="browse-h">Browse by destination</h2>
+    <h2 id="browse-h">{heading}</h2>
+    {link && (
+      <a class="all" href={link.href}>
+        {link.label}
+      </a>
+    )}
   </div>
   <ul class="tiles">
     {tiles.map((t, i) => (
@@ -57,6 +65,12 @@ const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
     font-family: var(--font-display);
     font-weight: 500;
     font-size: 30px;
+  }
+  .all {
+    color: var(--accent-text);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
   }
   .head p {
     margin: 0;
