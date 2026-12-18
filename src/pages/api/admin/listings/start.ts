@@ -1,4 +1,4 @@
-// POST /api/admin/listings/start: step 1 of New listing. Body: { url?: string }. With a url it checks the link
+// POST /api/admin/listings/start: step 1 of New listing. Body: { url?: string, kind?: 'festival'|'event', country_id?: string }. With a url it checks the link
 // (https, and not used by another listing); without one ("Start blank") it makes an empty draft.
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -13,7 +13,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const body = await readObject(request);
   if (!body) return badBody();
   const url = typeof body.url === 'string' ? body.url : null;
-  const result = await startListing(env.DB, admin.email, url);
+  const result = await startListing(env.DB, admin.email, url, new Date(), {
+    kind: body.kind,
+    country_id: body.country_id,
+  });
   if (!result.ok) return failure(result);
   return Response.json(result, { status: 201 });
 };

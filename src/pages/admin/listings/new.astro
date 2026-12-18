@@ -4,7 +4,15 @@
 export const prerender = false;
 
 import NewListingSteps from '../../../components/admin/NewListingSteps.vue';
+import { env } from 'cloudflare:workers';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
+
+const countries = (
+  await env.DB.prepare('SELECT id, name FROM countries ORDER BY name').all<{
+    id: string;
+    name: string;
+  }>()
+).results;
 ---
 
 <AdminLayout title="New listing" current="listings">
@@ -38,6 +46,31 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
           />
           <span id="url-error" class="error" role="alert"></span>
         </label>
+        <div class="field">
+          <span class="label">
+            <span class="name">Kind</span>
+          </span>
+          <div class="seg" role="group" aria-label="Kind">
+            <button type="button" class="kind" data-kind="festival" aria-pressed="true">
+              Festival
+            </button>
+            <button type="button" class="kind" data-kind="event" aria-pressed="false">
+              Event
+            </button>
+          </div>
+        </div>
+        <label class="field">
+          <span class="label">
+            <span class="name">Country</span>
+          </span>
+          <select id="country" name="country">
+            {countries.map((c) => (
+              <option value={c.id} selected={c.id === 'sg'}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <div class="actions">
           <button type="submit" class="go">
             Continue
@@ -59,6 +92,15 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     const input = document.getElementById('url') as HTMLInputElement;
     const error = document.getElementById('url-error') as HTMLElement;
     const buttons = form.querySelectorAll('button');
+    const country = document.getElementById('country') as HTMLSelectElement;
+    const kinds = form.querySelectorAll<HTMLButtonElement>('.kind');
+    let kind = 'festival';
+    kinds.forEach((b) =>
+      b.addEventListener('click', () => {
+        kind = b.dataset.kind ?? 'festival';
+        kinds.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      }),
+    );
 
     async function start(url: string | null) {
       error.textContent = '';
@@ -68,7 +110,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
         const res = await fetch('/api/admin/listings/start', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url }),
+          body: JSON.stringify({ url, kind, country_id: country.value }),
         });
         type Reply = {
           id?: string;
@@ -181,6 +223,37 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
     padding: 13px 14px;
     outline: 2px solid var(--ring);
     outline-offset: 1px;
+  }
+  select {
+    font: inherit;
+    font-size: 16px;
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    padding: 13px 14px;
+  }
+  .seg {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    align-self: flex-start;
+  }
+  .seg button {
+    font: inherit;
+    font-weight: 600;
+    border: 0;
+    background: transparent;
+    border-radius: 9px;
+    padding: 9px 18px;
+    cursor: pointer;
+    color: var(--foreground);
+  }
+  .seg button[aria-pressed='true'] {
+    background: #286c70;
+    color: #fffefc;
   }
   input[aria-invalid='true'] {
     border-color: var(--accent);

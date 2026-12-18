@@ -51,6 +51,20 @@ describe('startListing', () => {
     }
   });
 
+  it('uses the kind and country chosen in step 1', async () => {
+    const r = await startListing(env.DB, ME, 'https://example.com/chosen', NOW, {
+      kind: 'event',
+      country_id: 'my',
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      const row = await env.DB.prepare('SELECT kind, country_id FROM listings WHERE id = ?')
+        .bind(r.id)
+        .first<{ kind: string; country_id: string }>();
+      expect(row).toEqual({ kind: 'event', country_id: 'my' });
+    }
+  });
+
   it('starts blank without a link', async () => {
     const r = await startListing(env.DB, ME, null, NOW);
     expect(r.ok).toBe(true);

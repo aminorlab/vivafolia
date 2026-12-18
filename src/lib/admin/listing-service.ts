@@ -868,13 +868,14 @@ async function guessCountry(db: D1Database, url: string | null): Promise<string>
 /**
  * Step 1 of New listing. With a link: it must be https and not used by another listing, and becomes the official
  * link and the primary source, checked today. With no link ("Start blank") it makes an empty draft. Either way the
- * draft starts as a festival in a guessed country; both are shown and changeable in step 2. Nothing is fetched.
+ * draft gets the kind and country chosen in step 1 (a festival and a guessed country if none were sent); both are changeable in step 2. Nothing is fetched.
  */
 export async function startListing(
   db: D1Database,
   email: string,
   rawUrl: string | null,
   now: Date = new Date(),
+  choice: { kind?: unknown; country_id?: unknown } = {},
 ): Promise<Saved | Failure> {
   const url = rawUrl?.trim() || null;
   if (url) {
@@ -891,9 +892,13 @@ export async function startListing(
       });
     }
   }
+  // The kind and country chosen in step 1; if either is missing, a festival and a guessed country.
   const draft: Record<string, unknown> = {
-    kind: 'festival',
-    country_id: await guessCountry(db, url),
+    kind: choice.kind === 'event' ? 'event' : 'festival',
+    country_id:
+      typeof choice.country_id === 'string' && choice.country_id
+        ? choice.country_id
+        : await guessCountry(db, url),
   };
   if (url) {
     draft.official_url = url;

@@ -315,9 +315,18 @@ test.describe('New listing (local sign-in)', () => {
         .getByLabel(/official/i)
         .first()
         .fill(url);
+      await page.getByRole('button', { name: 'Event' }).click();
+      await expect(page.getByRole('button', { name: 'Event' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await page.getByLabel('Country').selectOption('my');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.waitForURL(/\/admin\/listings\/draft-.*new=1/);
       id = new URL(page.url()).pathname.split('/').pop()!;
+      const made = await (await request.get(`/api/admin/listings/${id}`)).json();
+      expect(made.listing.kind).toBe('event');
+      expect(made.listing.country_id).toBe('my');
       await page.waitForSelector('astro-island:not([ssr])');
       await expect(page.getByText('1 · Official page')).toBeVisible();
       await expect(page.locator('.url', { hasText: url })).toBeVisible();
