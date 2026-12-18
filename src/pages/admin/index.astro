@@ -1,5 +1,5 @@
 ---
-// /admin: the start page. The Listings table (next story) becomes the main screen; until then this says who is signed in.
+// /admin: the start page. The Listings table (next story) becomes the main screen; for now it says who is signed in and links to Listings.
 export const prerender = false;
 
 import AdminLayout from '../../layouts/AdminLayout.astro';
@@ -9,7 +9,10 @@ const admin = Astro.locals.admin;
 
 <AdminLayout title="Home" current="home">
   <h1>Welcome{admin ? `, ${admin.email}` : ''}</h1>
-  <p>You are signed in as {admin?.role}. The Listings screen comes next.</p>
+  <p>
+    You are signed in as {admin?.role}. Open <a href="/admin/listings">Listings</a> to see every
+    festival and event.
+  </p>
 </AdminLayout>
 
 <style>

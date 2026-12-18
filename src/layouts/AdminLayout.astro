@@ -14,13 +14,18 @@ import '../styles/global.css';
 interface Props {
   title: string;
   /** The sidebar item to mark as the current one. */
-  current?: 'home';
+  current?: 'home' | 'listings' | 'festivals' | 'events';
 }
 const { title, current = 'home' } = Astro.props;
 const admin = Astro.locals.admin;
 
 // Only screens that exist are listed; each sprint adds its own.
-const nav = [{ id: 'home', label: 'Home', href: '/admin' }];
+const nav = [
+  { id: 'home', label: 'Home', href: '/admin', sub: false },
+  { id: 'listings', label: 'Listings', href: '/admin/listings', sub: false },
+  { id: 'festivals', label: 'Festivals', href: '/admin/listings?kind=festival', sub: true },
+  { id: 'events', label: 'Events', href: '/admin/listings?kind=event', sub: true },
+];
 ---
 
 <!doctype html>
@@ -42,7 +47,7 @@ const nav = [{ id: 'home', label: 'Home', href: '/admin' }];
         <nav aria-label="Admin">
           <ul>
             {nav.map((n) => (
-              <li>
+              <li class:list={{ sub: n.sub }}>
                 <a href={n.href} aria-current={n.id === current ? 'page' : undefined}>
                   {n.label}
                 </a>
@@ -101,6 +106,10 @@ const nav = [{ id: 'home', label: 'Home', href: '/admin' }];
     border-radius: 10px;
     text-decoration: none;
     font-weight: 600;
+  }
+  li.sub a {
+    padding-left: 28px;
+    font-weight: 500;
   }
   nav a:hover {
     background: rgba(255, 254, 252, 0.1);
