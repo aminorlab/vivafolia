@@ -23,14 +23,14 @@ test.describe('Admin shell (local sign-in)', () => {
     expect(res!.headers()['x-robots-tag']).toBe('noindex');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('hello@vivafolia.com');
-    const side = page.getByRole('complementary');
+    const side = page.getByRole('navigation', { name: 'Admin' });
     await expect(side).toContainText('owner');
     await expect(side.getByRole('link', { name: 'Sign out' })).toHaveAttribute(
       'href',
       '/cdn-cgi/access/logout',
     );
     await expect(
-      page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Home' }),
+      page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Dashboard' }),
     ).toHaveAttribute('aria-current', 'page');
   });
 
@@ -65,28 +65,30 @@ test.describe('Admin listings table (local sign-in)', () => {
     await expect(page.getByText(/Showing 1–\d+ of \d+/)).toBeVisible();
   });
 
-  test('the Festivals and Events sidebar items filter the same table', async ({ page }) => {
+  test('the Events sidebar item and the Events switch show the same events', async ({ page }) => {
     await page.goto('/admin/listings');
     const nav = page.getByRole('navigation', { name: 'Admin' });
-    await nav.getByRole('link', { name: 'Events' }).click();
+    await nav.getByRole('link', { name: /^Events/ }).click();
     await expect(page).toHaveURL(/kind=event/);
-    await expect(nav.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
-    const kinds = await page.locator('tbody tr td:nth-child(4)').allTextContents();
-    expect(kinds.length).toBeGreaterThan(0);
-    expect(new Set(kinds)).toEqual(new Set(['Event']));
+    await expect(nav.getByRole('link', { name: /^Events/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const tab = page.getByRole('tab', { name: /^Events/ });
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const n = ((await tab.textContent()) ?? '').match(/[0-9]+/)![0];
+    await expect(page.getByText(`${n} listings · sorted by start date`)).toBeVisible();
   });
 
-  test('status tabs and search narrow the table, and Clear resets it', async ({ page }) => {
+  test('picking a status or searching narrows the table, and Clear resets it', async ({ page }) => {
     await page.goto('/admin/listings');
-    await page
-      .getByRole('navigation', { name: 'Status' })
-      .getByRole('link', { name: /Published/ })
-      .click();
+    await page.getByLabel('Status').selectOption('published');
     await expect(page).toHaveURL(/status=published/);
-    const pills = await page.locator('tbody .pill').allTextContents();
-    expect(new Set(pills)).toEqual(new Set(['Published']));
+    const states = await page.locator('tbody .status').allTextContents();
+    expect(states.length).toBeGreaterThan(0);
+    expect(new Set(states.map((s) => s.trim()))).toEqual(new Set(['Published']));
     await page.getByRole('searchbox', { name: 'Search' }).fill('zzzz-nothing');
-    await page.getByRole('button', { name: 'Filter' }).click();
+    await page.getByRole('searchbox', { name: 'Search' }).press('Enter');
     await expect(page.getByText('No listings match these filters.')).toBeVisible();
     await page.getByRole('link', { name: 'Clear' }).click();
     await expect(page).toHaveURL(/\/admin\/listings$/);

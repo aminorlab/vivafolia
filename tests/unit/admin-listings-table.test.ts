@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   PAGE_SIZE,
   countriesWithListings,
+  kindCounts,
+  recurrenceText,
   parseTableQuery,
   queryListings,
   statusCounts,
@@ -66,11 +68,11 @@ describe('queryListings', () => {
     });
   });
 
-  it('shows every status in every country, hidden ones too, drafts first', async () => {
+  it('shows every status in every country, hidden ones too, soonest first', async () => {
     const page = await queryListings(env.DB, q());
     expect(page.total).toBe(3);
-    expect(page.rows.map((r) => r.id)).toEqual(['draft-event', 'pub-fest', 'old-jp']);
-    expect(page.rows[2]?.country_live).toBe(0);
+    expect(page.rows.map((r) => r.id)).toEqual(['old-jp', 'pub-fest', 'draft-event']);
+    expect(page.rows[0]?.country_live).toBe(0);
   });
 
   it('filters by status, kind, country and month', async () => {
@@ -141,5 +143,36 @@ describe('statusCounts and countries', () => {
 
   it('lists only countries that have listings', async () => {
     expect((await countriesWithListings(env.DB)).map((c) => c.id)).toEqual(['jp', 'sg']);
+  });
+});
+
+describe('kindCounts and recurrenceText', () => {
+  it('counts festivals and events, ignoring the kind filter itself', async () => {
+    await resetData();
+    await addListing({ id: 'f1' });
+    await addListing({ id: 'e1', kind: 'event' });
+    await addListing({
+      id: 'e2',
+      kind: 'event',
+      status: 'draft',
+      one_line: '',
+      type_label: '',
+      category_id: null,
+      cost_text: '',
+      official_url: '',
+    });
+    expect(await kindCounts(env.DB, q({ kind: 'event' }))).toEqual({
+      all: 3,
+      festival: 1,
+      event: 2,
+    });
+    expect((await kindCounts(env.DB, q({ status: 'published' }))).all).toBe(2);
+  });
+
+  it('turns repeat rules into words', () => {
+    expect(recurrenceText('FREQ=WEEKLY;BYDAY=FR,SA')).toBe('Every Fri & Sat');
+    expect(recurrenceText('FREQ=DAILY')).toBe('Every day');
+    expect(recurrenceText('FREQ=MONTHLY;BYDAY=1SU')).toBe('Repeats');
+    expect(recurrenceText(null)).toBe('');
   });
 });

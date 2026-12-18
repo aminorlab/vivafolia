@@ -47,6 +47,11 @@ export interface TableRow {
   country_id: string;
   country_name: string;
   country_live: number;
+  type_label: string;
+  series_id: string | null;
+  festival_name: string | null;
+  recurrence: string | null;
+  venue_name: string;
   locality: string;
   location_scope: 'country' | 'area' | 'address';
   date_status: 'confirmed' | 'expected' | 'tba';
@@ -55,8 +60,6 @@ export interface TableRow {
   month_hint: number | null;
   usually_text: string | null;
   change_status: 'none' | 'postponed' | 'cancelled';
-  edition_year: number | null;
-  updated_at: string;
 }
 
 export interface TablePage {
@@ -73,7 +76,8 @@ export const PLACEHOLDER_NAME = 'Untitled draft';
 
 const FROM = `FROM listings l
   JOIN countries c ON c.id = l.country_id
-  LEFT JOIN series s ON s.id = l.series_id`;
+  LEFT JOIN series s ON s.id = l.series_id
+  LEFT JOIN listings f ON f.id = l.festival_id`;
 
 function likePattern(text: string): string {
   return '%' + text.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
@@ -81,7 +85,7 @@ function likePattern(text: string): string {
 
 function buildWhere(
   q: TableQuery,
-  withStatus: boolean,
+  skip: 'status' | 'kind' | '',
 ): { clause: string; args: (string | number)[] } {
   const where: string[] = [];
   const args: (string | number)[] = [];
@@ -97,11 +101,11 @@ function buildWhere(
     where.push('l.country_id = ?');
     args.push(q.country);
   }
-  if (withStatus && q.status) {
+  if (skip !== 'status' && q.status) {
     where.push('l.status = ?');
     args.push(q.status);
   }
-  if (q.kind) {
+  if (skip !== 'kind' && q.kind) {
     where.push('l.kind = ?');
     args.push(q.kind);
   }
@@ -116,7 +120,7 @@ function buildWhere(
 }
 
 export async function queryListings(db: D1Database, q: TableQuery): Promise<TablePage> {
-  const { clause, args } = buildWhere(q, true);
+  const { clause, args } = buildWhere(q, '');
 
   const count = await db
     .prepare(`SELECT COUNT(*) AS n ${FROM} ${clause}`)
@@ -126,16 +130,16 @@ export async function queryListings(db: D1Database, q: TableQuery): Promise<Tabl
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(q.page, pages);
 
-  // Drafts first (they need work), then by date; listings without dates last; id keeps the order stable.
+  // Soonest first; listings without dates last; the name and id keep the order stable.
   const { results } = await db
     .prepare(
       `SELECT l.id, l.name, l.kind, l.status, l.country_id, c.name AS country_name, c.is_live AS country_live,
+              l.type_label, l.series_id, f.name AS festival_name, l.recurrence, l.venue_name,
               l.locality, l.location_scope, l.date_status, l.start_date, l.end_date,
               COALESCE(l.typical_month, s.usual_month) AS month_hint, s.usually_text,
-              l.change_status, l.edition_year, l.updated_at
+              l.change_status
        ${FROM} ${clause}
-       ORDER BY CASE l.status WHEN 'draft' THEN 0 WHEN 'published' THEN 1 ELSE 2 END,
-                l.start_date IS NULL, l.start_date, l.name COLLATE NOCASE, l.id
+       ORDER BY l.start_date IS NULL, l.start_date, l.name COLLATE NOCASE, l.id
        LIMIT ? OFFSET ?`,
     )
     .bind(...args, PAGE_SIZE, (page - 1) * PAGE_SIZE)
@@ -156,7 +160,7 @@ export async function statusCounts(
   db: D1Database,
   q: TableQuery,
 ): Promise<Record<'all' | Status, number>> {
-  const { clause, args } = buildWhere(q, false);
+  const { clause, args } = buildWhere(q, 'status');
   const { results } = await db
     .prepare(`SELECT l.status AS status, COUNT(*) AS n ${FROM} ${clause} GROUP BY l.status`)
     .bind(...args)
@@ -183,4 +187,55 @@ export async function countriesWithListings(db: D1Database): Promise<CountryOpti
     )
     .all<CountryOption>();
   return results;
+}
+
+/** Counts for the All / Festivals / Events switch, respecting every other filter. */
+export async function kindCounts(
+  db: D1Database,
+  q: TableQuery,
+): Promise<Record<'all' | 'festival' | 'event', number>> {
+  const { clause, args } = buildWhere(q, 'kind');
+  const { results } = await db
+    .prepare(`SELECT l.kind AS kind, COUNT(*) AS n ${FROM} ${clause} GROUP BY l.kind`)
+    .bind(...args)
+    .all<{ kind: 'festival' | 'event'; n: number }>();
+  const out = { all: 0, festival: 0, event: 0 };
+  for (const r of results) {
+    out[r.kind] = r.n;
+    out.all += r.n;
+  }
+  return out;
+}
+
+const DAYS: Record<string, string> = {
+  MO: 'Mon',
+  TU: 'Tue',
+  WE: 'Wed',
+  TH: 'Thu',
+  FR: 'Fri',
+  SA: 'Sat',
+  SU: 'Sun',
+};
+
+/** 'FREQ=WEEKLY;BYDAY=FR,SA' as 'Every Fri & Sat'; other rules as 'Repeats'. */
+export function recurrenceText(rule: string | null): string {
+  if (!rule) return '';
+  const rules = new Map(rule.split(';').map((p) => p.split('=') as [string, string]));
+  const days = (rules.get('BYDAY') ?? '')
+    .split(',')
+    .map((d) => DAYS[d.replace(/^[-+\d]+/, '')])
+    .filter(Boolean);
+  if (rules.get('FREQ') === 'WEEKLY' && days.length) return 'Every ' + days.join(' & ');
+  if (rules.get('FREQ') === 'DAILY') return 'Every day';
+  return 'Repeats';
+}
+
+/** Totals for the sidebar: how many festivals and events there are in all. */
+export async function sidebarCounts(db: D1Database): Promise<{ festival: number; event: number }> {
+  const { results } = await db
+    .prepare('SELECT kind, COUNT(*) AS n FROM listings GROUP BY kind')
+    .all<{ kind: 'festival' | 'event'; n: number }>();
+  const out = { festival: 0, event: 0 };
+  for (const r of results) out[r.kind] = r.n;
+  return out;
 }

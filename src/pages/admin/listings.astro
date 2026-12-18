@@ -1,7 +1,7 @@
 ---
-// /admin/listings: one table for every festival and event, draft, published or archived.
-// Plain server-rendered page: the filters are a GET form and the tabs and pages are links, so it works
-// without JavaScript and every view has an address you can bookmark or send.
+// /admin/listings: one table for every festival and event, draft, published or archived (prototype/admin/listings.html).
+// Plain server-rendered page: the filters are a GET form (selects submit on change) and the switch and pages are
+// links, so it works without JavaScript and every view has an address you can bookmark or send.
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
@@ -10,17 +10,18 @@ import { formatDateShort, monthName } from '../../lib/format';
 import {
   PLACEHOLDER_NAME,
   countriesWithListings,
+  kindCounts,
   parseTableQuery,
   queryListings,
-  statusCounts,
+  recurrenceText,
   type TableQuery,
   type TableRow,
 } from '../../lib/admin/listings-table';
 
 const query = parseTableQuery(Astro.url.searchParams);
-const [table, counts, countries] = await Promise.all([
+const [table, kinds, countries] = await Promise.all([
   queryListings(env.DB, query),
-  statusCounts(env.DB, query),
+  kindCounts(env.DB, query),
   countriesWithListings(env.DB),
 ]);
 
@@ -37,124 +38,172 @@ function href(change: Partial<Record<keyof TableQuery, string | number>>): strin
 }
 
 const tabs = [
-  { id: '', label: 'All', n: counts.all },
-  { id: 'draft', label: 'Drafts', n: counts.draft },
-  { id: 'published', label: 'Published', n: counts.published },
-  { id: 'archived', label: 'Archived', n: counts.archived },
+  { id: '', label: 'All', n: kinds.all },
+  { id: 'festival', label: 'Festivals', n: kinds.festival },
+  { id: 'event', label: 'Events', n: kinds.event },
 ] as const;
 
-const kinds = [
-  { id: '', label: 'All' },
-  { id: 'festival', label: 'Festivals' },
-  { id: 'event', label: 'Events' },
+const statuses = [
+  { id: 'published', label: 'Published' },
+  { id: 'draft', label: 'Draft' },
+  { id: 'archived', label: 'Archived' },
 ] as const;
 
-const filtered = Boolean(query.q || query.country || query.status || query.kind || query.month);
+const filtered = Boolean(query.q || query.country || query.status || query.month);
 
-function dates(r: TableRow): { text: string; note: string } {
-  if (r.start_date) {
-    const y1 = r.start_date.slice(0, 4);
-    const y2 = (r.end_date ?? r.start_date).slice(0, 4);
-    const span = formatDateShort(r.start_date, r.end_date);
-    // A range across New Year shows both years, so '17 Nov 2026 – 3 Jan 2027' is never misread.
-    const text = y1 === y2 ? `${span} ${y1}` : `${span.replace(' – ', ` ${y1} – `)} ${y2}`;
-    return {
-      text,
-      note: r.date_status === 'expected' ? 'Expected' : '',
-    };
-  }
-  if (r.usually_text) return { text: r.usually_text, note: 'To be announced' };
-  if (r.month_hint) return { text: `Usually ${monthName(r.month_hint)}`, note: 'To be announced' };
-  return { text: '—', note: '' };
+/** 'Singapore · Orchard Road', 'Singapore · across the country'. */
+function where(r: TableRow): string {
+  if (r.location_scope === 'country') return `${r.country_name} · across the country`;
+  const spot = r.venue_name || r.locality;
+  return spot ? `${r.country_name} · ${spot}` : r.country_name;
 }
 
-function place(r: TableRow): string {
-  if (r.location_scope === 'country') return `Across ${r.country_name}`;
-  return r.locality ? `${r.country_name} · ${r.locality}` : r.country_name;
+/** '17 Nov – 3 Jan', '5 – 7 Feb (expected)', 'TBA (usually Feb)', 'Every Fri & Sat'. */
+function dates(r: TableRow): string {
+  if (r.start_date) {
+    const span = formatDateShort(r.start_date, r.end_date);
+    return r.date_status === 'expected' ? `${span} (expected)` : span;
+  }
+  if (r.recurrence) return recurrenceText(r.recurrence);
+  if (r.month_hint) return `TBA (usually ${monthName(r.month_hint).slice(0, 3)})`;
+  return 'TBA';
 }
 
 const statusLabel = { draft: 'Draft', published: 'Published', archived: 'Archived' } as const;
-const kindLabel = { festival: 'Festival', event: 'Event' } as const;
 const current =
   query.kind === 'festival' ? 'festivals' : query.kind === 'event' ? 'events' : 'listings';
+const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
 ---
 
 <AdminLayout title="Listings" current={current}>
-  <header class="head">
-    <h1>Listings</h1>
-    <p class="sub">
-      {`${counts.all} ${counts.all === 1 ? 'listing' : 'listings'}${filtered ? ' match these filters' : ' in total'}`}
-    </p>
-  </header>
-
-  <nav class="tabs" aria-label="Status">
-    {tabs.map((t) => (
-      <a
-        href={href({ status: t.id, page: 1 })}
-        aria-current={query.status === t.id ? 'page' : undefined}
-      >
-        {t.label} <span class="n">{t.n}</span>
-      </a>
-    ))}
-  </nav>
-
-  <form
-    class="filters"
-    method="get"
-    action="/admin/listings"
-    role="search"
-    aria-label="Filter listings"
-  >
-    {query.status && <input type="hidden" name="status" value={query.status} />}
+  <form class="top" method="get" action="/admin/listings" role="search" id="filters">
+    {query.kind && <input type="hidden" name="kind" value={query.kind} />}
     <label class="search">
-      <span class="sr">Search</span>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-4-4"></path>
+      </svg>
       <input
         type="search"
         name="q"
         value={query.q}
-        placeholder="Search name, place or address"
+        aria-label="Search"
+        placeholder="Search listings, festivals, places…"
         maxlength="100"
       />
     </label>
-    <label>
-      <span class="sr">Country</span>
-      <select name="country">
-        <option value="">All countries</option>
+  </form>
+
+  <div class="titlebar">
+    <h1>Listings</h1>
+    <div class="kinds" role="tablist" aria-label="Kind">
+      {tabs.map((t) => (
+        <a
+          role="tab"
+          href={href({ kind: t.id, page: 1 })}
+          aria-selected={query.kind === t.id ? 'true' : 'false'}
+        >
+          {t.label} <span class="n">{t.n}</span>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <div class="filters">
+    <label class="pick">
+      <span>Country:</span>
+      <select name="country" form="filters" aria-label="Country">
+        <option value="">All</option>
         {countries.map((c) => (
           <option value={c.id} selected={c.id === query.country}>
             {c.name}
           </option>
         ))}
       </select>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 9l6 6 6-6"></path>
+      </svg>
     </label>
-    <label>
-      <span class="sr">Kind</span>
-      <select name="kind">
-        {kinds.map((k) => (
-          <option value={k.id} selected={k.id === query.kind}>
-            {k.id ? k.label : 'Festivals and events'}
+    <label class="pick">
+      <span>Status:</span>
+      <select name="status" form="filters" aria-label="Status">
+        <option value="">Any</option>
+        {statuses.map((s) => (
+          <option value={s.id} selected={s.id === query.status}>
+            {s.label}
           </option>
         ))}
       </select>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 9l6 6 6-6"></path>
+      </svg>
     </label>
-    <label>
-      <span class="sr">Month</span>
-      <select name="month">
-        <option value="">Any month</option>
+    <label class="pick">
+      <span>Month:</span>
+      <select name="month" form="filters" aria-label="Month">
+        <option value="">Any</option>
         {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
           <option value={m} selected={m === query.month}>
             {monthName(m)}
           </option>
         ))}
       </select>
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 9l6 6 6-6"></path>
+      </svg>
     </label>
-    <button type="submit">Filter</button>
+    <noscript>
+      <button type="submit" form="filters" class="apply">
+        Apply
+      </button>
+    </noscript>
     {filtered && (
-      <a class="clear" href="/admin/listings">
+      <a class="clear" href={href({ q: '', country: '', status: '', month: 0, page: 1 })}>
         Clear
       </a>
     )}
-  </form>
+    <span class="shown">{shown} · sorted by start date</span>
+  </div>
 
   {table.total === 0 ? (
     <p class="empty">
@@ -169,42 +218,60 @@ const current =
           <thead>
             <tr>
               <th scope="col">Name</th>
-              <th scope="col">Country · city</th>
+              <th scope="col">Where</th>
               <th scope="col">Dates</th>
-              <th scope="col">Kind</th>
               <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>
-            {table.rows.map((r) => {
-              const d = dates(r);
-              const untitled = r.name === PLACEHOLDER_NAME;
-              return (
-                <tr>
-                  <th scope="row" class:list={['name', { untitled }]}>
-                    <span class="title">{r.name}</span>
-                    {r.edition_year && <span class="meta">{r.edition_year} edition</span>}
+            {table.rows.map((r) => (
+              <tr>
+                <td class="name">
+                  <span class:list={['title', { untitled: r.name === PLACEHOLDER_NAME }]}>
+                    {r.name}
+                  </span>
+                  <span class="meta">
+                    {r.type_label && <span class:list={['type', r.kind]}>{r.type_label}</span>}
+                    {r.series_id && (
+                      <span
+                        class="yearly"
+                        title="Yearly: one permanent page, a new edition each year"
+                      >
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+                          <path d="M21 4v5h-5"></path>
+                        </svg>
+                        Yearly
+                      </span>
+                    )}
+                    {r.festival_name && <span class="during">During {r.festival_name}</span>}
                     {r.change_status !== 'none' && (
-                      <span class="flag">
+                      <span class="during">
                         {r.change_status === 'cancelled' ? 'Cancelled' : 'Postponed'}
                       </span>
                     )}
-                  </th>
-                  <td>
-                    {place(r)}
-                    {!r.country_live && <span class="meta">Country hidden</span>}
-                  </td>
-                  <td>
-                    {d.text}
-                    {d.note && <span class="meta">{d.note}</span>}
-                  </td>
-                  <td>{kindLabel[r.kind]}</td>
-                  <td>
-                    <span class={`pill ${r.status}`}>{statusLabel[r.status]}</span>
-                  </td>
-                </tr>
-              );
-            })}
+                  </span>
+                </td>
+                <td class="where">{where(r)}</td>
+                <td class="when">{dates(r)}</td>
+                <td>
+                  <span class={`status ${r.status}`}>
+                    <span class="dot" />
+                    {statusLabel[r.status]}
+                  </span>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -231,184 +298,290 @@ const current =
       </div>
     </>
   )}
+
+  <script>
+    // Picking from a list applies it straight away; without JavaScript the Apply button does the same.
+    document.querySelectorAll('.filters select').forEach((select) => {
+      select.addEventListener('change', () => document.forms.namedItem('filters')?.requestSubmit());
+    });
+  </script>
 </AdminLayout>
 
 <style>
+  :global(main) {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .top {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .search {
+    flex: 1 1 320px;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    padding: 0 14px;
+    color: var(--muted-foreground);
+  }
+  .search input {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    padding: 11px 0;
+    flex: 1;
+    min-width: 0;
+    outline: none;
+    color: var(--foreground);
+  }
+  .search:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
   h1 {
     margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 30px;
+    font-size: 34px;
+    letter-spacing: -0.02em;
   }
-  .head {
+  .kinds {
     display: flex;
-    align-items: baseline;
-    gap: 14px;
-    margin-bottom: 16px;
+    gap: 2px;
+    background: var(--muted);
+    border-radius: 12px;
+    padding: 4px;
   }
-  .sub {
-    margin: 0;
+  .kinds a {
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 14px;
     color: var(--muted-foreground);
-  }
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-  }
-  .tabs a {
-    padding: 8px 14px;
     text-decoration: none;
-    font-weight: 600;
-    color: var(--muted-foreground);
-    border-bottom: 3px solid transparent;
-    margin-bottom: -1px;
   }
-  .tabs a[aria-current='page'] {
+  .kinds .n {
+    color: var(--secondary);
+  }
+  .kinds a[aria-selected='true'] {
+    background: var(--background);
     color: var(--foreground);
-    border-bottom-color: var(--primary);
+    font-weight: 700;
+    box-shadow:
+      0 1px 0 rgba(56, 50, 56, 0.06),
+      0 6px 16px -10px rgba(56, 50, 56, 0.35);
   }
-  .tabs .n {
-    margin-left: 4px;
+  .kinds a[aria-selected='true'] .n {
     font-weight: 500;
-    font-size: 13px;
   }
   .filters {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
-    margin-bottom: 16px;
+    flex-wrap: wrap;
   }
-  .filters .search {
-    flex: 1 1 240px;
-  }
-  .filters input[type='search'],
-  .filters select {
-    width: 100%;
-    height: 40px;
-    padding: 0 12px;
+  .pick {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
     border: 1px solid var(--input);
-    border-radius: 10px;
     background: var(--background);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: var(--foreground);
+  }
+  .pick select {
+    appearance: none;
+    field-sizing: content;
+    border: 0;
+    background: none;
     font: inherit;
     color: inherit;
+    padding: 0 18px 0 0;
+    margin-right: -18px;
+    cursor: pointer;
+    outline: none;
+    z-index: 1;
   }
-  .filters button {
-    height: 40px;
-    padding: 0 18px;
+  .pick svg {
+    pointer-events: none;
+    margin-left: 2px;
+  }
+  .pick:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .apply {
+    font: inherit;
+    font-weight: 600;
     border: 0;
     border-radius: 10px;
+    padding: 9px 14px;
     background: var(--secondary);
     color: var(--secondary-foreground);
-    font: inherit;
-    font-weight: 700;
     cursor: pointer;
   }
   .clear {
+    font-size: 14px;
     font-weight: 600;
+    color: var(--secondary);
+    padding: 9px 4px;
+  }
+  .shown {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--muted-foreground);
   }
   .empty {
+    margin: 0;
     padding: 32px;
     text-align: center;
     border: 1px dashed var(--border);
-    border-radius: 14px;
+    border-radius: 16px;
     color: var(--muted-foreground);
   }
   .box {
     border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--background);
-    overflow: hidden;
+    border-radius: 16px;
+    overflow-x: auto;
   }
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 15px;
+    font-size: 14px;
   }
-  th,
-  td {
-    padding: 12px 14px;
+  th {
     text-align: left;
-    vertical-align: top;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    padding: 10px 12px;
     border-bottom: 1px solid var(--border);
+    white-space: nowrap;
   }
-  tbody tr:last-child > * {
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 18px;
+  }
+  tbody tr:last-child td {
     border-bottom: 0;
   }
-  thead th {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted-foreground);
-    background: var(--muted);
-  }
   .name {
-    font-weight: 600;
+    min-width: 260px;
+  }
+  .title {
+    display: block;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
-  .name.untitled .title {
+  .title.untitled {
     color: var(--muted-foreground);
     font-weight: 500;
     font-style: italic;
   }
   .meta {
-    display: block;
-    margin-top: 2px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 3px;
     font-size: 12px;
-    font-weight: 500;
+  }
+  .meta:empty {
+    display: none;
+  }
+  .type {
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .type.festival {
+    color: var(--accent-text);
+  }
+  .type.event {
     color: var(--muted-foreground);
   }
-  .flag {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 1px 8px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
+  .yearly {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--secondary);
+    font-weight: 600;
+  }
+  .during {
     background: var(--accent-tint);
     color: var(--accent-ink);
-  }
-  .pill {
-    display: inline-block;
-    padding: 2px 10px;
     border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    background: var(--muted);
+    padding: 2px 8px;
+    font-weight: 600;
   }
-  .pill.published {
-    background: var(--secondary-light);
+  .where {
     color: var(--muted-foreground);
+  }
+  .where,
+  .when {
+    white-space: nowrap;
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .status.published {
+    color: var(--secondary);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted-foreground);
+    box-sizing: border-box;
+  }
+  .status.published .dot {
+    background: var(--secondary);
+    border-color: var(--secondary);
   }
   .pager {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 14px;
     color: var(--muted-foreground);
-    font-size: 14px;
+    font-size: 13px;
   }
   .pager-links {
     display: flex;
     gap: 16px;
     font-weight: 600;
+    font-size: 14px;
+  }
+  .pager-links a {
+    color: var(--secondary);
   }
   .off {
     opacity: 0.45;
-  }
-  @media (max-width: 900px) {
-    th,
-    td {
-      padding: 10px;
-    }
   }
 </style>
