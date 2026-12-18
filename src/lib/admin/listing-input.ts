@@ -322,13 +322,6 @@ export function publishChecks(input: ListingInput, today: string): Check[] {
       'name',
       'Give it a name. “Untitled draft” can’t be published.',
     );
-  } else if (input.type_label === '') {
-    bad(
-      'name',
-      'Name, kind and type',
-      'type_label',
-      'Add a type, like “Lantern festival” or “Concert”.',
-    );
   } else good('name', 'Name, kind and type');
 
   // Category

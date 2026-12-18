@@ -906,7 +906,8 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
             </label>
             <label class="field grow1">
               <span class="label"
-                ><span class="name">Type</span><span class="hint">max 30 characters</span></span
+                ><span class="name">Type</span
+                ><span class="hint">optional, max 30 characters</span></span
               >
               <input
                 id="f-type_label"

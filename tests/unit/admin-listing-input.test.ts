@@ -203,10 +203,10 @@ describe('Before you publish', () => {
     expect(toFixCount(all)).toBe(0);
   });
 
-  it('blocks the placeholder name and a missing type', () => {
+  it('blocks the placeholder name, but a type is optional', () => {
     expect(failing({ name: PLACEHOLDER_NAME })).toEqual(['name']);
     expect(checksToErrors(checks({ name: '' })).name).toMatch(/name/);
-    expect(checksToErrors(checks({ type_label: '' })).type_label).toMatch(/type/);
+    expect(failing({ type_label: '' })).toEqual([]);
   });
 
   it('asks for a category, a 20 character description, a cost and an official link', () => {
