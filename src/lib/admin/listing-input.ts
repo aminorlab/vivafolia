@@ -389,7 +389,7 @@ export function publishChecks(input: ListingInput, today: string): Check[] {
         'venue',
         'Venue name (or choose Area)',
         'venue_name',
-        'Add the venue name, or choose Area if there isn’t one.',
+        'Add the main venue, or switch Location to “Area” or “Whole country”.',
       );
     } else if (!input.locality.trim()) {
       bad('venue', 'Venue name (or choose Area)', 'locality', 'Add the city.');

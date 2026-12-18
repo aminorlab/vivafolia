@@ -226,6 +226,13 @@ export function recurrenceText(rule: string | null): string {
     .filter(Boolean);
   if (rules.get('FREQ') === 'WEEKLY' && days.length) return 'Every ' + days.join(' & ');
   if (rules.get('FREQ') === 'DAILY') return 'Every day';
+  const nth = /^(-?\d)([A-Z]{2})$/.exec(rules.get('BYDAY') ?? '');
+  if (rules.get('FREQ') === 'MONTHLY' && nth && DAYS[nth[2]!]) {
+    const word = (
+      { '1': '1st', '2': '2nd', '3': '3rd', '4': '4th', '-1': 'last' } as Record<string, string>
+    )[nth[1]!];
+    if (word) return `Every ${word} ${DAYS[nth[2]!]}`;
+  }
   return 'Repeats';
 }
 

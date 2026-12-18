@@ -172,7 +172,9 @@ describe('kindCounts and recurrenceText', () => {
   it('turns repeat rules into words', () => {
     expect(recurrenceText('FREQ=WEEKLY;BYDAY=FR,SA')).toBe('Every Fri & Sat');
     expect(recurrenceText('FREQ=DAILY')).toBe('Every day');
-    expect(recurrenceText('FREQ=MONTHLY;BYDAY=1SU')).toBe('Repeats');
+    expect(recurrenceText('FREQ=MONTHLY;BYDAY=1SU')).toBe('Every 1st Sun');
+    expect(recurrenceText('FREQ=MONTHLY;BYDAY=-1FR')).toBe('Every last Fri');
+    expect(recurrenceText('FREQ=YEARLY')).toBe('Repeats');
     expect(recurrenceText(null)).toBe('');
   });
 });

@@ -157,3 +157,133 @@ test.describe('Admin save API (local sign-in)', () => {
     expect(form.status()).toBe(415);
   });
 });
+
+test.describe('Listing editor (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('a draft saves itself, shows what is left, and publishes when nothing is', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000);
+    const name = `E2E Night ${Date.now()}`;
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'festival', country_id: 'sg' },
+    });
+    let id: string = (await created.json()).id;
+    try {
+      await page.goto(`/admin/listings/${id}`);
+      // The editor is a Vue island: wait until it has loaded before using it.
+      await page.waitForSelector('astro-island:not([ssr])');
+      const publish = page.getByRole('button', { name: /^Publish/ });
+      await expect(publish).toBeDisabled();
+      await expect(publish).toContainText(/Publish · \d+ to fix/);
+
+      await page.getByLabel('Name', { exact: true }).fill(name);
+      await page.getByLabel(/^Type/).fill('Lantern festival');
+      await page.getByRole('button', { name: 'Lights' }).click();
+      await page
+        .getByLabel('One-line description')
+        .fill('Thousands of paper lanterns released into the night sky.');
+      await page.getByLabel('Start date').fill('2027-11-25');
+      await page.getByLabel('Venue name').fill('Gardens by the Bay');
+      await page.getByLabel('City / town').fill('Singapore');
+      await page.getByLabel(/^Cost/).fill('Free');
+
+      // A rule that is broken shows beside its field straight away.
+      await page.getByLabel('Official page').fill('http://not-secure.example');
+      await expect(page.getByText('The official link must start with https://')).toBeVisible();
+      await page.getByLabel('Official page').fill('https://example.com/e2e-night');
+
+      await page.getByRole('button', { name: '+ Add source' }).click();
+      await page.getByLabel('Source 1 link').fill('https://example.com/e2e-night');
+
+      await expect(publish).toHaveText('Publish listing');
+      await expect(publish).toBeEnabled();
+
+      // It saved itself without anyone pressing Save.
+      await expect(
+        page.getByRole('status').filter({ hasText: /saved automatically/ }),
+      ).toBeVisible();
+      const saved = await (await request.get(`/api/admin/listings/${id}`)).json();
+      expect(saved.listing.name).toBe(name);
+      expect(saved.listing.venue_name).toBe('Gardens by the Bay');
+      expect(saved.checklist.every((c: { ok: boolean }) => c.ok)).toBe(true);
+
+      await publish.click();
+      await expect(page).toHaveURL(/\/admin\/listings\/e2e-night-\d+$/);
+      id = new URL(page.url()).pathname.split('/').pop()!;
+      await expect(page.locator('.status.published')).toHaveText('Published');
+      await expect(page.getByRole('button', { name: 'Update listing' })).toBeDisabled();
+
+      // Changing a published listing needs "Update listing".
+      await page.getByLabel(/^Cost/).fill('S$25');
+      await page.getByRole('button', { name: 'Update listing' }).click();
+      await expect(page.getByRole('status').filter({ hasText: /Last saved/ })).toBeVisible();
+      expect(
+        (await (await request.get(`/api/admin/listings/${id}`)).json()).listing.cost_text,
+      ).toBe('S$25');
+
+      // Archive keeps it; the editor then offers to restore it.
+      page.once('dialog', (d) => d.accept());
+      await page.getByRole('button', { name: 'Archive' }).click();
+      await expect(page.getByRole('button', { name: 'Restore as a draft' })).toBeVisible();
+    } finally {
+      // Leave the local database as it was: archive, restore as a draft, then delete the draft.
+      await request.post(`/api/admin/listings/${id}/archive`, { data: {} });
+      await request.post(`/api/admin/listings/${id}/restore`, { data: {} });
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+
+  test('the Fix links take you to the field, and an unknown listing says so', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'event', country_id: 'sg' },
+    });
+    const { id } = await created.json();
+    try {
+      await page.goto(`/admin/listings/${id}`);
+      // The editor is a Vue island: wait until it has loaded before using it.
+      await page.waitForSelector('astro-island:not([ssr])');
+      const side = page.getByRole('complementary');
+      await side
+        .getByRole('listitem')
+        .filter({ hasText: 'One-line description' })
+        .getByRole('button', { name: 'Fix' })
+        .click();
+      await expect(page.getByLabel('One-line description')).toBeFocused();
+      await expect(
+        page.locator('.error', { hasText: 'Write at least 20 characters in your own words.' }),
+      ).toBeVisible();
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+    const gone = await page.goto('/admin/listings/does-not-exist');
+    expect(gone!.status()).toBe(404);
+    await expect(page.getByText('Listing not found')).toBeVisible();
+  });
+
+  test('the editor works on a tablet without sideways scrolling', async ({ page, request }) => {
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'festival', country_id: 'sg' },
+    });
+    const { id } = await created.json();
+    try {
+      await page.setViewportSize({ width: 768, height: 900 });
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(wide).toBe(false);
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+});

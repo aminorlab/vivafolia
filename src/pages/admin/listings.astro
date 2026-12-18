@@ -227,9 +227,12 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
             {table.rows.map((r) => (
               <tr>
                 <td class="name">
-                  <span class:list={['title', { untitled: r.name === PLACEHOLDER_NAME }]}>
+                  <a
+                    class:list={['title', { untitled: r.name === PLACEHOLDER_NAME }]}
+                    href={`/admin/listings/${r.id}`}
+                  >
                     {r.name}
-                  </span>
+                  </a>
                   <span class="meta">
                     {r.type_label && <span class:list={['type', r.kind]}>{r.type_label}</span>}
                     {r.series_id && (
@@ -494,6 +497,11 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     display: block;
     font-weight: 700;
     overflow-wrap: anywhere;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .title:hover {
+    text-decoration: underline;
   }
   .title.untitled {
     color: var(--muted-foreground);

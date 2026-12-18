@@ -1,0 +1,54 @@
+---
+// /admin/listings/:id: the listing editor (prototype/admin/event.html, festival.html, new-listing-details.html).
+// The page hands the whole listing to one Vue island, which does the editing, autosaving and checking.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import ListingEditor from '../../../components/admin/ListingEditor.vue';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { loadEditorData } from '../../../lib/admin/editor-data';
+
+const admin = Astro.locals.admin;
+const data = await loadEditorData(env.DB, Astro.params.id ?? '', admin?.email ?? '');
+if (!data) Astro.response.status = 404;
+---
+
+<AdminLayout
+  title={data ? data.listing.name || 'Listing' : 'Not found'}
+  current={data ? (data.listing.kind === 'festival' ? 'festivals' : 'events') : 'listings'}
+>
+  {data ? (
+    <ListingEditor
+      client:load
+      id={data.id}
+      status={data.status}
+      updatedAt={data.updated_at}
+      listing={data.listing}
+      checklist={data.checklist}
+      duplicates={data.duplicates}
+      categories={data.categories}
+      countries={data.countries}
+      festivals={data.festivals}
+      activity={data.activity}
+      lastBy={data.lastBy}
+      publicPath={data.publicPath}
+      me={admin?.email ?? ''}
+    />
+  ) : (
+    <>
+      <h1>Listing not found</h1>
+      <p>
+        It may have been deleted. <a href="/admin/listings">Back to Listings</a>
+      </p>
+    </>
+  )}
+</AdminLayout>
+
+<style>
+  h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 30px;
+  }
+</style>
