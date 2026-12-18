@@ -16,5 +16,8 @@ declare namespace Cloudflare {
     ACCESS_AUD?: string;
     /** Local development only (.dev.vars). Ignored unless the request is to localhost. */
     ACCESS_DEV_EMAIL?: string;
+    /** Optional. Lets publishing clear the cache by URL straight away. See README, "Cache purge". */
+    CF_PURGE_TOKEN?: string;
+    CF_ZONE_ID?: string;
   }
 }

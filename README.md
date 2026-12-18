@@ -100,4 +100,24 @@ npx wrangler d1 execute vivafolia-staging --remote --env staging --command "INSE
 
 Locally there is no Access, so `.dev.vars` has `ACCESS_DEV_EMAIL=hello@vivafolia.com` (a member of the sample team): the admin treats you as that person. It is only read for requests to `localhost` that did not come through Cloudflare, so it does nothing on a deployed Worker even if it is set there by mistake. Never add it to `wrangler.toml` or the dashboard.
 
+### Cache purge (optional)
+
+When a listing is published, changed or taken down, the pages that show it are purged from Cloudflare's cache by address, so the change is visible at once. Without this the site still updates by itself within 5 minutes, and saving never fails because of it. Two settings turn it on:
+
+| Setting | What it is |
+|---|---|
+| `CF_PURGE_TOKEN` | a Cloudflare API token with only **Zone > Cache Purge** for vivafolia.com (a secret) |
+| `CF_ZONE_ID` | the vivafolia.com zone ID (from the zone's Overview page) |
+
+```bash
+# Staging
+npx wrangler secret put CF_PURGE_TOKEN --env staging
+npx wrangler secret put CF_ZONE_ID --env staging
+# Production
+npx wrangler secret put CF_PURGE_TOKEN
+npx wrangler secret put CF_ZONE_ID
+```
+
+It only acts on addresses under vivafolia.com, so it does nothing locally.
+
 Migrations are never run by the build. Run them yourself after merging a story that adds a numbered file in `migrations/`, staging first. Never edit a migration that has been applied.

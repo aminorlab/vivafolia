@@ -11,6 +11,7 @@ import {
   publishChecks,
   slugify,
   domainOf,
+  isHttps,
   type Check,
   type FieldErrors,
   type ListingInput,
@@ -24,6 +25,8 @@ export interface Failure {
   message: string;
   errors?: FieldErrors;
   checklist?: Check[];
+  /** For a page that is already listed: the listing that uses it. */
+  existing?: { id: string; name: string };
 }
 
 export interface Duplicate {
@@ -535,10 +538,14 @@ export async function saveListing(
   return savedInfo(db, id, input, stamp, today);
 }
 
+// Addresses that are admin screens or API routes, so a listing called "New" can never be unreachable.
+const RESERVED = new Set(['new', 'start', 'api']);
+
 async function freeAddress(db: D1Database, base: string): Promise<string> {
   // A listing id and a series id share the same address space on the site (/{country}/{id}).
   for (let n = 1; n < 100; n++) {
     const candidate = n === 1 ? base : `${base}-${n}`;
+    if (RESERVED.has(candidate)) continue;
     const taken = await db
       .prepare(
         'SELECT 1 AS x FROM listings WHERE id = ? UNION ALL SELECT 1 FROM series WHERE id = ?',
@@ -790,4 +797,109 @@ export async function readListing(
     checklist: publishChecks(stored.input, todayUtc(now)),
     duplicates: await findDuplicates(db, id, stored.input),
   };
+}
+
+// ───────────────────────── starting a listing ─────────────────────────
+
+/** 'https://www.Example.com/Events/Lantern/?a=1#top' becomes 'example.com/events/lantern?a=1': for comparing pages. */
+export function pageKey(url: string): string {
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/+$/, '').toLowerCase();
+    return `${u.hostname.replace(/^www\./, '').toLowerCase()}${path}${u.search.toLowerCase()}`;
+  } catch {
+    return url.trim().toLowerCase();
+  }
+}
+
+/** The listing that already uses this page as its official link or as a source, if any. */
+export async function findPageUser(
+  db: D1Database,
+  url: string,
+): Promise<{ id: string; name: string; status: Status } | null> {
+  const host = (() => {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return '';
+    }
+  })();
+  if (!host) return null;
+  const like = `%${host.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+  const { results } = await db
+    .prepare(
+      `SELECT id, name, status, official_url AS url FROM listings WHERE official_url LIKE ? ESCAPE '\\'
+       UNION ALL
+       SELECT l.id, l.name, l.status, s.url FROM listing_sources s JOIN listings l ON l.id = s.listing_id
+       WHERE s.url LIKE ? ESCAPE '\\'`,
+    )
+    .bind(like, like)
+    .all<{ id: string; name: string; status: Status; url: string }>();
+  const wanted = pageKey(url);
+  const hit = results.find((r) => pageKey(r.url) === wanted);
+  return hit ? { id: hit.id, name: hit.name, status: hit.status } : null;
+}
+
+const TLD_COUNTRY: Record<string, string> = {
+  sg: 'sg',
+  my: 'my',
+  th: 'th',
+  kr: 'kr',
+  jp: 'jp',
+  tw: 'tw',
+};
+
+/** A first guess at the country: the site's own country domain, else the country of the last listing edited. */
+async function guessCountry(db: D1Database, url: string | null): Promise<string> {
+  if (url) {
+    const tld = new URL(url).hostname.split('.').pop() ?? '';
+    const id = TLD_COUNTRY[tld];
+    if (id) {
+      const ok = await db.prepare('SELECT 1 AS x FROM countries WHERE id = ?').bind(id).first();
+      if (ok) return id;
+    }
+  }
+  const last = await db
+    .prepare('SELECT country_id FROM listings ORDER BY updated_at DESC LIMIT 1')
+    .first<{ country_id: string }>();
+  return last?.country_id ?? 'sg';
+}
+
+/**
+ * Step 1 of New listing. With a link: it must be https and not used by another listing, and becomes the official
+ * link and the primary source, checked today. With no link ("Start blank") it makes an empty draft. Either way the
+ * draft starts as a festival in a guessed country; both are shown and changeable in step 2. Nothing is fetched.
+ */
+export async function startListing(
+  db: D1Database,
+  email: string,
+  rawUrl: string | null,
+  now: Date = new Date(),
+): Promise<Saved | Failure> {
+  const url = rawUrl?.trim() || null;
+  if (url) {
+    if (!isHttps(url)) {
+      return fail(422, 'That link isn’t secure.', {
+        errors: { url: 'The official page must start with https://' },
+      });
+    }
+    const user = await findPageUser(db, url);
+    if (user) {
+      return fail(409, 'That page is already listed.', {
+        errors: { url: `Already used by “${user.name || 'Untitled draft'}”.` },
+        existing: { id: user.id, name: user.name },
+      });
+    }
+  }
+  const draft: Record<string, unknown> = {
+    kind: 'festival',
+    country_id: await guessCountry(db, url),
+  };
+  if (url) {
+    draft.official_url = url;
+    draft.sources = [
+      { url, note: null, last_checked: now.toISOString().slice(0, 10), is_primary: true },
+    ];
+  }
+  return createDraft(db, email, draft, now);
 }

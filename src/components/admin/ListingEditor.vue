@@ -21,6 +21,7 @@ import type {
   FestivalChoice,
   PlaceCount,
 } from '../../lib/admin/editor-data';
+import NewListingSteps from './NewListingSteps.vue';
 import type { Duplicate } from '../../lib/admin/listing-service';
 import {
   formatDateRange,
@@ -44,6 +45,10 @@ interface Props {
   activity: ActivityItem[];
   lastBy: string | null;
   publicPath: string | null;
+  /** True while following New listing: shows the steps and the official-page card. */
+  isNew?: boolean;
+  /** Set right after publishing: 'purged' (live now) or 'waiting' (within 5 minutes). */
+  liveNotice?: string;
   me: string;
 }
 const props = defineProps<Props>();
@@ -207,6 +212,7 @@ onMounted(() => {
   ticker = window.setInterval(() => (now.value = Date.now()), 15_000);
   window.addEventListener('beforeunload', leaving);
   void loadPlaces();
+  if (props.liveNotice) window.history.replaceState(null, '', window.location.pathname);
 });
 onBeforeUnmount(() => {
   window.clearInterval(ticker);
@@ -279,7 +285,9 @@ async function publish() {
   });
   if (res.ok) {
     saveState.value = 'saved';
-    window.location.assign(`/admin/listings/${data.id}`);
+    window.location.assign(
+      `/admin/listings/${data.id}?published=${data.purge === 'purged' ? 'live' : 'wait'}`,
+    );
     return;
   }
   serverErrors.value = data.errors ?? {};
@@ -696,16 +704,19 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
   <div class="editor">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/admin/listings">Listings</a><span aria-hidden="true">›</span>
-      <a :href="`/admin/listings?kind=${form.kind}`">{{
-        form.kind === 'festival' ? 'Festivals' : 'Events'
-      }}</a>
-      <span aria-hidden="true">›</span>
-      <span>{{ preview.name || PLACEHOLDER_NAME }}</span>
+      <template v-if="isNew"><span>New listing</span></template>
+      <template v-else>
+        <a :href="`/admin/listings?kind=${form.kind}`">{{
+          form.kind === 'festival' ? 'Festivals' : 'Events'
+        }}</a>
+        <span aria-hidden="true">›</span>
+        <span>{{ preview.name || PLACEHOLDER_NAME }}</span>
+      </template>
     </nav>
 
     <div class="head">
       <div class="head-text">
-        <span class="kicker">
+        <span v-if="!isNew" class="kicker">
           <span class="eyebrow"
             >{{ kindLabel
             }}<template v-if="form.type_label"> · {{ form.type_label }}</template></span
@@ -717,7 +728,9 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
             }}</span
           >
         </span>
-        <h1 :class="{ untitled: !preview.name }">{{ preview.name || PLACEHOLDER_NAME }}</h1>
+        <h1 :class="{ untitled: !isNew && !preview.name }">
+          {{ isNew ? 'New listing' : preview.name || PLACEHOLDER_NAME }}
+        </h1>
         <span
           class="saved"
           role="status"
@@ -796,6 +809,14 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
       </span>
     </div>
 
+    <NewListingSteps v-if="isNew" :step="toFix === 0 ? 3 : 2" />
+    <p v-if="liveNotice && !message" class="notice good" role="status">
+      {{
+        liveNotice === 'live'
+          ? 'Published. It’s on the site now.'
+          : 'Published. It will show on the site within 5 minutes.'
+      }}
+    </p>
     <p v-if="message" class="notice" role="alert">{{ message }}</p>
     <p v-if="status === 'archived'" class="notice" role="status">
       This listing is archived: it’s off the site and can’t be edited. Restore it as a draft to work
@@ -804,6 +825,49 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
 
     <div class="cols">
       <fieldset class="main" :disabled="!editable">
+        <!-- Step 1, as it was filled in -->
+        <section v-if="isNew" class="card first">
+          <div class="card-head">
+            <h2>1 · Official page</h2>
+            <button type="button" class="linkish" @click="focusField('official_url')">
+              {{ form.official_url ? 'Change' : 'Add' }}
+            </button>
+          </div>
+          <template v-if="form.official_url">
+            <div class="urlbox">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+                <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+              </svg>
+              <span class="url">{{ form.official_url }}</span>
+            </div>
+            <ul class="ticks">
+              <li><span class="tick" aria-hidden="true">✓</span>Secure link (https)</li>
+              <li>
+                <span class="tick" aria-hidden="true">✓</span>Not already used by another listing
+              </li>
+              <li>
+                <span class="tick" aria-hidden="true">✓</span>Added as the primary source, checked
+                today
+              </li>
+            </ul>
+          </template>
+          <p v-else class="note plain">
+            No official page yet. Add it under “Cost, organiser &amp; link” when you have it; it
+            can’t be published without one.
+          </p>
+        </section>
+
         <!-- What -->
         <section class="card">
           <div class="card-head"><h2>What</h2></div>
@@ -1891,6 +1955,48 @@ h1.untitled,
 .small-btn {
   border-radius: 10px;
   padding: 9px 14px;
+}
+.notice.good {
+  background: #e5eceb;
+  color: #1f4d49;
+}
+.card.first {
+  background: #e5eceb;
+  border-color: transparent;
+}
+.urlbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.url {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tick {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #2f7f78;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 .notice {
   margin: 0;

@@ -287,3 +287,67 @@ test.describe('Listing editor (local sign-in)', () => {
     }
   });
 });
+
+test.describe('New listing (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('step 1 starts a draft from the official page, and refuses the same page twice', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000);
+    const url = `https://example.com/e2e-new-${Date.now()}`;
+    let id = '';
+    try {
+      await page.goto('/admin/listings/new');
+      await expect(page.getByRole('heading', { name: 'New listing' })).toBeVisible();
+      await page
+        .getByLabel(/official/i)
+        .first()
+        .fill('http://insecure.example');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page.getByText('The official page must start with https://')).toBeVisible();
+
+      await page
+        .getByLabel(/official/i)
+        .first()
+        .fill(url);
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.waitForURL(/\/admin\/listings\/draft-.*new=1/);
+      id = new URL(page.url()).pathname.split('/').pop()!;
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.getByText('1 · Official page')).toBeVisible();
+      await expect(page.locator('.url', { hasText: url })).toBeVisible();
+
+      const again = await request.post('/api/admin/listings/start', { data: { url } });
+      expect(again.status()).toBe(409);
+      expect((await again.json()).existing.id).toBe(id);
+    } finally {
+      if (id) await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+
+  test('Start blank makes an empty draft', async ({ page, request }) => {
+    await page.goto('/admin/listings/new');
+    await page.getByRole('button', { name: /Start blank/ }).click();
+    await page.waitForURL(/\/admin\/listings\/draft-/);
+    const id = new URL(page.url()).pathname.split('/').pop()!;
+    await request.delete(`/api/admin/listings/${id}`);
+  });
+});
+
+test('the New listing page works on a tablet without sideways scrolling', async ({
+  page,
+  request,
+}) => {
+  const res = await request.get('/api/admin/me');
+  test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/admin/listings/new');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
+    false,
+  );
+});

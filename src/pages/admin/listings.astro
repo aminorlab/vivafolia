@@ -102,6 +102,22 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
         maxlength="100"
       />
     </label>
+    <a class="new" href="/admin/listings/new">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      New listing
+    </a>
   </form>
 
   <div class="titlebar">
@@ -320,6 +336,19 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     display: flex;
     gap: 12px;
     align-items: center;
+  }
+  .new {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #286c70;
+    color: #fffefc;
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
   }
   .search {
     flex: 1 1 320px;

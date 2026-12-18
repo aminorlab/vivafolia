@@ -39,6 +39,6 @@ export const badBody = () => Response.json({ error: 'Send a JSON object.' }, { s
 
 /** A failed save as the response the editor reads: a message, the errors by field, and the checklist. */
 export function failure(f: Failure): Response {
-  const { message, errors, checklist } = f;
-  return Response.json({ error: message, errors, checklist }, { status: f.status });
+  const { message, errors, checklist, existing } = f;
+  return Response.json({ error: message, errors, checklist, existing }, { status: f.status });
 }

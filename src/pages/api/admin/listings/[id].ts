@@ -3,6 +3,7 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { badBody, failure, readObject } from '../../../../lib/admin/api';
+import { purgeAfterChange } from '../../../../lib/admin/purge-route';
 import { deleteDraft, readListing, saveListing } from '../../../../lib/admin/listing-service';
 
 export const prerender = false;
@@ -24,7 +25,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     ifUpdatedAt: typeof if_updated_at === 'string' ? if_updated_at : undefined,
   });
   if (!result.ok) return failure(result);
-  return Response.json(result);
+  // A change to a listing that is on the site clears the cached pages that show it.
+  return Response.json({ ...result, purge: await purgeAfterChange(request, result.id) });
 };
 
 export const DELETE: APIRoute = async ({ params, locals }) => {

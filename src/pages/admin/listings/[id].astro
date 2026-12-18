@@ -33,6 +33,8 @@ if (!data) Astro.response.status = 404;
       lastBy={data.lastBy}
       publicPath={data.publicPath}
       me={admin?.email ?? ''}
+      isNew={Astro.url.searchParams.has('new')}
+      liveNotice={Astro.url.searchParams.get('published') ?? ''}
     />
   ) : (
     <>
