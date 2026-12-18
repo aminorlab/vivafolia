@@ -1,3 +1,6 @@
 # Copy to .dev.vars (git-ignored) for local development. Never put real secrets in this example file.
 # Local runs show the real site, not the launching soon page.
 PRELAUNCH=false
+# Local admin: act as this signed-in team member (must be in team_members; the sample data has both owners).
+# Only ever read for requests to localhost that did not come through Cloudflare. Never set it anywhere else.
+ACCESS_DEV_EMAIL=hello@vivafolia.com

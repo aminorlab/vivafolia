@@ -8,10 +8,11 @@ Astro + Cloudflare Workers, Vue islands, D1, R2, Analytics Engine. Node: use the
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # local settings (PRELAUNCH=false); this file is git-ignored
+cp .dev.vars.example .dev.vars   # local settings (PRELAUNCH=false, ACCESS_DEV_EMAIL for the admin); git-ignored
 npm run db:migrate               # creates the tables and adds every country (hidden), in a local D1
 npm run db:seed                  # sample data: local and staging only, never production
 npm run db:seed:bulk             # optional: 82 more made-up "(sample)" listings, for testing a list of 100+
+npm run db:clear-samples         # removes them again, with everything linked to them (local; refuses production)
 npm run dev                      # http://localhost:4321/health lists the live countries
 ```
 
@@ -57,8 +58,8 @@ npx wrangler d1 migrations apply vivafolia-staging --remote --env staging
 npx wrangler d1 execute vivafolia-staging --remote --env staging --file seed/sample_data.sql
 # 82 more made-up "(sample)" listings, for the long-list test (staging only)
 npx wrangler d1 execute vivafolia-staging --remote --env staging --file seed/sample_bulk.sql
-# Remove them again
-npx wrangler d1 execute vivafolia-staging --remote --env staging --command "DELETE FROM listings WHERE id LIKE 'sample-%'"
+# Remove them again, with everything linked to them (refuses production)
+npm run db:clear-samples:staging
 ```
 
 ### Database: production
@@ -67,5 +68,36 @@ npx wrangler d1 execute vivafolia-staging --remote --env staging --command "DELE
 # Schema + every country (hidden). NEVER load seed/sample_data.sql or seed/sample_bulk.sql here.
 npx wrangler d1 migrations apply vivafolia --remote
 ```
+
+### Admin sign-in (Cloudflare Access)
+
+Cloudflare Access stops strangers at `/admin` and `/api/admin`; the Worker then checks the token Access adds and that the email is in `team_members` (401 without a valid token, 403 if the email is not on the team). Two settings tell it which Access applications to trust. Both are secrets, set once per Worker, and neither is in `wrangler.toml`:
+
+| Secret | What it is |
+|---|---|
+| `ACCESS_TEAM_DOMAIN` | your Zero Trust team domain, e.g. `myteam.cloudflareaccess.com` (just `myteam` also works) |
+| `ACCESS_AUD` | the AUD tag of every Access application that can reach this Worker, **comma-separated** (staging has more than one: the staging site and the Worker's own addresses; production has one) |
+
+Without them the admin refuses everyone (503, "Admin sign-in is not set up"). Each command asks for the value:
+
+```bash
+# Staging
+npx wrangler secret put ACCESS_TEAM_DOMAIN --env staging
+npx wrangler secret put ACCESS_AUD --env staging
+# Production
+npx wrangler secret put ACCESS_TEAM_DOMAIN
+npx wrangler secret put ACCESS_AUD
+```
+
+Who may use the admin is the `team_members` table. `seed/sample_data.sql` already adds the two owners on staging; production starts empty, so add them once (staging can use the same command for another person):
+
+```bash
+# Production
+npx wrangler d1 execute vivafolia --remote --command "INSERT INTO team_members (email, role, invited_by, created_at) VALUES ('aminorlab@gmail.com', 'owner', 'setup', strftime('%Y-%m-%dT%H:%M:%SZ','now')), ('hello@vivafolia.com', 'owner', 'setup', strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+# Staging (only if the sample data did not add them)
+npx wrangler d1 execute vivafolia-staging --remote --env staging --command "INSERT OR IGNORE INTO team_members (email, role, invited_by, created_at) VALUES ('aminorlab@gmail.com', 'owner', 'setup', strftime('%Y-%m-%dT%H:%M:%SZ','now')), ('hello@vivafolia.com', 'owner', 'setup', strftime('%Y-%m-%dT%H:%M:%SZ','now'))"
+```
+
+Locally there is no Access, so `.dev.vars` has `ACCESS_DEV_EMAIL=hello@vivafolia.com` (a member of the sample team): the admin treats you as that person. It is only read for requests to `localhost` that did not come through Cloudflare, so it does nothing on a deployed Worker even if it is set there by mistake. Never add it to `wrangler.toml` or the dashboard.
 
 Migrations are never run by the build. Run them yourself after merging a story that adds a numbered file in `migrations/`, staging first. Never edit a migration that has been applied.

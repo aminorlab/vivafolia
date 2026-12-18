@@ -44,6 +44,8 @@
     "db:seed": "wrangler d1 execute vivafolia --local --file seed/sample_data.sql",
     "db:seed:bulk": "wrangler d1 execute vivafolia --local --file seed/sample_bulk.sql",
     "make:bulk": "node scripts/make-sample-bulk.mjs",
+    "db:clear-samples": "node scripts/clear-samples.mjs local",
+    "db:clear-samples:staging": "node scripts/clear-samples.mjs staging",
     "types": "wrangler types",
     "test:prelaunch": "node scripts/prelaunch-check.mjs"
   },

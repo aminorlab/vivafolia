@@ -1,0 +1,143 @@
+---
+// The frame around every admin screen: a sidebar and a content area. Plain and fast (ADMIN.md, Admin screens),
+// laptop first; from about 768px it still works without sideways scrolling. Never indexed.
+import '@fontsource/bricolage-grotesque/latin-400.css';
+import '@fontsource/bricolage-grotesque/latin-600.css';
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/latin-700.css';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  /** The sidebar item to mark as the current one. */
+  current?: 'home';
+}
+const { title, current = 'home' } = Astro.props;
+const admin = Astro.locals.admin;
+
+// Only screens that exist are listed; each sprint adds its own.
+const nav = [{ id: 'home', label: 'Home', href: '/admin' }];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Vivafolia admin</title>
+    <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="side">
+        <a class="brand" href="/admin">
+          <img src="/logo/vivafolia-logo-white.svg" alt="Vivafolia" height="28" />
+          <span>Admin</span>
+        </a>
+        <nav aria-label="Admin">
+          <ul>
+            {nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={n.id === current ? 'page' : undefined}>
+                  {n.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {admin && (
+          <div class="who">
+            <span class="who-email">{admin.email}</span>
+            <span class="who-role">{admin.role}</span>
+            <a href="/cdn-cgi/access/logout">Sign out</a>
+          </div>
+        )}
+      </aside>
+      <main id="main" class="content">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  .shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  .side {
+    background: var(--inverse);
+    color: var(--inverse-foreground);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  nav a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  nav a:hover {
+    background: rgba(255, 254, 252, 0.1);
+  }
+  nav a[aria-current='page'] {
+    background: rgba(255, 254, 252, 0.16);
+  }
+  .who {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+    color: var(--secondary-light);
+  }
+  .who-email {
+    overflow-wrap: anywhere;
+    color: var(--inverse-foreground);
+  }
+  .who-role {
+    text-transform: capitalize;
+  }
+  .who a {
+    margin-top: 6px;
+    color: var(--primary-light);
+    font-weight: 600;
+  }
+  .content {
+    padding: 28px 32px 48px;
+    min-width: 0;
+  }
+  @media (max-width: 900px) {
+    .shell {
+      grid-template-columns: 180px minmax(0, 1fr);
+    }
+    .content {
+      padding: 24px 20px 40px;
+    }
+  }
+</style>

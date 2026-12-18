@@ -1,0 +1,26 @@
+---
+// /admin: the start page. The Listings table (next story) becomes the main screen; until then this says who is signed in.
+export const prerender = false;
+
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+const admin = Astro.locals.admin;
+---
+
+<AdminLayout title="Home" current="home">
+  <h1>Welcome{admin ? `, ${admin.email}` : ''}</h1>
+  <p>You are signed in as {admin?.role}. The Listings screen comes next.</p>
+</AdminLayout>
+
+<style>
+  h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 30px;
+  }
+  p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+</style>
