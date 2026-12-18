@@ -1,0 +1,44 @@
+// Small helpers shared by the /api/admin routes.
+import type { Failure } from './listing-service';
+
+/**
+ * Admin sign-in is a cookie, so a page on another site could make the browser send a request here. Every change
+ * must therefore come from our own pages (a matching Origin) and be JSON, which a plain cross-site form can't send.
+ * Returns the problem, or null when the request is fine.
+ */
+export function unsafeRequest(request: Request): { status: 403 | 415; message: string } | null {
+  const method = request.method.toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) {
+    return { status: 403, message: 'This request came from another site.' };
+  }
+  const hasBody = method !== 'DELETE';
+  if (
+    hasBody &&
+    !(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')
+  ) {
+    return { status: 415, message: 'Send JSON.' };
+  }
+  return null;
+}
+
+/** The request's JSON body as an object, or null when it is missing or not an object. */
+export async function readObject(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await request.json();
+    return body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export const badBody = () => Response.json({ error: 'Send a JSON object.' }, { status: 400 });
+
+/** A failed save as the response the editor reads: a message, the errors by field, and the checklist. */
+export function failure(f: Failure): Response {
+  const { message, errors, checklist } = f;
+  return Response.json({ error: message, errors, checklist }, { status: f.status });
+}

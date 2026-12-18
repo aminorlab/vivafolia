@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { defineMiddleware } from 'astro:middleware';
 import { authenticate } from './lib/admin/access';
+import { unsafeRequest } from './lib/admin/api';
 import { handlesOwnPrelaunch, isAdminPath } from './lib/prelaunch';
 
 // Astro idea: middleware runs before every on-demand page. `rewrite` serves a different page
@@ -41,6 +42,9 @@ async function adminGate(
       headers: { ...quiet, 'Content-Type': 'text/plain; charset=utf-8' },
     });
   }
+  const unsafe = unsafeRequest(context.request);
+  if (unsafe)
+    return Response.json({ error: unsafe.message }, { status: unsafe.status, headers: quiet });
   context.locals.admin = auth.user;
   const response = await next();
   for (const [k, v] of Object.entries(quiet)) response.headers.set(k, v);

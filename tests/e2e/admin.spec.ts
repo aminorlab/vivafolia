@@ -103,3 +103,57 @@ test.describe('Admin listings table (local sign-in)', () => {
     expect(wide).toBe(false);
   });
 });
+
+test.describe('Admin save API (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('a draft can be created, saved, refused at publish with the fields named, and deleted', async ({
+    request,
+  }) => {
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'event', country_id: 'sg' },
+    });
+    expect(created.status()).toBe(201);
+    const { id, updated_at } = await created.json();
+    try {
+      const saved = await request.put(`/api/admin/listings/${id}`, {
+        data: { name: 'E2E test draft', if_updated_at: updated_at },
+      });
+      expect(saved.status()).toBe(200);
+
+      const bad = await request.put(`/api/admin/listings/${id}`, {
+        data: { official_url: 'http://not-secure.example' },
+      });
+      expect(bad.status()).toBe(422);
+      expect((await bad.json()).errors.official_url).toMatch(/https/);
+
+      const refused = await request.post(`/api/admin/listings/${id}/publish`, { data: {} });
+      expect(refused.status()).toBe(422);
+      const body = await refused.json();
+      expect(body.error).toMatch(/^Publish · \d+ to fix$/);
+      expect(Object.keys(body.errors)).toEqual(
+        expect.arrayContaining(['category_id', 'one_line', 'official_url']),
+      );
+
+      const read = await request.get(`/api/admin/listings/${id}`);
+      expect((await read.json()).listing.name).toBe('E2E test draft');
+    } finally {
+      const gone = await request.delete(`/api/admin/listings/${id}`);
+      expect(gone.status()).toBe(200);
+    }
+    expect((await request.get(`/api/admin/listings/${id}`)).status()).toBe(404);
+  });
+
+  test('changes from another site or in another format are refused', async ({ request }) => {
+    const cross = await request.post('/api/admin/listings', {
+      data: { kind: 'event', country_id: 'sg' },
+      headers: { origin: 'https://evil.example' },
+    });
+    expect(cross.status()).toBe(403);
+    const form = await request.post('/api/admin/listings', { form: { kind: 'event' } });
+    expect(form.status()).toBe(415);
+  });
+});

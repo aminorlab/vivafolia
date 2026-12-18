@@ -71,8 +71,7 @@ export interface TablePage {
   to: number;
 }
 
-/** The placeholder name a new draft gets (shown greyed, and blocks publishing). */
-export const PLACEHOLDER_NAME = 'Untitled draft';
+export { PLACEHOLDER_NAME } from './listing-input';
 
 const FROM = `FROM listings l
   JOIN countries c ON c.id = l.country_id
