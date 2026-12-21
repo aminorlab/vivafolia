@@ -140,6 +140,9 @@ function photo(c: { image_key: string | null; live: boolean }): string {
               <th scope="col">Cities (from addresses)</th>
               <th scope="col">Photo</th>
               <th scope="col">Status</th>
+              <th scope="col">
+                <span class="sr">Open</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -155,7 +158,9 @@ function photo(c: { image_key: string | null; live: boolean }): string {
                   )}
                 </td>
                 <td>
-                  <span class="cname">{c.name}</span>
+                  <a class="cname" href={`/admin/countries/${c.id}`}>
+                    {c.name}
+                  </a>
                   {c.drafts > 0 && (
                     <span class="note">
                       {c.drafts} {c.drafts === 1 ? 'draft' : 'drafts'}
@@ -182,6 +187,9 @@ function photo(c: { image_key: string | null; live: boolean }): string {
                     <span class="dot" />
                     {c.live ? 'Live' : 'Hidden'}
                   </span>
+                </td>
+                <td class="open">
+                  <a href={`/admin/countries/${c.id}`}>Open ›</a>
                 </td>
               </tr>
             ))}
@@ -349,6 +357,7 @@ function photo(c: { image_key: string | null; live: boolean }): string {
     color: var(--muted-foreground);
   }
   .box {
+    position: relative;
     border: 1px solid var(--border);
     border-radius: 18px;
     overflow-x: auto;
@@ -405,6 +414,21 @@ function photo(c: { image_key: string | null; live: boolean }): string {
   .cname {
     font-weight: 700;
     display: block;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .cname:hover {
+    text-decoration: underline;
+  }
+  .open {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .open a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+    text-decoration: none;
   }
   .note {
     display: block;

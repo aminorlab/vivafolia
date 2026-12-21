@@ -1,0 +1,44 @@
+---
+// /admin/countries/jp: one country's details (prototype/admin/country.html). The editor is an island so the switches
+// and photo upload work without a reload; the data is read here.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import CountryEditor from '../../../components/admin/CountryEditor.vue';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import {
+  duplicateSpellings,
+  loadCities,
+  loadCountry,
+  recentChanges,
+  regionChoices,
+  zoneChoices,
+} from '../../../lib/admin/country-service';
+
+const id = Astro.params.id ?? '';
+const country = await loadCountry(env.DB, id);
+if (!country) return new Response('Not found', { status: 404 });
+const [cities, changes, regions, zones] = await Promise.all([
+  loadCities(env.DB, id),
+  recentChanges(env.DB, id),
+  regionChoices(env.DB),
+  zoneChoices(env.DB),
+]);
+---
+
+<AdminLayout title={country.input.name} current="countries">
+  <CountryEditor
+    client:load
+    id={id}
+    isLive={country.is_live}
+    country={country.input}
+    counts={country.counts}
+    regions={regions}
+    zones={zones}
+    cities={cities}
+    suggestions={duplicateSpellings(cities)}
+    changes={changes}
+    lastSaved={country.updated_at}
+    me={Astro.locals.admin?.email ?? ''}
+  />
+</AdminLayout>

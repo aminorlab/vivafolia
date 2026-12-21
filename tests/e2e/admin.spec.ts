@@ -688,3 +688,87 @@ test.describe('Countries list (local sign-in)', () => {
     expect(wide).toBe(false);
   });
 });
+
+test.describe('Country details (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('opens from the list; a photo needs a credit; the Live switch needs the checklist', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    await page.goto('/admin/countries?tab=hidden&q=afghan');
+    await page.getByRole('link', { name: 'Afghanistan' }).first().click();
+    await page.waitForURL(/\/admin\/countries\/af$/);
+    await page.waitForSelector('astro-island:not([ssr])');
+    await expect(page.getByRole('heading', { name: 'Afghanistan', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ready to be live' })).toBeVisible();
+
+    // The intro saves, and counts characters.
+    await page.locator('#f-intro').fill('High passes and old trade routes.');
+    await expect(page.getByText('33 / 160')).toBeVisible();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status')).toContainText('Saved');
+
+    // A photo without a credit can't be saved.
+    const base64 = await page.evaluate(async () => {
+      const c = document.createElement('canvas');
+      c.width = 2000;
+      c.height = 1200;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#286C70';
+      g.fillRect(0, 0, 2000, 1200);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let s = '';
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s);
+    });
+    await page.getByTestId('country-photo-file').setInputFiles({
+      name: 'af.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(base64, 'base64'),
+    });
+    await expect(page.locator('[id="f-image.credit"]')).toBeVisible();
+    await expect(page.getByText('Add a credit.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await page.locator('[id="f-image.credit"]').fill('Photo: Angie');
+    await page.locator('[id="f-image.alt"]').fill('Mountains at dawn');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status')).toContainText('Saved');
+
+    // Still there after a reload.
+    await page.reload();
+    await page.waitForSelector('astro-island:not([ssr])');
+    await expect(page.locator('[id="f-image.credit"]')).toHaveValue('Photo: Angie');
+    await expect(page.locator('#f-intro')).toHaveValue('High passes and old trade routes.');
+
+    // Not ready: no listings yet, so going live is refused and says why.
+    await page.getByRole('switch', { name: 'Afghanistan live' }).click();
+    await expect(page.getByRole('status')).toContainText('Not ready to go live yet');
+    await expect(page.getByRole('switch', { name: 'Afghanistan live' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    // Put it back as it was.
+    await page.getByRole('button', { name: 'Use leaf fallback' }).click();
+    await page.locator('#f-intro').fill('');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status')).toContainText('Saved');
+    expect((await request.get('/api/admin/me')).status()).toBe(200);
+  });
+
+  test('the page has no sideways scroll at tablet size', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/admin/countries/sg');
+    await page.waitForSelector('astro-island:not([ssr])');
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(false);
+  });
+});

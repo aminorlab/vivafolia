@@ -11,6 +11,8 @@ export interface Country {
   image_key: string | null; // R2 key; null = leaf fallback
   image_credit: string | null;
   image_alt: string | null;
+  image_focus_x: number;
+  image_focus_y: number;
 }
 
 /** A listing as the public site and API show it (a whitelist of `v_public_listings`; see db/listings.ts). */

@@ -35,6 +35,7 @@ import {
   monthName,
 } from '../../lib/format';
 import { mapLink, mapQuery } from '../../lib/maps';
+import { uploadPicture } from '../../lib/admin/picture-client';
 import { planEdition, recheckFromMonth } from '../../lib/series';
 
 interface Props {
@@ -286,74 +287,30 @@ const pictureState = ref<'' | 'working' | 'error'>('');
 const pictureMessage = ref('');
 const dragOver = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
-const MAX_UPLOAD = 10 * 1024 * 1024;
-const LONGEST_SIDE = 2400;
-
 /** The picture's rule errors by part ('alt', 'credit', 'source_note'), shown beside each box once there is a photo. */
 const pictureErr = (part: string) =>
   shape.value[`image.${part}`] ?? serverErrors.value[`image.${part}`] ?? '';
 
-/** The browser makes the picture ready: at most 2400 px on the longest side, as WebP. */
-async function toWebp(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(bitmap.width, bitmap.height));
-  const w = Math.round(bitmap.width * scale);
-  const h = Math.round(bitmap.height * scale);
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/webp', 0.86),
-  );
-  if (!blob || blob.type !== 'image/webp') throw new Error('convert');
-  return blob;
-}
-
 async function chooseFile(file: File | undefined | null) {
   if (!file || !editable.value) return;
   pictureMessage.value = '';
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    pictureState.value = 'error';
-    pictureMessage.value = 'Use a JPG, PNG or WebP picture.';
-    return;
-  }
-  if (file.size > MAX_UPLOAD) {
-    pictureState.value = 'error';
-    pictureMessage.value = 'That picture is over 10 MB.';
-    return;
-  }
   pictureState.value = 'working';
-  try {
-    const blob = await toWebp(file);
-    const res = await fetch(
-      `/api/admin/images?scope=listings&owner=${encodeURIComponent(props.id)}`,
-      { method: 'POST', headers: { 'Content-Type': 'image/webp' }, body: blob },
-    );
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      pictureState.value = 'error';
-      pictureMessage.value = body.error ?? 'The picture didn’t upload. Try again.';
-      return;
-    }
-    // A replacement keeps what was typed about the old photo only if it was the same person's words; start fresh.
-    form.image = {
-      key: body.key,
-      w: body.w,
-      h: body.h,
-      alt: '',
-      credit: '',
-      source: 'own',
-      source_note: '',
-      focus_x: 50,
-      focus_y: 50,
-    };
-    pictureState.value = '';
-  } catch {
+  const result = await uploadPicture(file, 'listings', props.id);
+  if (!result.ok) {
     pictureState.value = 'error';
-    pictureMessage.value = 'The picture couldn’t be read. Try another file.';
+    pictureMessage.value = result.message;
+    return;
   }
+  form.image = {
+    ...result.picture,
+    alt: '',
+    credit: '',
+    source: 'own',
+    source_note: '',
+    focus_x: 50,
+    focus_y: 50,
+  };
+  pictureState.value = '';
 }
 const onPick = (e: Event) => {
   const input = e.target as HTMLInputElement;

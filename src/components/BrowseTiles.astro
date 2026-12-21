@@ -4,6 +4,10 @@
 import type { CountryTile } from '../lib/db/country-page';
 import { displayName } from '../lib/listing-view';
 import LeafArt from './LeafArt.astro';
+import { KEY_PATTERN } from '../lib/admin/images';
+
+/** A stored photo (not a sample or missing one). */
+const photoOf = (key: string | null) => Boolean(key && KEY_PATTERN.test(key));
 
 interface Props {
   tiles: CountryTile[];
@@ -35,9 +39,21 @@ const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
           href={`/${t.country.slug}`}
           style={`--bg: var(${COLOURS[i % COLOURS.length]})`}
         >
-          <span class="leaf" aria-hidden="true">
-            <LeafArt size={150} />
-          </span>
+          {photoOf(t.country.image_key) ? (
+            <>
+              <img
+                src={`/img/${t.country.image_key}`}
+                alt=""
+                loading="lazy"
+                style={`object-position:${t.country.image_focus_x}% ${t.country.image_focus_y}%`}
+              />
+              <span class="veil" aria-hidden="true" />
+            </>
+          ) : (
+            <span class="leaf" aria-hidden="true">
+              <LeafArt size={150} />
+            </span>
+          )}
           <b>{t.country.name}</b>
           <span>
             {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
@@ -104,6 +120,18 @@ const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
   }
   .tile:hover {
     box-shadow: var(--shadow-card);
+  }
+  .tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(36, 75, 80, 0) 30%, rgba(36, 75, 80, 0.85) 100%);
   }
   .leaf {
     position: absolute;

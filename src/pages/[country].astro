@@ -29,6 +29,7 @@ import {
   yearlyRows,
 } from '../lib/country-view';
 import { formatDateRange, todayInTz, tzOffsetLabel } from '../lib/format';
+import { KEY_PATTERN } from '../lib/admin/images';
 import { displayName, whenShort } from '../lib/listing-view';
 import { canonicalUrl, countryDescription, countryJsonLd, countryTitle } from '../lib/seo';
 
@@ -42,6 +43,7 @@ if (!country) {
   return Astro.rewrite(`/coming-soon/${soon.slug}`);
 }
 
+const hasPhoto = Boolean(country.image_key && KEY_PATTERN.test(country.image_key));
 const now = new Date();
 const today = todayInTz(country.tz, now);
 const slots = monthWindow(today);
@@ -138,40 +140,54 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
         </p>
       </div>
       <figure class="photo">
-        <div class="photo-art" aria-hidden="true">
-          <svg class="leaves" viewBox="0 0 200 200" width="260" height="260">
-            <path
-              d="M70 10C30 40 12 80 24 122c12 32 44 48 76 40 44-12 60-60 40-104-8-18-28-36-70-48z"
-              fill="#fffefc"
-              opacity="0.18"
-            ></path>
-            <path
-              d="M160 60c-30 20-44 50-38 84 24 6 52-6 66-30 10-20 6-42-4-60-6 0-16 2-24 6z"
-              fill="#fffefc"
-              opacity="0.14"
-            ></path>
-          </svg>
-          <svg viewBox="0 0 24 24" width="38" height="38" class="photo-icon">
-            <rect
-              x="3"
-              y="4"
-              width="18"
-              height="16"
-              rx="3"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            ></rect>
-            <circle cx="9" cy="10" r="1.8" fill="currentColor"></circle>
-            <path
-              d="m4 18 5.5-5.5 4 4 2.5-2.5L20 18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            ></path>
-          </svg>
-        </div>
+        {hasPhoto ? (
+          <>
+            <div class="photo-real">
+              <img
+                src={`/img/${country.image_key}`}
+                alt={country.image_alt ?? ''}
+                style={`object-position:${country.image_focus_x}% ${country.image_focus_y}%`}
+                fetchpriority="high"
+              />
+            </div>
+            <figcaption>{country.image_credit}</figcaption>
+          </>
+        ) : (
+          <div class="photo-art" aria-hidden="true">
+            <svg class="leaves" viewBox="0 0 200 200" width="260" height="260">
+              <path
+                d="M70 10C30 40 12 80 24 122c12 32 44 48 76 40 44-12 60-60 40-104-8-18-28-36-70-48z"
+                fill="#fffefc"
+                opacity="0.18"
+              ></path>
+              <path
+                d="M160 60c-30 20-44 50-38 84 24 6 52-6 66-30 10-20 6-42-4-60-6 0-16 2-24 6z"
+                fill="#fffefc"
+                opacity="0.14"
+              ></path>
+            </svg>
+            <svg viewBox="0 0 24 24" width="38" height="38" class="photo-icon">
+              <rect
+                x="3"
+                y="4"
+                width="18"
+                height="16"
+                rx="3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              ></rect>
+              <circle cx="9" cy="10" r="1.8" fill="currentColor"></circle>
+              <path
+                d="m4 18 5.5-5.5 4 4 2.5-2.5L20 18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              ></path>
+            </svg>
+          </div>
+        )}
       </figure>
     </div>
   </section>
@@ -448,6 +464,25 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     flex-direction: column;
     gap: 8px;
     align-self: stretch;
+  }
+  .photo-real {
+    position: relative;
+    flex: 1;
+    min-height: 300px;
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  .photo-real img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .photo figcaption {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    text-align: right;
   }
   .photo-art {
     position: relative;
