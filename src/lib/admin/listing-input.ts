@@ -8,12 +8,14 @@
 //  2. `publishChecks`: completeness. Enforced when publishing and when saving a published listing. This is the
 //     "Before you publish" list; each item names the field to fix.
 import { z } from 'zod';
+import { KEY_PATTERN } from './images';
 
 export const PLACEHOLDER_NAME = 'Untitled draft';
 
 export const KINDS = ['festival', 'event'] as const;
 export const SCOPES = ['country', 'area', 'address'] as const;
 export const DATE_STATUSES = ['confirmed', 'expected', 'tba'] as const;
+export const IMAGE_SOURCES = ['own', 'licence', 'permission'] as const;
 export const TIMES_MODES = ['all_day', 'start_end', 'sessions', 'varies', 'tba'] as const;
 export const CHANGE_STATUSES = ['none', 'postponed', 'cancelled'] as const;
 export const DATE_PATTERNS = ['fixed', 'weekday_rule', 'calendar', 'announced'] as const;
@@ -131,6 +133,37 @@ const seriesInput = z.object({
     .default([]),
 });
 
+/** The picture on a listing page. Alt text, credit and a source are required with it (ADMIN.md, 3a). */
+export const imageInput = z
+  .object({
+    key: z.string().regex(KEY_PATTERN, 'That picture isn’t one we stored.'),
+    w: z.number().int().min(1200, 'The picture needs to be at least 1200 px wide.'),
+    h: z.number().int().min(1),
+    alt: z
+      .string()
+      .trim()
+      .min(1, 'Say what the picture shows.')
+      .max(200, 'Keep it to 200 characters.'),
+    credit: z.string().trim().min(1, 'Add a credit.').max(120, 'Keep it to 120 characters.'),
+    source: z.enum(IMAGE_SOURCES, 'Say where the photo comes from.'),
+    source_note: z.string().trim().max(300, 'Keep it to 300 characters.').default(''),
+    focus_x: z.number().int().min(0).max(100).default(50),
+    focus_y: z.number().int().min(0).max(100).default(50),
+  })
+  .superRefine((v, ctx) => {
+    if (v.source !== 'own' && !v.source_note) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['source_note'],
+        message:
+          v.source === 'licence'
+            ? 'Add the licence name and a link to it.'
+            : 'Say who gave permission and when.',
+      });
+    }
+  });
+export type ImageInput = z.infer<typeof imageInput>;
+
 export const listingInputSchema = z.object({
   kind: z.enum(KINDS),
   name: text(120, 'The name').default(''),
@@ -182,6 +215,8 @@ export const listingInputSchema = z.object({
     )
     .transform((v) => (v ? v : null)),
   sources: z.array(sourceRow).max(12).default([]),
+  /** The listing page's picture, or null for the category drawing. */
+  image: imageInput.nullable().default(null),
   /** Present for a yearly festival or event; null or missing for a one-off. */
   series: seriesInput.nullable().default(null),
 });

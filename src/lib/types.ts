@@ -59,6 +59,8 @@ export interface PublicListing {
   image_h: number | null;
   image_alt: string;
   image_credit: string;
+  image_focus_x: number;
+  image_focus_y: number;
   updated_at: string;
 }
 

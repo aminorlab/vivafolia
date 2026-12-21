@@ -152,22 +152,36 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
       )}
     </div>
     <figure class="picture">
-      <div
-        class="art"
-        style={`background:${category?.bg ?? 'var(--muted-foreground)'}`}
-        role="img"
-        aria-label={category ? `${category.label} drawing` : 'Vivafolia'}
-      >
-        {category && (
-          <svg
-            viewBox="0 0 48 48"
-            width="150"
-            height="150"
-            aria-hidden="true"
-            set:html={category.svg}
+      {l.image_key ? (
+        <div class="photo">
+          <img
+            src={`/img/${l.image_key}`}
+            alt={l.image_alt}
+            width={l.image_w ?? undefined}
+            height={l.image_h ?? undefined}
+            style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
+            fetchpriority="high"
           />
-        )}
-      </div>
+          <figcaption>{l.image_credit}</figcaption>
+        </div>
+      ) : (
+        <div
+          class="art"
+          style={`background:${category?.bg ?? 'var(--muted-foreground)'}`}
+          role="img"
+          aria-label={category ? `${category.label} drawing` : 'Vivafolia'}
+        >
+          {category && (
+            <svg
+              viewBox="0 0 48 48"
+              width="150"
+              height="150"
+              aria-hidden="true"
+              set:html={category.svg}
+            />
+          )}
+        </div>
+      )}
     </figure>
   </section>
 
@@ -455,6 +469,26 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     flex: 1 1 380px;
     margin: 0;
     display: flex;
+  }
+  .photo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .photo img {
+    width: 100%;
+    flex: 1;
+    min-height: 250px;
+    max-height: 420px;
+    object-fit: cover;
+    border-radius: 28px;
+    display: block;
+  }
+  .photo figcaption {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    text-align: right;
   }
   .art {
     flex: 1;

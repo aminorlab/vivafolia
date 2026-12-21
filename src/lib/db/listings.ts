@@ -13,7 +13,7 @@ const PUBLIC_COLUMNS = `
   date_status, start_date, end_date, month_hint, usually_text, times_mode, recurrence,
   change_status, rescheduled_from, when_override,
   cost_text, is_free, official_url, organiser_name,
-  image_key, image_w, image_h, image_alt, image_credit, updated_at`;
+  image_key, image_w, image_h, image_alt, image_credit, image_focus_x, image_focus_y, updated_at`;
 
 export interface ListingFilters {
   country?: string; // slug ('singapore') or id ('sg')

@@ -59,6 +59,8 @@ export const COPIED = [
   'image_credit',
   'image_source',
   'image_source_note',
+  'image_focus_x',
+  'image_focus_y',
 ] as const;
 
 async function autoPublishOn(db: D1Database): Promise<boolean> {

@@ -47,6 +47,8 @@ export function listing(over: Partial<PublicListing> = {}): PublicListing {
     image_h: null,
     image_alt: '',
     image_credit: '',
+    image_focus_x: 50,
+    image_focus_y: 50,
     updated_at: '2026-12-01T00:00:00Z',
     ...over,
   };

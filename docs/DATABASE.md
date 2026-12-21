@@ -129,6 +129,8 @@ erDiagram
   - `image_key` (the R2 key, e.g. `listings/sapporo-snow-festival-2027/7f3a.webp`), `image_w`, `image_h` (at least 1200 px wide).
   - `image_alt` (what it shows) and `image_credit` (shown under it) are required with a picture.
   - `image_source` is `own`, `licence` or `permission`. For `licence` and `permission`, `image_source_note` must say which licence (with a link) or who gave permission and when.
+  - `image_focus_x` and `image_focus_y` (0–100, default 50) are the focus point: where the photo stays in view when it is cropped.
+  - Files are stored as `listings/<id>/<random>.webp` and served from `/img/<key>`. A new upload always gets a new name, so editions that share a photo never lose it when one is replaced; old files are left in place.
   - No picture: the page shows the category drawing.
   - The nightly job copies the picture fields to the next edition's draft.
 - **Publishing and claims:** `status` (draft, published or archived). `claimed_at` and `claimed_by_email` are set together when a claim is approved.

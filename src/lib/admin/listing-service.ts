@@ -152,6 +152,19 @@ export async function loadListing(db: D1Database, id: string): Promise<StoredLis
     is_free: row.is_free === 1,
     official_url: row.official_url,
     organiser_name: row.organiser_name,
+    image: row.image_key
+      ? {
+          key: row.image_key,
+          w: row.image_w,
+          h: row.image_h,
+          alt: row.image_alt,
+          credit: row.image_credit,
+          source: row.image_source,
+          source_note: row.image_source_note,
+          focus_x: row.image_focus_x,
+          focus_y: row.image_focus_y,
+        }
+      : null,
     sources: sources.results.map((s) => ({ ...s, is_primary: s.is_primary === 1 })),
     series: row.series_id
       ? {
@@ -290,6 +303,17 @@ function rowOf(input: ListingInput): Row {
   ] as const) {
     row[c] = (input[c] as string) ?? '';
   }
+  // The picture is several columns; no picture clears them all.
+  const img = input.image;
+  row.image_key = img?.key ?? null;
+  row.image_w = img?.w ?? null;
+  row.image_h = img?.h ?? null;
+  row.image_alt = img?.alt ?? '';
+  row.image_credit = img?.credit ?? '';
+  row.image_source = img?.source ?? null;
+  row.image_source_note = img?.source_note ?? '';
+  row.image_focus_x = img?.focus_x ?? 50;
+  row.image_focus_y = img?.focus_y ?? 50;
   return row;
 }
 

@@ -78,6 +78,7 @@ const FIELD_WORDS: Record<string, string> = {
   is_free: 'free flag',
   official_url: 'official link',
   organiser_name: 'organiser',
+  image: 'picture',
   sources: 'sources',
   series: 'every-year settings',
 };

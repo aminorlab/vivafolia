@@ -542,3 +542,106 @@ test.describe('Events during a festival (local sign-in)', () => {
     }
   });
 });
+
+test.describe('Pictures (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  /** A real PNG of the given size, drawn in the browser. */
+  async function png(page: import('@playwright/test').Page, w: number, h: number) {
+    const base64 = await page.evaluate(
+      async ([width, height]) => {
+        const c = document.createElement('canvas');
+        c.width = width;
+        c.height = height;
+        const g = c.getContext('2d')!;
+        g.fillStyle = '#D95D45';
+        g.fillRect(0, 0, width, height);
+        g.fillStyle = '#244B50';
+        g.fillRect(0, 0, width / 2, height / 2);
+        const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/png'));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let s = '';
+        for (const b of bytes) s += String.fromCharCode(b);
+        return btoa(s);
+      },
+      [w, h],
+    );
+    return Buffer.from(base64, 'base64');
+  }
+
+  test('a photo is uploaded, needs a credit and alt text to save, and is served from /img', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'event', country_id: 'sg' },
+    });
+    const { id } = await created.json();
+    try {
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.getByText('Until then, the page shows the')).toBeVisible();
+
+      // Too narrow: turned away, nothing is added.
+      await page.getByTestId('picture-file').setInputFiles({
+        name: 'small.png',
+        mimeType: 'image/png',
+        buffer: await png(page, 800, 500),
+      });
+      await expect(page.getByRole('alert')).toContainText('at least 1200 px wide');
+
+      // A good one is resized, converted to WebP and stored.
+      await page.getByTestId('picture-file').setInputFiles({
+        name: 'lanterns.png',
+        mimeType: 'image/png',
+        buffer: await png(page, 3000, 1800),
+      });
+      await expect(page.locator('.pic-frame img')).toBeVisible();
+      const src = (await page.locator('.pic-frame img').getAttribute('src'))!;
+      expect(src).toMatch(/^\/img\/listings\/draft-[0-9a-f]+\/[0-9a-f]{12}\.webp$/);
+      const served = await request.get(src);
+      expect(served.status()).toBe(200);
+      expect(served.headers()['content-type']).toBe('image/webp');
+      expect(served.headers()['cache-control']).toContain('immutable');
+
+      // Without a credit it can't be saved.
+      await page.locator('[id="f-image.alt"]').fill('Lanterns over the river');
+      await expect(page.getByText('Add a credit.')).toBeVisible();
+      await page.waitForTimeout(1300);
+      const stored = await (await request.get(`/api/admin/listings/${id}`)).json();
+      expect(stored.listing?.image ?? stored.input?.image ?? null).toBeNull();
+
+      await page.locator('[id="f-image.credit"]').fill('Photo: Angie');
+      await expect(page.getByText(/Saved|saved/).first()).toBeVisible();
+      await page.waitForTimeout(1300);
+
+      // After a reload the photo is still there, with its focus point kept.
+      const frame = page.getByTestId('picture-focus');
+      const box = (await frame.boundingBox())!;
+      await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
+      await page.waitForTimeout(1300);
+      await page.reload();
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.locator('.pic-frame img')).toBeVisible();
+      await expect(page.locator('[id="f-image.credit"]')).toHaveValue('Photo: Angie');
+      await expect(page.locator('.pic-frame img')).toHaveAttribute(
+        'style',
+        /object-position:s*25% 75%/,
+      );
+
+      // Removing it brings back the drawing, and is recorded.
+      await page.getByRole('button', { name: 'Remove photo' }).click();
+      await expect(page.getByText('Until then, the page shows the')).toBeVisible();
+      await page.waitForTimeout(1300);
+      await page.reload();
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.getByText('Until then, the page shows the')).toBeVisible();
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+});

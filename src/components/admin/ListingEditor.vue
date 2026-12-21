@@ -279,6 +279,126 @@ const statusLine = computed(() => {
 // ───────────────────────── actions ─────────────────────────
 
 const busy = ref('');
+
+// ───────────────────────── picture ─────────────────────────
+
+const pictureState = ref<'' | 'working' | 'error'>('');
+const pictureMessage = ref('');
+const dragOver = ref(false);
+const fileInput = ref<HTMLInputElement | null>(null);
+const MAX_UPLOAD = 10 * 1024 * 1024;
+const LONGEST_SIDE = 2400;
+
+/** The picture's rule errors by part ('alt', 'credit', 'source_note'), shown beside each box once there is a photo. */
+const pictureErr = (part: string) =>
+  shape.value[`image.${part}`] ?? serverErrors.value[`image.${part}`] ?? '';
+
+/** The browser makes the picture ready: at most 2400 px on the longest side, as WebP. */
+async function toWebp(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, LONGEST_SIDE / Math.max(bitmap.width, bitmap.height));
+  const w = Math.round(bitmap.width * scale);
+  const h = Math.round(bitmap.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/webp', 0.86),
+  );
+  if (!blob || blob.type !== 'image/webp') throw new Error('convert');
+  return blob;
+}
+
+async function chooseFile(file: File | undefined | null) {
+  if (!file || !editable.value) return;
+  pictureMessage.value = '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    pictureState.value = 'error';
+    pictureMessage.value = 'Use a JPG, PNG or WebP picture.';
+    return;
+  }
+  if (file.size > MAX_UPLOAD) {
+    pictureState.value = 'error';
+    pictureMessage.value = 'That picture is over 10 MB.';
+    return;
+  }
+  pictureState.value = 'working';
+  try {
+    const blob = await toWebp(file);
+    const res = await fetch(
+      `/api/admin/images?scope=listings&owner=${encodeURIComponent(props.id)}`,
+      { method: 'POST', headers: { 'Content-Type': 'image/webp' }, body: blob },
+    );
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      pictureState.value = 'error';
+      pictureMessage.value = body.error ?? 'The picture didn’t upload. Try again.';
+      return;
+    }
+    // A replacement keeps what was typed about the old photo only if it was the same person's words; start fresh.
+    form.image = {
+      key: body.key,
+      w: body.w,
+      h: body.h,
+      alt: '',
+      credit: '',
+      source: 'own',
+      source_note: '',
+      focus_x: 50,
+      focus_y: 50,
+    };
+    pictureState.value = '';
+  } catch {
+    pictureState.value = 'error';
+    pictureMessage.value = 'The picture couldn’t be read. Try another file.';
+  }
+}
+const onPick = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  void chooseFile(input.files?.[0]);
+  input.value = '';
+};
+const onDrop = (e: DragEvent) => {
+  dragOver.value = false;
+  void chooseFile(e.dataTransfer?.files?.[0]);
+};
+function removePicture() {
+  form.image = null;
+  pictureState.value = '';
+  pictureMessage.value = '';
+}
+/** Dragging on the photo sets the focus point, kept as a percentage across and down. */
+function setFocus(e: PointerEvent) {
+  if (!form.image || !editable.value) return;
+  const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const pct = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+  form.image.focus_x = pct(((e.clientX - box.left) / box.width) * 100);
+  form.image.focus_y = pct(((e.clientY - box.top) / box.height) * 100);
+}
+const onFocusDown = (e: PointerEvent) => {
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  setFocus(e);
+};
+const onFocusMove = (e: PointerEvent) => {
+  if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) setFocus(e);
+};
+function nudgeFocus(e: KeyboardEvent) {
+  if (!form.image) return;
+  const step = e.shiftKey ? 10 : 2;
+  const move: Record<string, [number, number]> = {
+    ArrowLeft: [-step, 0],
+    ArrowRight: [step, 0],
+    ArrowUp: [0, -step],
+    ArrowDown: [0, step],
+  };
+  const m = move[e.key];
+  if (!m) return;
+  e.preventDefault();
+  form.image.focus_x = Math.max(0, Math.min(100, form.image.focus_x + m[0]));
+  form.image.focus_y = Math.max(0, Math.min(100, form.image.focus_y + m[1]));
+}
 const message = ref('');
 
 async function call(path: string, method: 'POST' | 'DELETE', body?: unknown) {
@@ -1927,6 +2047,199 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           </label>
         </section>
 
+        <!-- Picture -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Picture</h2>
+            <span class="hint">optional · for the listing page</span>
+          </div>
+          <input
+            ref="fileInput"
+            class="sr"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Choose a photo"
+            data-testid="picture-file"
+            @change="onPick"
+          />
+          <div v-if="!form.image" class="pic-row">
+            <button
+              type="button"
+              class="drop"
+              :class="{ over: dragOver }"
+              :disabled="!editable || pictureState === 'working'"
+              @click="fileInput?.click()"
+              @dragover.prevent="dragOver = true"
+              @dragleave="dragOver = false"
+              @drop.prevent="onDrop"
+            >
+              <span class="drop-icon">
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="9" cy="10" r="2" />
+                  <path d="M21 16l-5-5-9 9" />
+                </svg>
+              </span>
+              <b>{{
+                pictureState === 'working' ? 'Getting the photo ready…' : 'Upload a photo'
+              }}</b>
+              <span class="drop-hint"
+                >or drop it here · JPG, PNG or WebP · landscape, at least 1200 px wide · up to 10
+                MB</span
+              >
+            </button>
+            <div class="fallback">
+              <div
+                class="fallback-art"
+                aria-hidden="true"
+                :style="{ background: category?.bg ?? '#244B50', color: category?.ink ?? '#fff' }"
+              >
+                <!-- eslint-disable-next-line vue/no-v-html -->
+                <svg
+                  v-if="category"
+                  viewBox="0 0 48 48"
+                  width="100%"
+                  height="110"
+                  preserveAspectRatio="xMidYMid slice"
+                  v-html="category.svg"
+                />
+              </div>
+              <span class="hint"
+                >Until then, the page shows the
+                <b>{{ category?.label ?? 'category' }}</b> drawing.</span
+              >
+            </div>
+          </div>
+          <div v-else class="pic-set">
+            <div class="pic-photo">
+              <div
+                class="pic-frame"
+                role="slider"
+                tabindex="0"
+                aria-label="Focus point: drag on the photo to choose what stays in view"
+                :aria-valuetext="`${form.image.focus_x}% across, ${form.image.focus_y}% down`"
+                :aria-valuenow="form.image.focus_x"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                data-testid="picture-focus"
+                @pointerdown="onFocusDown"
+                @pointermove="onFocusMove"
+                @keydown="nudgeFocus"
+              >
+                <img
+                  :src="`/img/${form.image.key}`"
+                  :alt="form.image.alt"
+                  :style="{ objectPosition: `${form.image.focus_x}% ${form.image.focus_y}%` }"
+                  draggable="false"
+                />
+                <span
+                  class="focus-dot"
+                  aria-hidden="true"
+                  :style="{ left: form.image.focus_x + '%', top: form.image.focus_y + '%' }"
+                ></span>
+              </div>
+              <span class="hint"
+                >Drag on the photo to choose what stays in view when it is cropped.</span
+              >
+              <span class="pic-actions">
+                <button
+                  type="button"
+                  class="linkish"
+                  :disabled="!editable"
+                  @click="fileInput?.click()"
+                >
+                  Replace photo
+                </button>
+                <button type="button" class="linkish" :disabled="!editable" @click="removePicture">
+                  Remove photo
+                </button>
+              </span>
+            </div>
+            <div class="pic-fields">
+              <label class="field">
+                <span class="label"
+                  ><span class="name">What it shows</span
+                  ><span class="hint">alt text, for people who can’t see it</span></span
+                >
+                <input
+                  id="f-image.alt"
+                  v-model="form.image.alt"
+                  type="text"
+                  maxlength="200"
+                  :aria-invalid="Boolean(pictureErr('alt'))"
+                  placeholder="e.g. Ice sculptures lit up at night along the main avenue"
+                />
+                <span v-if="pictureErr('alt')" class="error">{{ pictureErr('alt') }}</span>
+              </label>
+              <label class="field">
+                <span class="label"
+                  ><span class="name">Credit</span
+                  ><span class="hint">shown under the picture</span></span
+                >
+                <input
+                  id="f-image.credit"
+                  v-model="form.image.credit"
+                  type="text"
+                  maxlength="120"
+                  :aria-invalid="Boolean(pictureErr('credit'))"
+                  placeholder="e.g. Photo: Angie Chua"
+                />
+                <span v-if="pictureErr('credit')" class="error">{{ pictureErr('credit') }}</span>
+              </label>
+              <label class="field">
+                <span class="label"><span class="name">Where the photo comes from</span></span>
+                <select id="f-image.source" v-model="form.image.source">
+                  <option value="own">My own photo</option>
+                  <option value="licence">Free licence</option>
+                  <option value="permission">Organiser’s permission</option>
+                </select>
+              </label>
+              <label v-if="form.image.source !== 'own'" class="field">
+                <span class="label"
+                  ><span class="name">{{
+                    form.image.source === 'licence'
+                      ? 'Licence and link'
+                      : 'Who gave permission, and when'
+                  }}</span></span
+                >
+                <input
+                  id="f-image.source_note"
+                  v-model="form.image.source_note"
+                  type="text"
+                  maxlength="300"
+                  :aria-invalid="Boolean(pictureErr('source_note'))"
+                  :placeholder="
+                    form.image.source === 'licence'
+                      ? 'e.g. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/'
+                      : 'e.g. Written permission from the press office, 3 Nov 2026'
+                  "
+                />
+                <span v-if="pictureErr('source_note')" class="error">{{
+                  pictureErr('source_note')
+                }}</span>
+              </label>
+              <span class="hint"
+                >A photo is saved once it has alt text and a credit
+                {{ form.image.source !== 'own' ? 'and its source' : '' }}.</span
+              >
+            </div>
+          </div>
+          <span v-if="pictureMessage" class="error" role="alert">{{ pictureMessage }}</span>
+          <span class="note-box"
+            >Only use your own photo, one with a free licence, or one the organiser has given
+            written permission for. Never copy a picture from the organiser’s site or social
+            media.</span
+          >
+        </section>
+
         <!-- Sources -->
         <section class="card">
           <div class="card-head">
@@ -2869,6 +3182,112 @@ a:focus-visible,
   border-color: var(--foreground);
   color: var(--background);
   font-weight: 700;
+}
+.pic-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.drop {
+  font-family: inherit;
+  cursor: pointer;
+  flex: 2 1 280px;
+  min-height: 150px;
+  border: 2px dashed var(--border-strong, var(--border));
+  border-radius: 14px;
+  background: var(--background, #fffefc);
+  color: var(--muted-foreground);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.drop.over {
+  border-color: var(--primary);
+}
+.drop b {
+  font-weight: 700;
+  color: var(--foreground);
+  font-size: 15px;
+}
+.drop-icon {
+  color: var(--primary);
+}
+.drop-hint {
+  font-size: 13px;
+}
+.fallback {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fallback-art {
+  height: 110px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pic-set {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.pic-photo {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pic-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  background: var(--secondary-tint);
+}
+.pic-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+.focus-dot {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.pic-actions {
+  display: flex;
+  gap: 16px;
+}
+.pic-fields {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.note-box {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  background: var(--secondary-tint);
+  border-radius: 10px;
+  padding: 10px 12px;
+  line-height: 1.5;
 }
 .add {
   font: inherit;

@@ -14,10 +14,9 @@ export function unsafeRequest(request: Request): { status: 403 | 415; message: s
     return { status: 403, message: 'This request came from another site.' };
   }
   const hasBody = method !== 'DELETE';
-  if (
-    hasBody &&
-    !(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')
-  ) {
+  const type = (request.headers.get('content-type') ?? '').toLowerCase();
+  // A picture upload sends the WebP file itself; a plain cross-site form can't send that type either.
+  if (hasBody && !type.startsWith('application/json') && type !== 'image/webp') {
     return { status: 415, message: 'Send JSON.' };
   }
   return null;
