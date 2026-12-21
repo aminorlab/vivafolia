@@ -29,7 +29,7 @@ interface Candidate {
 }
 
 // What the next edition keeps from the one before. Dates, status, repeats, notices and claims start afresh.
-const COPIED = [
+export const COPIED = [
   'kind',
   'name',
   'type_label',

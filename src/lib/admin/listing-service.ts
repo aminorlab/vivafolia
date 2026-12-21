@@ -263,7 +263,7 @@ export async function findDuplicates(
 
 // ───────────────────────── writing ─────────────────────────
 
-function randomId(): string {
+export function randomId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(4));
   return 'draft-' + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

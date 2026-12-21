@@ -24,6 +24,7 @@ import type {
 } from '../../lib/admin/editor-data';
 import NewListingSteps from './NewListingSteps.vue';
 import type { Duplicate } from '../../lib/admin/listing-service';
+import type { CarryOver, FestivalEvent } from '../../lib/admin/festival-events';
 import {
   formatDateRange,
   formatDateLong,
@@ -52,6 +53,9 @@ interface Props {
   /** The yearly series this listing belongs to, and every edition of it (including this one). */
   seriesId?: string | null;
   editions?: EditionItem[];
+  /** For a festival: the events during it, and last edition's events that could be carried over. */
+  events?: FestivalEvent[];
+  carryOver?: CarryOver | null;
   /** Why this listing needs a re-check, with the numbers for the banner; null when it doesn't. */
   freshness?: { title: string; detail: string; sourceUrl: string | null } | null;
   /** True while following New listing: shows the steps and the official-page card. */
@@ -534,6 +538,48 @@ const editionList = computed(() => props.editions ?? []);
 const shownEditions = computed(() => editionList.value.filter((e) => !e.past));
 const pastEditions = computed(() => editionList.value.filter((e) => e.past));
 const viewingPast = computed(() => pastEditions.value.some((e) => e.current));
+
+// Events during this festival
+const eventList = computed(() => props.events ?? []);
+const STATUS_WORDS = { draft: 'Draft', published: 'Published', archived: 'Archived' } as const;
+function eventMeta(e: FestivalEvent): string {
+  const when = e.start_date
+    ? formatDateShort(e.start_date, e.end_date)
+    : e.month_hint
+      ? `TBA (usually ${monthName(e.month_hint).slice(0, 3)})`
+      : 'TBA';
+  return [e.type_label, when, STATUS_WORDS[e.status]].filter(Boolean).join(' · ');
+}
+const readyToCarry = computed(
+  () => props.carryOver?.items.filter((i) => i.state === 'ready') ?? [],
+);
+async function addEvent() {
+  busy.value = 'add-event';
+  message.value = '';
+  if (!(await saveNow())) {
+    busy.value = '';
+    message.value = 'Fix the fields marked in red first.';
+    return;
+  }
+  const { res, data } = await call(`${props.id}/add-event`, 'POST');
+  if (res.ok) {
+    window.location.assign(`/admin/listings/${data.id}`);
+    return;
+  }
+  message.value = data.error ?? 'Couldn’t add the event.';
+  busy.value = '';
+}
+async function carryOverEvents(ids: string[] | null) {
+  busy.value = 'carry';
+  message.value = '';
+  const { res, data } = await call(`${props.id}/carry-over`, 'POST', ids ? { event_ids: ids } : {});
+  if (res.ok) {
+    window.location.reload();
+    return;
+  }
+  message.value = data.error ?? 'Couldn’t carry them over.';
+  busy.value = '';
+}
 
 // Calendar dates (lunar and religious: copied from an official source, never worked out here)
 function addCalendarYear() {
@@ -2053,6 +2099,67 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           <p class="foot">Exactly as visitors see it. Updates as you type.</p>
         </section>
 
+        <section v-if="form.kind === 'festival' && !isNew" class="card small">
+          <h2>Events during this festival · {{ eventList.length }}</h2>
+          <ul v-if="eventList.length" class="events">
+            <li v-for="e in eventList" :key="e.id">
+              <span class="ev-text">
+                <a :href="`/admin/listings/${e.id}`">{{ e.name }}</a>
+                <span class="ev-meta">{{ eventMeta(e) }}</span>
+              </span>
+              <span v-if="e.recheck_reason" class="ev-pill" :title="e.recheck_reason"
+                >Re-check</span
+              >
+            </li>
+          </ul>
+          <template
+            v-if="
+              carryOver && (readyToCarry.length || carryOver.items.some((i) => i.state !== 'ready'))
+            "
+          >
+            <h3 class="carry-title">From the {{ carryOver.fromYear }} edition</h3>
+            <ul class="events">
+              <li v-for="i in carryOver.items" :key="i.id">
+                <span class="ev-text">
+                  <a :href="`/admin/listings/${i.id}`">{{ i.name }}</a>
+                  <span class="ev-meta">{{ i.note }}</span>
+                </span>
+                <button
+                  v-if="i.state === 'ready'"
+                  type="button"
+                  class="linkish"
+                  :disabled="busy !== ''"
+                  @click="carryOverEvents([i.id])"
+                >
+                  Carry over
+                </button>
+              </li>
+            </ul>
+            <button
+              v-if="readyToCarry.length > 1"
+              type="button"
+              class="linkish"
+              :disabled="busy !== ''"
+              @click="carryOverEvents(null)"
+            >
+              Carry over all {{ readyToCarry.length }}
+            </button>
+          </template>
+          <button
+            v-if="editable"
+            type="button"
+            class="add-event"
+            :disabled="busy !== ''"
+            @click="addEvent"
+          >
+            + Add event during this festival
+          </button>
+          <p class="hint">
+            New events start with this festival, {{ country?.name ?? 'the country' }} and the place
+            filled in. Each one is its own listing, sorted by date like everything else.
+          </p>
+        </section>
+
         <section v-if="pastEditions.length" id="past-editions" class="card small">
           <h2>Past editions</h2>
           <ul class="past">
@@ -2286,6 +2393,66 @@ h1.untitled,
 .permanent b {
   color: var(--foreground);
   overflow-wrap: anywhere;
+}
+.card.small p.hint {
+  margin: 0;
+  text-align: left;
+}
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.events li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.ev-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ev-text a {
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ev-meta {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.ev-pill {
+  font-size: 12px;
+  font-weight: 700;
+  color: #b95442;
+  background: #fae8e2;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.carry-title {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.add-event {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--secondary);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
 }
 .past {
   list-style: none;

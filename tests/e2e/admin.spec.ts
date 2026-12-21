@@ -489,3 +489,56 @@ test.describe('Yearly series (local sign-in)', () => {
     }
   });
 });
+
+test.describe('Events during a festival (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('a festival lists its events, and "Add event during this festival" starts one with the festival filled in', async ({
+    page,
+    request,
+  }) => {
+    const name = `E2E Fest ${Date.now()}`;
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'festival', country_id: 'sg' },
+    });
+    const { id, updated_at } = await created.json();
+    let eventId = '';
+    try {
+      await request.put(`/api/admin/listings/${id}`, {
+        data: {
+          name,
+          location_scope: 'area',
+          venue_name: 'Orchard Road',
+          locality: 'Singapore',
+          if_updated_at: updated_at,
+        },
+      });
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(
+        page.getByRole('heading', { name: 'Events during this festival · 0' }),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: '+ Add event during this festival' }).click();
+      await page.waitForURL(/\/admin\/listings\/draft-[0-9a-f]+$/);
+      eventId = page.url().split('/').pop()!;
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.locator('#f-festival_id')).toHaveValue(id);
+      await expect(page.getByLabel('Area name')).toHaveValue('Orchard Road');
+
+      // The festival now lists it.
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(
+        page.getByRole('heading', { name: 'Events during this festival · 1' }),
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Untitled draft' })).toBeVisible();
+    } finally {
+      if (eventId) await request.delete(`/api/admin/listings/${eventId}`);
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+});

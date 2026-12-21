@@ -1,6 +1,7 @@
 // Everything the listing editor screen needs from the database, in one place.
 import { tzOffsetLabel } from '../format';
 import { todayUtc } from '../months';
+import { carryOverFor, listFestivalEvents } from './festival-events';
 import { readListing } from './listing-service';
 
 export interface CategoryOption {
@@ -199,6 +200,11 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     current: e.id === id,
   }));
 
+  const isFestival = read.listing.kind === 'festival';
+  const [events, carryOver] = isFestival
+    ? await Promise.all([listFestivalEvents(db, id), carryOverFor(db, id)])
+    : [[], null];
+
   const activity: ActivityItem[] = audit.results.map((a) => ({
     text: describe(a.action, a.diff),
     who: a.user_email === me ? 'you' : a.user_email,
@@ -223,6 +229,8 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     activity,
     seriesId: seriesId?.series_id ?? null,
     editions,
+    events,
+    carryOver,
     lastBy: audit.results[0]?.user_email ?? null,
     /** The public address, when the listing is live on the site. */
     publicPath:
