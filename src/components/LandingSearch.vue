@@ -794,20 +794,22 @@ onBeforeUnmount(() => {
   border-radius: 18px;
   text-decoration: underline dashed;
   text-decoration-thickness: 3px;
-  text-underline-offset: 8px;
+  text-underline-offset: 10px;
 }
 .word:hover {
   background: var(--accent-tint);
 }
 .word.on {
   background: var(--accent-tint);
-  color: var(--accent-ink);
+  color: var(--accent-text);
+  padding: 0 14px;
   text-decoration-style: solid;
+  text-decoration-thickness: 4px;
 }
 .caret {
-  font-size: 0.4em;
-  margin-left: 0.35em;
-  vertical-align: 0.3em;
+  font-size: 0.5em;
+  margin-left: 0.25em;
+  vertical-align: middle;
 }
 .status {
   display: flex;

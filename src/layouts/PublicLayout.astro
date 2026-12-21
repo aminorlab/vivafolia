@@ -42,6 +42,7 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <slot name="head" />
     {canonical && <link rel="canonical" href={canonical} />}
     {jsonLd.map((d) => (
       <script type="application/ld+json" set:html={jsonLdScript(d)} />

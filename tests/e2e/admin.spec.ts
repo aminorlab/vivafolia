@@ -70,7 +70,8 @@ test.describe('Admin listings table (local sign-in)', () => {
     const nav = page.getByRole('navigation', { name: 'Admin' });
     await nav.getByRole('link', { name: /^Events/ }).click();
     await expect(page).toHaveURL(/kind=event/);
-    await expect(nav.getByRole('link', { name: /^Events/ })).toHaveAttribute(
+    // As in the prototype, Listings stays the marked item; Festivals and Events are shortcuts under it.
+    await expect(nav.getByRole('link', { name: /^Listings/ })).toHaveAttribute(
       'aria-current',
       'page',
     );

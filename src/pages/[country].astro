@@ -367,34 +367,38 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     margin: 0;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--accent-text);
   }
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    letter-spacing: -0.03em;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
   .lead {
     display: block;
     font-weight: 500;
-    font-size: clamp(22px, 3vw, 30px);
-    line-height: 1.2;
+    font-size: clamp(22px, 2.4vw, 30px);
     letter-spacing: -0.01em;
+    color: var(--muted-foreground);
   }
   .name {
     display: block;
     font-weight: 700;
-    font-size: clamp(56px, 11vw, 100px);
-    line-height: 1;
+    font-size: clamp(56px, 8vw, 104px);
   }
   .intro {
     margin: 0;
     font-size: 20px;
-    line-height: 1.5;
+    line-height: 1.55;
     color: var(--muted-foreground);
-    max-width: 640px;
+    max-width: 600px;
   }
   .stats {
     display: flex;

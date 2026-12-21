@@ -10,8 +10,10 @@ interface Props {
   heading?: string;
   /** A link at the right of the heading, such as "All destinations ›". */
   link?: { href: string; label: string };
+  /** Show "Next: …" under the counts (the landing page does; the 404 page does not). */
+  showNext?: boolean;
 }
-const { tiles, heading = 'Browse by destination', link } = Astro.props;
+const { tiles, heading = 'Browse by destination', link, showNext = true } = Astro.props;
 // Dark enough for white text (4.5:1 or better) with the tokens in tokens.css.
 const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
 ---
@@ -41,7 +43,7 @@ const COLOURS = ['--accent-ink', '--inverse', '--secondary', '--accent-text'];
             {t.festivals} {t.festivals === 1 ? 'festival' : 'festivals'} · {t.events}{' '}
             {t.events === 1 ? 'event' : 'events'}
           </span>
-          {t.next && <span class="next">Next: {displayName(t.next)}</span>}
+          {showNext && t.next && <span class="next">Next: {displayName(t.next)}</span>}
         </a>
       </li>
     ))}

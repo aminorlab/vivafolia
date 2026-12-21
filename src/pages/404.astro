@@ -4,9 +4,12 @@
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
-import CountryTiles from '../components/CountryTiles.astro';
+import BrowseTiles from '../components/BrowseTiles.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { getCountryTiles } from '../lib/db/country-page';
+import { NOT_FOUND_TILES } from '../lib/not-found-tiles';
+import manrope400 from '@fontsource/manrope/files/manrope-latin-400-normal.woff2?url';
+import bricolage700 from '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff2?url';
 
 const tiles = await getCountryTiles(env.DB, '');
 const broken = encodeURIComponent(Astro.url.pathname);
@@ -15,84 +18,83 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <PublicLayout title="Page not found · Vivafolia" noindex>
+  {/* The big heading and the text under it load their fonts early, so the page below does not jump when they arrive. */}
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={manrope400} crossorigin />
+  <link slot="head" rel="preload" as="font" type="font/woff2" href={bricolage700} crossorigin />
   <section class="container nf">
-    <p class="eyebrow">Page not found · 404</p>
-    <h1>
-      This one’s <em>not here.</em>
-    </h1>
-    <p class="why">
-      Yearly festivals keep the same address every year, but one-off events come off the site once
-      they’ve ended. If you followed a link here, it may be out of date or mistyped.
-    </p>
-    <p class="actions">
-      <a class="primary" href="/">
-        See what’s on
-      </a>
-      <a class="ghost" href={`/contact?type=correct&url=${broken}`}>
-        Report a broken link
-      </a>
-    </p>
-    <ol class="four" aria-label="404, page not found">
-      <li>
-        <span class="w">Page</span>
-        <span class="d">4</span>
-      </li>
-      <li>
-        <span class="w">Not</span>
-        <span class="d">0</span>
-      </li>
-      <li>
-        <span class="w">Found</span>
-        <span class="d">4</span>
-      </li>
-    </ol>
+    <div class="copy">
+      <p class="eyebrow">Page not found · 404</p>
+      <h1>
+        This one’s <em>not here.</em>
+      </h1>
+      <p class="why">
+        The link may be mistyped, or the page has moved. If you were looking for a festival, yearly
+        ones keep the same address every year; one-off events come off the site a while after they
+        end.
+      </p>
+      <p class="actions">
+        <a class="primary" href="/">
+          See what’s on
+        </a>
+        <a class="ghost" href={`/contact?type=correct&url=${broken}`}>
+          Report a broken link
+        </a>
+      </p>
+    </div>
+    <div class="four" aria-hidden="true" set:html={NOT_FOUND_TILES} />
   </section>
 
   {tiles.length > 0 && (
-    <section class="container countries">
-      <h2>Or start with a place</h2>
-      <CountryTiles tiles={tiles} />
-    </section>
+    <BrowseTiles tiles={tiles} heading="Or pick a destination" showNext={false} />
   )}
 </PublicLayout>
 
 <style>
   .nf {
-    padding-top: 64px;
+    padding-top: 72px;
     padding-bottom: 48px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    align-items: center;
+  }
+  .copy {
+    flex: 1 1 520px;
+    min-width: 0;
+    display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
   }
   .eyebrow {
     margin: 0;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--accent-text);
   }
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: clamp(44px, 7vw, 84px);
+    font-weight: 700;
+    font-size: clamp(44px, 6vw, 80px);
     line-height: 1.02;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.035em;
   }
   h1 em {
     font-style: italic;
+    font-weight: 500;
     color: var(--secondary);
   }
   .why {
     margin: 0;
     max-width: 560px;
-    font-size: 18px;
-    line-height: 1.55;
+    font-size: 19px;
+    line-height: 1.6;
     color: var(--muted-foreground);
   }
   .actions {
-    margin: 4px 0 0;
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -100,52 +102,30 @@ Astro.response.headers.set('Cache-Control', 'no-store');
   .primary,
   .ghost {
     border-radius: var(--radius-pill);
-    padding: 12px 22px;
     font-weight: 700;
+    font-size: 16px;
     text-decoration: none;
   }
   .primary {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--foreground);
+    color: #fff;
+    padding: 14px 24px;
   }
   .ghost {
     border: 1px solid var(--input);
+    color: var(--foreground);
+    padding: 13px 22px;
   }
   .four {
-    list-style: none;
-    margin: 20px 0 0;
-    padding: 0;
+    flex: 0 1 360px;
     display: flex;
     gap: 14px;
+    align-items: flex-end;
+    justify-content: center;
   }
-  .four li {
-    width: 92px;
-    border-radius: 22px;
-    background: var(--muted);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 14px 0 12px;
-  }
-  .w {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--accent-text);
-  }
-  .d {
-    font-family: var(--font-display);
-    font-size: 56px;
-    line-height: 1.05;
-  }
-  .countries {
-    padding-bottom: 72px;
-  }
-  .countries h2 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 26px;
-    margin: 0 0 14px;
+  @media (max-width: 480px) {
+    .four {
+      zoom: 0.78;
+    }
   }
 </style>

@@ -219,20 +219,21 @@ h2 {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 10px 4px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
+  padding: 10px 0 9px;
+  border-radius: 18px;
   text-decoration: none;
-  background: var(--background);
+  background: var(--muted);
+  color: var(--foreground);
 }
 .month .m {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 .month .n {
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 1;
+  color: var(--accent-text);
 }
 .month .y {
   font-size: 11px;
@@ -240,15 +241,25 @@ h2 {
 }
 .month.quiet {
   color: var(--muted-foreground);
-  background: transparent;
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.month.quiet .m {
+  font-weight: 600;
+}
+.month.quiet .n {
+  color: rgba(36, 75, 80, 0.45);
 }
 .month.on {
   background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-foreground);
+  color: #fff;
+}
+.month.on .n {
+  color: #fff;
 }
 .month.on .y {
-  color: var(--accent-foreground);
+  color: #fff;
+  opacity: 0.85;
 }
 @media (max-width: 760px) {
   .months {
@@ -263,32 +274,38 @@ h2 {
 }
 .into-label {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent-text);
+  color: var(--muted-foreground);
   margin-right: 4px;
 }
 .chip {
-  border: 1px solid var(--border);
+  border: 1px solid var(--input);
   border-radius: var(--radius-pill);
-  padding: 6px 14px;
+  padding: 7px 14px;
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
-  background: var(--muted);
+  background: #fff;
+  color: var(--foreground);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
 }
 .chip-n {
   color: var(--muted-foreground);
-  margin-left: 4px;
+  font-weight: 500;
 }
 .chip.on {
   background: var(--accent);
-  color: var(--accent-foreground);
+  color: #fff;
+  font-weight: 700;
   border-color: var(--accent);
 }
 .chip.on .chip-n {
-  color: var(--accent-foreground);
+  color: #fff;
+  opacity: 0.85;
 }
 .list-head {
   display: flex;
