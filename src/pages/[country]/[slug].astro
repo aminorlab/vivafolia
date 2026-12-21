@@ -154,14 +154,16 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     <figure class="picture">
       {l.image_key ? (
         <div class="photo">
-          <img
-            src={`/img/${l.image_key}`}
-            alt={l.image_alt}
-            width={l.image_w ?? undefined}
-            height={l.image_h ?? undefined}
-            style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
-            fetchpriority="high"
-          />
+          <div class="photo-box">
+            <img
+              src={`/img/${l.image_key}`}
+              alt={l.image_alt}
+              width={l.image_w ?? undefined}
+              height={l.image_h ?? undefined}
+              style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
+              fetchpriority="high"
+            />
+          </div>
           <figcaption>{l.image_credit}</figcaption>
         </div>
       ) : (
@@ -476,11 +478,17 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     flex-direction: column;
     gap: 6px;
   }
-  .photo img {
-    width: 100%;
+  /* The box is as tall as the text beside it (at least 250px, like the drawing); the photo is cropped to fit. */
+  .photo-box {
+    position: relative;
     flex: 1;
     min-height: 250px;
-    max-height: 420px;
+  }
+  .photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     border-radius: 28px;
     display: block;
