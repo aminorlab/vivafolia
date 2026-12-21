@@ -1,0 +1,486 @@
+---
+// /admin/countries: every country, live or hidden (prototype/admin/countries.html). Plain server-rendered page like
+// Listings: the tabs, region chips and pages are links, the search is a GET form, so every view has an address.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import LeafArt from '../../components/LeafArt.astro';
+import {
+  loadCountries,
+  pageOfCountries,
+  parseCountryQuery,
+  type CountryQuery,
+} from '../../lib/admin/countries-table';
+
+const query = parseCountryQuery(Astro.url.searchParams);
+const all = await loadCountries(env.DB);
+const page = pageOfCountries(all, query);
+
+/** An address for this screen with some filters changed; defaults are left out. */
+function href(change: Partial<Record<keyof CountryQuery, string | number | boolean>>): string {
+  const next = { ...query, ...change };
+  const p = new URLSearchParams();
+  if (next.tab !== 'live') p.set('tab', String(next.tab));
+  if (next.region) p.set('region', String(next.region));
+  if (next.q) p.set('q', String(next.q));
+  if (next.wanted) p.set('wanted', '1');
+  if (Number(next.page) > 1) p.set('page', String(next.page));
+  const qs = p.toString();
+  return qs ? `/admin/countries?${qs}` : '/admin/countries';
+}
+
+const tabs = [
+  { id: 'all', label: 'All' },
+  { id: 'live', label: 'Live' },
+  { id: 'hidden', label: 'Hidden' },
+] as const;
+
+function photo(c: { image_key: string | null; live: boolean }): string {
+  if (c.image_key) return 'Photo added';
+  return c.live ? 'Leaf fallback' : '—';
+}
+---
+
+<AdminLayout title="Countries" current="countries">
+  <div class="titlebar">
+    <div class="heading">
+      <h1>Countries</h1>
+      <span class="sub">
+        Every country is already here, hidden until it has listings. Open one to edit its Country
+        page.
+      </span>
+    </div>
+    <span class="loaded">
+      List loaded from <b>migrations/0002_countries.sql</b> · {page.tabs.all} countries
+    </span>
+  </div>
+
+  <form class="controls" method="get" action="/admin/countries" role="search">
+    {query.tab !== 'live' && <input type="hidden" name="tab" value={query.tab} />}
+    {query.region && <input type="hidden" name="region" value={query.region} />}
+    {query.wanted && <input type="hidden" name="wanted" value="1" />}
+    <div class="tabs" role="tablist" aria-label="Status">
+      {tabs.map((t) => (
+        <a
+          role="tab"
+          href={href({ tab: t.id, region: '', page: 1 })}
+          aria-selected={query.tab === t.id ? 'true' : 'false'}
+        >
+          {t.label} <span class="n">{page.tabs[t.id]}</span>
+        </a>
+      ))}
+    </div>
+    <a
+      class:list={['wanted', { on: query.wanted }]}
+      href={href({ wanted: !query.wanted, page: 1 })}
+      aria-pressed={query.wanted ? 'true' : 'false'}
+    >
+      Searched for · {page.wantedCount}
+    </a>
+    <label class="search">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-4-4"></path>
+      </svg>
+      <input
+        type="search"
+        name="q"
+        value={query.q}
+        placeholder="Search countries"
+        aria-label="Search countries"
+        maxlength="100"
+      />
+    </label>
+  </form>
+
+  <div class="chips" role="group" aria-label="Region">
+    <a href={href({ region: '', page: 1 })} aria-pressed={!query.region ? 'true' : 'false'}>
+      All regions
+    </a>
+    {page.regions.map((r) => (
+      <a
+        href={href({ region: r.name, page: 1 })}
+        aria-pressed={query.region === r.name ? 'true' : 'false'}
+      >
+        {r.name} · {r.n}
+      </a>
+    ))}
+  </div>
+
+  {page.total === 0 ? (
+    <p class="empty">
+      {query.wanted
+        ? 'No hidden country has been searched for with no results lately.'
+        : 'No countries match.'}
+    </p>
+  ) : (
+    <>
+      <div class="box">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="sr">Photo</span>
+              </th>
+              <th scope="col">Country</th>
+              <th scope="col">Region</th>
+              <th scope="col">Time zone</th>
+              <th scope="col">Festivals · events</th>
+              <th scope="col">Cities (from addresses)</th>
+              <th scope="col">Photo</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {page.rows.map((c) => (
+              <tr>
+                <td class="thumb">
+                  {c.image_key ? (
+                    <img src={`/img/${c.image_key}`} alt="" width="48" height="34" />
+                  ) : (
+                    <span class="leaf">
+                      <LeafArt size={22} />
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <span class="cname">{c.name}</span>
+                  {c.drafts > 0 && (
+                    <span class="note">
+                      {c.drafts} {c.drafts === 1 ? 'draft' : 'drafts'}
+                    </span>
+                  )}
+                  {c.searches > 0 && (
+                    <span class="note red">
+                      {c.searches} {c.searches === 1 ? 'search' : 'searches'} with no results
+                    </span>
+                  )}
+                </td>
+                <td class="muted">{c.region}</td>
+                <td class="tz">
+                  {c.tz}
+                  {c.zones && <span class="zones">{c.zones}</span>}
+                </td>
+                <td class="num">
+                  {c.festivals + c.events > 0 ? `${c.festivals} · ${c.events}` : '—'}
+                </td>
+                <td class="muted">{c.cities || '—'}</td>
+                <td class="photo">{photo(c)}</td>
+                <td>
+                  <span class:list={['status', { live: c.live }]}>
+                    <span class="dot" />
+                    {c.live ? 'Live' : 'Hidden'}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span>
+          Showing {page.from}–{page.to} of {page.total}
+        </span>
+        <span class="pager-links">
+          {page.page > 1 ? (
+            <a href={href({ page: page.page - 1 })} rel="prev">
+              ‹ Previous
+            </a>
+          ) : (
+            <span class="off">‹ Previous</span>
+          )}
+          {page.page < page.pages ? (
+            <a href={href({ page: page.page + 1 })} rel="next">
+              Next ›
+            </a>
+          ) : (
+            <span class="off">Next ›</span>
+          )}
+        </span>
+      </div>
+    </>
+  )}
+</AdminLayout>
+
+<style>
+  :global(main) {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .loaded {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    max-width: 360px;
+    text-align: right;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--muted);
+    border-radius: 12px;
+    padding: 3px;
+  }
+  .tabs a {
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+  .tabs .n {
+    color: inherit;
+  }
+  .tabs a[aria-selected='true'] {
+    background: var(--background);
+    color: var(--foreground);
+    font-weight: 700;
+    box-shadow: 0 6px 16px -10px rgba(56, 50, 56, 0.35);
+  }
+  .tabs a[aria-selected='true'] .n {
+    color: var(--secondary);
+  }
+  .wanted {
+    border: 1px solid rgba(217, 93, 69, 0.32);
+    background: #fae8e2;
+    color: #a95041;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .wanted.on {
+    border-color: transparent;
+    background: #d95d45;
+    color: #fffefc;
+    font-weight: 700;
+  }
+  .search {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--input);
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: var(--muted-foreground);
+    min-width: 240px;
+  }
+  .search input {
+    font: inherit;
+    font-size: 14px;
+    border: 0;
+    outline: none;
+    background: none;
+    flex: 1;
+    min-width: 0;
+    color: var(--foreground);
+  }
+  .search:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chips a {
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    background: var(--muted);
+    color: var(--foreground);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .chips a[aria-pressed='true'] {
+    background: #d95d45;
+    color: #fffefc;
+    font-weight: 700;
+  }
+  .empty {
+    margin: 0;
+    padding: 32px;
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--muted-foreground);
+  }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 780px;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 11px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .thumb {
+    width: 56px;
+  }
+  .thumb img {
+    width: 48px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+  }
+  .leaf {
+    width: 48px;
+    height: 34px;
+    border-radius: 8px;
+    background: #244b50;
+    display: grid;
+    place-items: center;
+  }
+  .cname {
+    font-weight: 700;
+    display: block;
+  }
+  .note {
+    display: block;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .note.red {
+    color: #b95442;
+  }
+  .muted {
+    color: var(--muted-foreground);
+  }
+  .tz {
+    word-break: break-word;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  .zones {
+    display: block;
+    font-size: 12px;
+    color: var(--secondary);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .photo {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .status.live {
+    color: var(--secondary);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted-foreground);
+    box-sizing: border-box;
+  }
+  .status.live .dot {
+    background: var(--secondary);
+    border-color: var(--secondary);
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .pager-links {
+    display: flex;
+    gap: 8px;
+  }
+  .pager-links a,
+  .pager-links .off {
+    border: 1px solid var(--input);
+    background: var(--background);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .off {
+    opacity: 0.45;
+  }
+</style>

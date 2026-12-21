@@ -645,3 +645,46 @@ test.describe('Pictures (local sign-in)', () => {
     }
   });
 });
+
+test.describe('Countries list (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('tabs, region chips, search and paging work, and the sidebar lists Countries', async ({
+    page,
+  }) => {
+    await page.goto('/admin/countries');
+    await expect(page.getByRole('heading', { name: 'Countries', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Countries' }),
+    ).toHaveAttribute('aria-current', 'page');
+
+    // Opens on Live.
+    await expect(page.getByRole('tab', { name: /^Live/ })).toHaveAttribute('aria-selected', 'true');
+
+    // Hidden has the other countries, 15 to a page.
+    await page.getByRole('tab', { name: /^Hidden/ }).click();
+    await expect(page.getByText(/^Showing 1–15 of \d+/)).toBeVisible();
+    await expect(page.locator('tbody tr')).toHaveCount(15);
+    await page.getByRole('link', { name: 'Next ›' }).click();
+    await expect(page.getByText(/^Showing 16–30 of/)).toBeVisible();
+
+    // A region chip narrows the list; search narrows it further.
+    await page.getByRole('link', { name: /^Southeast Asia · \d+/ }).click();
+    await expect(page.locator('tbody tr').first()).toContainText('Southeast Asia');
+    await page.getByLabel('Search countries').fill('indonesia');
+    await page.getByLabel('Search countries').press('Enter');
+    await expect(page.locator('tbody tr')).toHaveCount(1);
+    await expect(page.locator('tbody tr')).toContainText('Indonesia');
+    await expect(page.locator('tbody tr')).toContainText('more zones');
+
+    // Not on a phone-width sideways scroll at tablet size.
+    await page.setViewportSize({ width: 768, height: 900 });
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(false);
+  });
+});
