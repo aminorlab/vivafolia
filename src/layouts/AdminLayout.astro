@@ -18,7 +18,7 @@ import { sidebarCounts } from '../lib/admin/listings-table';
 interface Props {
   title: string;
   /** The sidebar item to mark as the current one. */
-  current?: 'home' | 'listings' | 'festivals' | 'events';
+  current?: 'home' | 'listings' | 'festivals' | 'events' | 'countries';
 }
 const { title, current = 'home' } = Astro.props;
 // As in the prototype, the Listings item stays the marked one on every listing screen; Festivals and Events are shortcuts.
@@ -94,6 +94,23 @@ const [counts, due] = await Promise.all([sidebarCounts(env.DB), dueCount(env.DB)
         </a>
         <a class="sub" href="/admin/listings?kind=event">
           Events<span class="count">{counts.event}</span>
+        </a>
+        <a href="/admin/countries" aria-current={current === 'countries' ? 'page' : undefined}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path>
+          </svg>
+          Countries
         </a>
         <span class="grow"></span>
         <a href="/" target="_blank" rel="noopener">
