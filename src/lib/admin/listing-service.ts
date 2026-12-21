@@ -15,6 +15,7 @@ import {
   type Check,
   type FieldErrors,
   type ListingInput,
+  type SeriesInput,
 } from './listing-input';
 
 export type Status = 'draft' | 'published' | 'archived';
@@ -98,7 +99,7 @@ export async function loadListing(db: D1Database, id: string): Promise<StoredLis
     .bind(id)
     .first<Row>();
   if (!row) return null;
-  const [times, sources] = await Promise.all([
+  const [times, sources, calendar] = await Promise.all([
     db
       .prepare(
         'SELECT days, start_time, end_time, last_entry FROM listing_times WHERE listing_id = ? ORDER BY sort, id',
@@ -111,6 +112,12 @@ export async function loadListing(db: D1Database, id: string): Promise<StoredLis
       )
       .bind(id)
       .all(),
+    db
+      .prepare(
+        'SELECT year, start_date, end_date, source_url FROM calendar_dates WHERE series_id = ? ORDER BY year',
+      )
+      .bind(row.series_id ?? '')
+      .all<{ year: number; start_date: string; end_date: string | null; source_url: string }>(),
   ]);
   const input = {
     kind: row.kind,
@@ -152,6 +159,7 @@ export async function loadListing(db: D1Database, id: string): Promise<StoredLis
           pattern_rule: row.pattern_rule,
           usually_text: row.usually_text,
           usual_month: row.usual_month,
+          calendar: calendar.results,
         }
       : null,
   };
@@ -317,10 +325,11 @@ function seriesUpsert(
   input: ListingInput,
   create: boolean,
   now: string,
-): D1PreparedStatement {
+  email: string,
+): D1PreparedStatement[] {
   const s = input.series!;
   const month = seriesMonth(input)!;
-  return create
+  const row = create
     ? db
         .prepare(
           'INSERT INTO series (id, country_id, date_pattern, pattern_rule, usually_text, usual_month, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -339,6 +348,39 @@ function seriesUpsert(
           'UPDATE series SET country_id = ?, date_pattern = ?, pattern_rule = ?, usually_text = ?, usual_month = ? WHERE id = ?',
         )
         .bind(input.country_id, s.date_pattern, s.pattern_rule, s.usually_text, month, seriesId);
+  return [row, ...calendarStatements(db, seriesId, s.calendar, now, email)];
+}
+
+/** Makes the series' calendar dates match the list: removed years go, new ones are added, changed ones are replaced. */
+function calendarStatements(
+  db: D1Database,
+  seriesId: string,
+  rows: SeriesInput['calendar'],
+  now: string,
+  email: string,
+): D1PreparedStatement[] {
+  const years = rows.map((r) => r.year);
+  return [
+    db
+      .prepare(
+        `DELETE FROM calendar_dates WHERE series_id = ?${years.length ? ` AND year NOT IN (${years.map(() => '?').join(', ')})` : ''}`,
+      )
+      .bind(seriesId, ...years),
+    // Who entered a row, and when, only changes when the row itself does.
+    ...rows.map((r) =>
+      db
+        .prepare(
+          `INSERT INTO calendar_dates (series_id, year, start_date, end_date, source_url, entered_by, entered_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (series_id, year) DO UPDATE SET start_date = excluded.start_date,
+             end_date = excluded.end_date, source_url = excluded.source_url,
+             entered_by = excluded.entered_by, entered_at = excluded.entered_at
+           WHERE start_date IS NOT excluded.start_date OR end_date IS NOT excluded.end_date
+             OR source_url IS NOT excluded.source_url`,
+        )
+        .bind(seriesId, r.year, r.start_date, r.end_date, r.source_url, email, now),
+    ),
+  ];
 }
 
 /** The year an edition belongs to: given, else the start date's, else this year. */
@@ -429,7 +471,7 @@ export async function createDraft(
     const seriesId = randomId();
     row.series_id = seriesId;
     row.edition_year = editionYear(input, stamp);
-    statements.push(seriesUpsert(db, seriesId, input, true, stamp));
+    statements.push(...seriesUpsert(db, seriesId, input, true, stamp, email));
   }
   const cols = Object.keys(row);
   statements.push(
@@ -504,10 +546,10 @@ export async function saveListing(
 
   if (input.series) {
     row.edition_year = editionYear(input, stamp);
-    if (seriesId) statements.push(seriesUpsert(db, seriesId, input, false, stamp));
+    if (seriesId) statements.push(...seriesUpsert(db, seriesId, input, false, stamp, email));
     else {
       seriesId = randomId();
-      statements.push(seriesUpsert(db, seriesId, input, true, stamp));
+      statements.push(...seriesUpsert(db, seriesId, input, true, stamp, email));
     }
   } else {
     row.edition_year = null;

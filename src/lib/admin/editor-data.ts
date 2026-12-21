@@ -1,5 +1,6 @@
 // Everything the listing editor screen needs from the database, in one place.
 import { tzOffsetLabel } from '../format';
+import { todayUtc } from '../months';
 import { readListing } from './listing-service';
 
 export interface CategoryOption {
@@ -26,6 +27,18 @@ export interface ActivityItem {
   who: string;
   at: string;
 }
+/** One edition of a yearly listing, for the edition switch and the Past editions card. */
+export interface EditionItem {
+  id: string;
+  year: number | null;
+  /** 'On now · confirmed', 'Draft · to be announced'. */
+  label: string;
+  start_date: string | null;
+  end_date: string | null;
+  past: boolean;
+  current: boolean;
+}
+
 export interface PlaceCount {
   name: string;
   inside: string;
@@ -98,6 +111,32 @@ function describe(action: string, diff: string | null): string {
   }
 }
 
+const DATE_WORDS = {
+  confirmed: 'confirmed',
+  expected: 'expected',
+  tba: 'to be announced',
+} as const;
+
+/** The small line under an edition's year: its state, then how sure the dates are. */
+export function editionLabel(
+  e: {
+    status: 'draft' | 'published' | 'archived';
+    date_status: keyof typeof DATE_WORDS;
+    start_date: string | null;
+    end_date: string | null;
+  },
+  today: string,
+): string {
+  const last = e.end_date ?? e.start_date;
+  let state: string;
+  if (e.status === 'draft') state = 'Draft';
+  else if (e.status === 'archived') state = 'Archived';
+  else if (last && last < today) state = 'Ended';
+  else if (e.start_date && e.start_date <= today) state = 'On now';
+  else state = 'Upcoming';
+  return `${state} · ${DATE_WORDS[e.date_status]}`;
+}
+
 export async function loadEditorData(db: D1Database, id: string, me: string) {
   const read = await readListing(db, id);
   if (!read.ok) return null;
@@ -131,6 +170,35 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     .bind(id)
     .first<{ series_id: string | null }>();
 
+  const editionRows = seriesId?.series_id
+    ? (
+        await db
+          .prepare(
+            `SELECT id, edition_year, status, date_status, start_date, end_date FROM listings
+             WHERE series_id = ? ORDER BY edition_year DESC, id`,
+          )
+          .bind(seriesId.series_id)
+          .all<{
+            id: string;
+            edition_year: number | null;
+            status: 'draft' | 'published' | 'archived';
+            date_status: keyof typeof DATE_WORDS;
+            start_date: string | null;
+            end_date: string | null;
+          }>()
+      ).results
+    : [];
+  const today = todayUtc();
+  const editions: EditionItem[] = editionRows.map((e) => ({
+    id: e.id,
+    year: e.edition_year,
+    label: editionLabel(e, today),
+    start_date: e.start_date,
+    end_date: e.end_date,
+    past: (e.end_date ?? e.start_date ?? '9999') < today,
+    current: e.id === id,
+  }));
+
   const activity: ActivityItem[] = audit.results.map((a) => ({
     text: describe(a.action, a.diff),
     who: a.user_email === me ? 'you' : a.user_email,
@@ -153,6 +221,8 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
       label: f.edition_year ? `${f.name} · ${f.edition_year} edition` : f.name,
     })),
     activity,
+    seriesId: seriesId?.series_id ?? null,
+    editions,
     lastBy: audit.results[0]?.user_email ?? null,
     /** The public address, when the listing is live on the site. */
     publicPath:

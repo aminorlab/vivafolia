@@ -92,11 +92,43 @@ const sourceRow = z.object({
   is_primary: z.boolean().default(false),
 });
 
+const calendarRow = z
+  .object({
+    year: z.number().int().min(2000).max(2100),
+    start_date: z.string().refine(isRealDate, 'Use a real date, like 2027-01-22.'),
+    end_date: optionalDate.default(null),
+    source_url: z.string().trim().refine(isHttps, 'The source link must start with https://'),
+  })
+  .superRefine((row, ctx) => {
+    if (isRealDate(row.start_date) && Number(row.start_date.slice(0, 4)) !== row.year) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['start_date'],
+        message: `The start date should be in ${row.year}.`,
+      });
+    }
+    if (row.end_date && isRealDate(row.start_date) && row.end_date < row.start_date) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['end_date'],
+        message: 'The end date can’t be before the start date.',
+      });
+    }
+  });
+
 const seriesInput = z.object({
   date_pattern: z.enum(DATE_PATTERNS),
   pattern_rule: text(200, 'The rule').nullable().default(null),
   usually_text: text(80, 'The "Usually…" text').default(''),
   usual_month: z.number().int().min(1).max(12).nullable().default(null),
+  /** Official lunar or religious dates, one per year, copied from the organiser or tourism board. */
+  calendar: z
+    .array(calendarRow)
+    .max(40)
+    .refine((rows) => new Set(rows.map((r) => r.year)).size === rows.length, {
+      message: 'Each year can be entered only once.',
+    })
+    .default([]),
 });
 
 export const listingInputSchema = z.object({

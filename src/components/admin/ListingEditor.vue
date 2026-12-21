@@ -18,6 +18,7 @@ import type {
   ActivityItem,
   CategoryOption,
   CountryChoice,
+  EditionItem,
   FestivalChoice,
   PlaceCount,
 } from '../../lib/admin/editor-data';
@@ -25,12 +26,15 @@ import NewListingSteps from './NewListingSteps.vue';
 import type { Duplicate } from '../../lib/admin/listing-service';
 import {
   formatDateRange,
+  formatDateLong,
   formatDateShort,
+  formatDateSpan,
   formatTime,
   formatTimeRange,
   monthName,
 } from '../../lib/format';
 import { mapLink, mapQuery } from '../../lib/maps';
+import { planEdition, recheckFromMonth } from '../../lib/series';
 
 interface Props {
   id: string;
@@ -45,6 +49,9 @@ interface Props {
   activity: ActivityItem[];
   lastBy: string | null;
   publicPath: string | null;
+  /** The yearly series this listing belongs to, and every edition of it (including this one). */
+  seriesId?: string | null;
+  editions?: EditionItem[];
   /** Why this listing needs a re-check, with the numbers for the banner; null when it doesn't. */
   freshness?: { title: string; detail: string; sourceUrl: string | null } | null;
   /** True while following New listing: shows the steps and the official-page card. */
@@ -79,7 +86,16 @@ function cleaned(f: Form): Form {
   c.sources = c.sources
     .filter((s) => s.url.trim())
     .map((s) => ({ ...s, note: s.note?.trim() || null, last_checked: s.last_checked || null }));
-  if (c.series) c.series = { ...c.series, pattern_rule: c.series.pattern_rule || null };
+  if (c.series) {
+    c.series = {
+      ...c.series,
+      pattern_rule: c.series.pattern_rule || null,
+      // A year with no start date yet is still being typed: it isn't saved until it has one.
+      calendar: c.series.calendar
+        .filter((r) => r.start_date)
+        .map((r) => ({ ...r, end_date: r.end_date || null })),
+    };
+  }
   return normaliseInput(c);
 }
 const clean = computed(() => cleaned(form));
@@ -485,6 +501,7 @@ function toggleYearly(on: boolean) {
     pattern_rule: null,
     usually_text: month ? `Usually ${monthName(month)}` : '',
     usual_month: month ?? null,
+    calendar: [],
   };
   form.recurrence = null;
 }
@@ -503,11 +520,68 @@ function setWeekdayRule(nth: string, day: string) {
   const month = form.series.usual_month ?? 1;
   form.series.pattern_rule = `FREQ=YEARLY;BYMONTH=${month};BYDAY=${nth}${day}`;
 }
+/** Where the yearly page lives: its real address once published, otherwise what it will be from the name. */
+const permanentPath = computed(() => {
+  const slug =
+    props.seriesId && !props.seriesId.startsWith('draft-')
+      ? props.seriesId
+      : slugify(form.name && form.name !== PLACEHOLDER_NAME ? form.name : 'your-listing-name');
+  return `${country.value?.slug ?? 'country'}/${slug}`;
+});
+
+// Edition switch and Past editions
+const editionList = computed(() => props.editions ?? []);
+const shownEditions = computed(() => editionList.value.filter((e) => !e.past));
+const pastEditions = computed(() => editionList.value.filter((e) => e.past));
+const viewingPast = computed(() => pastEditions.value.some((e) => e.current));
+
+// Calendar dates (lunar and religious: copied from an official source, never worked out here)
+function addCalendarYear() {
+  const s = form.series;
+  if (!s) return;
+  const last = Math.max(0, ...s.calendar.map((r) => r.year));
+  const year = last || (form.edition_year ?? new Date().getFullYear()) + 1;
+  s.calendar.push({ year: last ? last + 1 : year, start_date: '', end_date: null, source_url: '' });
+}
+function removeCalendarYear(i: number) {
+  form.series?.calendar.splice(i, 1);
+}
+const calErr = (i: number, key: 'start_date' | 'end_date' | 'source_url' | 'year') =>
+  shape.value[`series.calendar.${i}.${key}`] ??
+  serverErrors.value[`series.calendar.${i}.${key}`] ??
+  '';
+
+/** What the nightly job will do when this edition ends (the same rules it uses). */
+const nextEditionNote = computed(() => {
+  const s = form.series;
+  if (!s) return '';
+  const last = form.end_date || form.start_date;
+  const year =
+    form.edition_year ?? (form.start_date ? Number(form.start_date.slice(0, 4)) : null) ?? null;
+  if (year === null) return '';
+  const next = year + 1;
+  const plan = planEdition({ ...s, calendar: s.calendar.filter((r) => r.start_date) }, next);
+  const outcome =
+    plan.date_status === 'tba'
+      ? `To be announced · ${s.usually_text || 'dates not announced yet'}`
+      : `${plan.date_status === 'confirmed' ? 'Confirmed' : 'Expected'} · ${formatDateSpan(plan.start_date!, plan.end_date)}`;
+  const goes = plan.publish
+    ? 'It goes live by itself.'
+    : 'It stays a draft until someone checks it.';
+  const flagged =
+    plan.date_status !== 'confirmed' && s.usual_month
+      ? ` It’s flagged for re-check from ${recheckFromMonth(s.usual_month)}.`
+      : '';
+  const when = last
+    ? `When this edition ends on ${formatDateLong(last)}`
+    : 'When this edition ends';
+  return `${when}, the ${next} edition is created as a draft: ${outcome}, with the same name, category, place, link and sources. ${goes}${flagged}`;
+});
+
 const patternNote = computed(() => {
   const s = form.series;
   if (!s) return '';
-  const page = `${country.value?.slug ?? 'country'}/${slugify(form.name && form.name !== PLACEHOLDER_NAME ? form.name : 'your-listing-name')}`;
-  const permanent = ` Permanent page: vivafolia.com/${page}`;
+  const permanent = ` Permanent page: vivafolia.com/${permanentPath.value}`;
   const month = s.usual_month ? monthName(s.usual_month) : 'its usual month';
   switch (s.date_pattern) {
     case 'fixed':
@@ -827,6 +901,28 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           Restore as a draft
         </button>
       </span>
+    </div>
+
+    <div v-if="yearly && editionList.length" class="editions">
+      <div class="tabs" role="tablist" aria-label="Editions">
+        <a
+          v-for="e in shownEditions"
+          :key="e.id"
+          role="tab"
+          :aria-selected="e.current"
+          :href="`/admin/listings/${e.id}`"
+        >
+          <span class="yr">{{ e.year ?? 'Edition' }}</span>
+          <span class="st">{{ e.label }}</span>
+        </a>
+        <a v-if="pastEditions.length" role="tab" :aria-selected="viewingPast" href="#past-editions">
+          <span class="yr">Past</span>
+          <span class="st">{{ pastEditions.map((e) => e.year).join(', ') }}</span>
+        </a>
+      </div>
+      <span class="permanent"
+        >Permanent page: <b>vivafolia.com/{{ permanentPath }}</b></span
+      >
     </div>
 
     <div v-if="recheck && editable" class="recheck" role="status">
@@ -1164,6 +1260,85 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
                 }}</span>
               </label>
             </div>
+            <div v-if="form.series.date_pattern === 'calendar'" class="field">
+              <span class="label"
+                ><span class="name">Calendar dates</span
+                ><span class="hint"
+                  >copied from the organiser or tourism board, never worked out here</span
+                ></span
+              >
+              <div v-if="form.series.calendar.length" class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Year</th>
+                      <th scope="col">Starts</th>
+                      <th scope="col">Ends</th>
+                      <th scope="col">Where you found it</th>
+                      <th scope="col"><span class="sr">Remove</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(r, i) in form.series.calendar" :key="i">
+                      <td>
+                        <input
+                          v-model.number="r.year"
+                          type="number"
+                          min="2000"
+                          max="2100"
+                          :aria-label="`Calendar row ${i + 1}: year`"
+                        />
+                        <span v-if="calErr(i, 'year')" class="error">{{ calErr(i, 'year') }}</span>
+                      </td>
+                      <td>
+                        <input
+                          v-model="r.start_date"
+                          type="date"
+                          :aria-label="`Calendar row ${i + 1}: starts`"
+                        />
+                        <span v-if="calErr(i, 'start_date')" class="error">{{
+                          calErr(i, 'start_date')
+                        }}</span>
+                      </td>
+                      <td>
+                        <input
+                          v-model="r.end_date"
+                          type="date"
+                          :aria-label="`Calendar row ${i + 1}: ends`"
+                        />
+                        <span v-if="calErr(i, 'end_date')" class="error">{{
+                          calErr(i, 'end_date')
+                        }}</span>
+                      </td>
+                      <td>
+                        <input
+                          v-model="r.source_url"
+                          type="text"
+                          inputmode="url"
+                          placeholder="https://"
+                          :aria-label="`Calendar row ${i + 1}: source link`"
+                        />
+                        <span v-if="calErr(i, 'source_url')" class="error">{{
+                          calErr(i, 'source_url')
+                        }}</span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          :aria-label="`Remove calendar row ${i + 1}`"
+                          @click="removeCalendarYear(i)"
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <span v-if="err('series.calendar')" class="error">{{ err('series.calendar') }}</span>
+              <button type="button" class="add" @click="addCalendarYear">+ Add a year</button>
+            </div>
             <p class="note">
               <svg
                 width="16"
@@ -1179,6 +1354,22 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
                 <path d="M21 12a9 9 0 1 1-3-6.7" />
                 <path d="M21 4v5h-5" /></svg
               ><span>{{ patternNote }}</span>
+            </p>
+            <p v-if="nextEditionNote" class="note">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-3-6.7" />
+                <path d="M21 4v5h-5" /></svg
+              ><span>{{ nextEditionNote }}</span>
             </p>
           </template>
           <span v-if="err('recurrence')" class="error">{{ err('recurrence') }}</span>
@@ -1862,6 +2053,19 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           <p class="foot">Exactly as visitors see it. Updates as you type.</p>
         </section>
 
+        <section v-if="pastEditions.length" id="past-editions" class="card small">
+          <h2>Past editions</h2>
+          <ul class="past">
+            <li v-for="e in pastEditions" :key="e.id">
+              <a :href="`/admin/listings/${e.id}`"
+                ><b>{{ e.year }}</b></a
+              >
+              <span v-if="e.start_date"> · {{ formatDateShort(e.start_date, e.end_date) }}</span>
+            </li>
+          </ul>
+          <p class="hint">Shown on the public page as “Past dates”.</p>
+        </section>
+
         <section v-if="activity.length" class="card small">
           <h2>Activity</h2>
           <ul class="activity">
@@ -2039,6 +2243,60 @@ h1.untitled,
 .small-btn {
   border-radius: 10px;
   padding: 9px 14px;
+}
+.editions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--muted);
+  border-radius: 12px;
+  padding: 4px;
+}
+.tabs a {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  padding: 7px 16px;
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.tabs a .yr {
+  font-weight: 700;
+}
+.tabs a .st {
+  font-size: 12px;
+}
+.tabs a[aria-selected='true'] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow:
+    0 1px 0 rgba(56, 50, 56, 0.06),
+    0 6px 16px -10px rgba(56, 50, 56, 0.35);
+}
+.permanent {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.permanent b {
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.past {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.past a {
+  color: var(--foreground);
 }
 .recheck {
   display: flex;
@@ -2248,6 +2506,7 @@ h2 {
   text-align: right;
 }
 input[type='text'],
+input[type='number'],
 input[type='date'],
 input[type='time'],
 select,
@@ -2534,6 +2793,7 @@ td {
   vertical-align: top;
 }
 td input[type='text'],
+td input[type='number'],
 td input[type='date'] {
   padding: 8px 10px;
   font-size: 14px;

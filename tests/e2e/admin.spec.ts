@@ -432,3 +432,60 @@ test.describe('Re-check rules (local sign-in)', () => {
     }
   });
 });
+
+test.describe('Yearly series (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  test('calendar dates are added in Every year, saved, and shape what happens next', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'festival', country_id: 'sg' },
+    });
+    const id: string = (await created.json()).id;
+    try {
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      await page.getByLabel('Name', { exact: true }).fill('E2E Lunar Festival');
+      await page.getByLabel('Start date').fill('2026-01-22');
+      await page.getByLabel('Comes back every year').check();
+      await page.getByRole('button', { name: 'Lunar or religious calendar' }).click();
+      await expect(
+        page.getByText('the 2027 edition is created as a draft: To be announced'),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: '+ Add a year' }).click();
+      await page.getByLabel('Calendar row 1: starts').fill('2027-01-22');
+      await page.getByLabel('Calendar row 1: source link').fill('https://example.com/dates');
+      await expect(
+        page.getByText('the 2027 edition is created as a draft: Expected · 22 January 2027'),
+      ).toBeVisible();
+
+      await expect
+        .poll(async () => {
+          const read = await (await request.get(`/api/admin/listings/${id}`)).json();
+          return read.listing.series?.calendar;
+        })
+        .toEqual([
+          {
+            year: 2027,
+            start_date: '2027-01-22',
+            end_date: null,
+            source_url: 'https://example.com/dates',
+          },
+        ]);
+
+      // A year with a bad link says which field.
+      await page.getByLabel('Calendar row 1: source link').fill('http://nope.example');
+      await expect(
+        page.getByText('The source link must start with https://').first(),
+      ).toBeVisible();
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+});
