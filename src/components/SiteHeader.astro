@@ -10,6 +10,9 @@ interface Props {
 }
 const { destination = { ...ALL_DESTINATIONS, known: false } } = Astro.props;
 const landing = Astro.url.pathname === '/';
+// Where the label can change after the page loads (the landing page, and pages about no place, which show the
+// saved choice) the picker keeps one width, so the links beside it never jump. Pages about a place fit the name.
+const pillWidth = landing || !destination.known ? '214px' : 'auto';
 const links = [
   { href: '/#categories', label: 'Categories' },
   { href: '/about', label: 'About' },
@@ -18,11 +21,11 @@ const links = [
 ---
 
 <header class="site-header">
-  <nav class="container nav" aria-label="Main">
+  <nav class="nav" aria-label="Main">
     <a href="/" class="logo">
       <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="122" height="32" />
     </a>
-    <div class="pick">
+    <div class="pick" style={`--pill-w: ${pillWidth}`}>
       <DestinationPicker client:idle initial={destination} landing={landing} />
     </div>
     <div class="links">
@@ -65,9 +68,8 @@ const links = [
   .nav {
     display: flex;
     align-items: center;
-    gap: 14px 18px;
-    padding-top: 14px;
-    padding-bottom: 14px;
+    gap: 18px;
+    padding: 24px;
   }
   .logo {
     display: flex;
@@ -77,13 +79,15 @@ const links = [
   }
   .logo img {
     display: block;
-    height: 32px;
+    height: 30px;
     width: auto;
   }
   .links {
     display: flex;
     gap: 26px;
     margin: 0 auto;
+    font-size: 15px;
+    font-weight: 500;
     color: var(--muted-foreground);
   }
   .links a {
@@ -96,7 +100,7 @@ const links = [
     text-decoration: none;
     border: 1px solid var(--input);
     border-radius: var(--radius-pill);
-    padding: 9px 20px;
+    padding: 10px 20px;
     font-size: 15px;
     font-weight: 500;
     white-space: nowrap;
@@ -157,19 +161,13 @@ const links = [
   }
   @media (max-width: 760px) {
     .nav {
-      flex-wrap: wrap;
+      padding: 16px;
+      gap: 12px;
     }
-    .logo {
-      order: 1;
-    }
-    .menu {
-      order: 2;
-    }
-    /* On phones the picker takes its own full-width line under the logo and Menu, always the same height. */
+    /* On phones the picker sits beside the logo, and shrinks (with an ellipsis) before it would push the Menu off. */
     .pick {
-      order: 3;
-      flex: 1 1 100%;
-      --pill-w: 100%;
+      flex: 0 1 auto;
+      min-width: 0;
     }
     .links,
     .suggest {

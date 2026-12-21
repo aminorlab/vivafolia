@@ -201,7 +201,7 @@ export function pickNearby(
   );
   const region = l.admin_area || l.locality;
   const sameRegion = region ? others.filter((c) => (c.admin_area || c.locality) === region) : [];
-  if (sameRegion.length >= 2)
+  if (sameRegion.length >= 1)
     return { scope: 'region', label: region, listings: sameRegion.slice(0, 3) };
   if (others.length > 0)
     return { scope: 'country', label: l.country_name, listings: others.slice(0, 3) };

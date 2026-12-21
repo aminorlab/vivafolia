@@ -257,12 +257,12 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* A fixed width, so a longer place name never pushes the links beside it. */
-  width: var(--pill-w, 214px);
+  width: var(--pill-w, auto);
+  max-width: 100%;
   background: var(--muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
-  padding: 9px 14px;
+  padding: 8px 14px 8px 12px;
   text-decoration: none;
   font-size: 15px;
   font-weight: 600;
@@ -280,6 +280,19 @@ onBeforeUnmount(() => {
 }
 .picker {
   width: var(--pill-w, auto);
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  /* On phones the panel hangs from the whole header, not from the narrow pill. */
+  .picker {
+    position: static;
+  }
+  .panel {
+    left: var(--gutter);
+    right: var(--gutter);
+    width: auto;
+    max-width: none;
+  }
 }
 .panel {
   position: absolute;

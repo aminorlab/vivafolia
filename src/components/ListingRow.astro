@@ -10,8 +10,10 @@ interface Props {
   category: Category | null;
   /** Show the country (landing page, "anywhere"). */
   showCountry?: boolean;
+  /** Add the edition's year to a yearly listing's name ("Otaru Snow Light Path 2027"). */
+  withYear?: boolean;
 }
-const { listing: l, category, showCountry = false } = Astro.props;
+const { listing: l, category, showCountry = false, withYear = true } = Astro.props;
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const tileMonth = l.start_date
@@ -48,7 +50,7 @@ const meta = [
   <CategoryBadge category={category} />
   <span class="text">
     <b>
-      {displayName(l)}
+      {withYear ? displayName(l) : l.name}
       {notice && <span class="notice">{notice}</span>}
     </b>
     <span class="meta">{meta}</span>

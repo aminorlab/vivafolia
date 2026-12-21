@@ -137,7 +137,7 @@ describe('pickNearby', () => {
   const inRegion = (id: string) => listing({ id, admin_area: 'Hokkaido', locality: 'Otaru' });
   const elsewhere = (id: string) => listing({ id, admin_area: 'Kanto', locality: 'Tokyo' });
 
-  it('uses the same region when it has at least 2 others', () => {
+  it('uses the same region when it has any other listing', () => {
     const r = pickNearby(me, [
       me,
       inRegion('a'),
@@ -150,11 +150,17 @@ describe('pickNearby', () => {
     expect(r?.label).toBe('Hokkaido');
     expect(r?.listings.map((l) => l.id)).toEqual(['a', 'b', 'c']); // 3 at most
   });
-  it('widens to the country when the region has fewer than 2', () => {
+  it('names the region even when only one other is there', () => {
     const r = pickNearby(me, [me, inRegion('a'), elsewhere('e')]);
+    expect(r?.scope).toBe('region');
+    expect(r?.label).toBe('Hokkaido');
+    expect(r?.listings.map((l) => l.id)).toEqual(['a']);
+  });
+  it('widens to the country when nothing else is in the region', () => {
+    const r = pickNearby(me, [me, elsewhere('e')]);
     expect(r?.scope).toBe('country');
     expect(r?.label).toBe('Japan');
-    expect(r?.listings.map((l) => l.id)).toEqual(['a', 'e']);
+    expect(r?.listings.map((l) => l.id)).toEqual(['e']);
   });
   it('shows nothing rather than an empty block', () => {
     expect(pickNearby(me, [me])).toBeNull();

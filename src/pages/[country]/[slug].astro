@@ -25,6 +25,7 @@ import {
   todayInTz,
   tzOffsetLabel,
   usuallyShort,
+  dayCount,
 } from '../../lib/format';
 import {
   dateStatusLine,
@@ -80,6 +81,11 @@ const appleMap = appleMapLink(mapSource);
 const place = placeLine(l);
 const nearbyMonth = listingMonth(l);
 const yearly = editionTable(editions, l.id, today);
+// "Usually in early February, for 8 days.": the usual time, and how long this edition runs.
+const days = l.start_date ? dayCount(l.start_date, l.end_date) : 0;
+const usuallyLine = l.usually_text
+  ? `Usually in ${usuallyShort(l.usually_text)}${days > 1 ? `, for ${days} days` : ''}. `
+  : '';
 const timeZoneNote = `Shown in ${l.locality || l.country_name} time (${tzOffsetLabel(l.venue_tz)})`;
 const crumbs = [l.admin_area, l.locality].filter(
   (p, i, all) => p && p !== l.country_name && all.indexOf(p) === i,
@@ -215,6 +221,20 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
                     target="_blank"
                     rel="noopener"
                   >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" />
+                      <circle cx="12" cy="9" r="2.5" />
+                    </svg>
                     Map ↗
                   </a>
                 </>
@@ -257,7 +277,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
       {l.series_id && (
         <section>
           <h2>Every year</h2>
-          <p>{l.usually_text ? `${l.usually_text}. ` : ''}This page always shows the next one.</p>
+          <p>{usuallyLine}This page always shows the next one.</p>
           {yearly.length > 0 && (
             <table>
               <caption>Past and upcoming dates</caption>
@@ -293,7 +313,11 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
           </h2>
           <div class="rows">
             {nearby.listings.map((n) => (
-              <ListingRow listing={n} category={categories.get(n.category_id ?? '') ?? null} />
+              <ListingRow
+                listing={n}
+                category={categories.get(n.category_id ?? '') ?? null}
+                withYear={false}
+              />
             ))}
           </div>
           <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
@@ -327,8 +351,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 
 <style>
   .crumbs {
-    padding-top: 64px;
-    font-size: 13px;
+    padding-top: 22px;
+    font-size: 14px;
     color: var(--muted-foreground);
   }
   .crumbs ol {
@@ -390,7 +414,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   }
   h1 {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 500;
     font-size: clamp(38px, 5vw, 56px);
     line-height: 1.04;
     letter-spacing: -0.02em;
@@ -509,7 +533,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     font-weight: 700;
     text-decoration: none;
     font-size: 14px;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 4px;
   }
   .official {
@@ -529,7 +555,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   }
   h2 {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 500;
     font-size: 26px;
     line-height: 1.15;
     margin: 0 0 14px;
