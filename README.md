@@ -121,3 +121,9 @@ npx wrangler secret put CF_ZONE_ID
 It only acts on addresses under vivafolia.com, so it does nothing locally.
 
 Migrations are never run by the build. Run them yourself after merging a story that adds a numbered file in `migrations/`, staging first. Never edit a migration that has been applied.
+
+## Nightly job: next year's edition
+
+A Cron Trigger (`15 0 * * *`, UTC, set in `wrangler.toml`) runs `src/jobs/next-edition.ts` through the Worker's `scheduled` handler in `src/worker.ts`. For each yearly series whose newest edition ended before today (on the venue's calendar), it creates the next edition: the same name, category, address, cost, link, times, sources (with "last checked" cleared) and picture, with dates from the series' pattern (`src/lib/series.ts`). It makes a draft, except a same-date (`fixed`) edition, which goes live by itself unless the `auto_publish_fixed_editions` setting is `0`. It is safe to run more than once. Each new edition is logged in the audit log as `system`.
+
+To try it on your own machine, run the Worker with `npx wrangler dev --test-scheduled` and open `http://localhost:8787/cdn-cgi/handler/scheduled`.

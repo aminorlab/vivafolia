@@ -6,6 +6,8 @@
 # The adapter fills in `main` and the static-assets binding itself.
 name = "vivafolia"
 compatibility_date = "2026-11-01"
+# Web requests go to Astro; the Cron Trigger runs the nightly jobs (src/worker.ts).
+main = "src/worker.ts"
 # Preview URLs (one per branch build) exist on staging only; production has none.
 preview_urls = false
 
@@ -28,9 +30,9 @@ bucket_name = "vivafolia-images"
 binding = "STATS"
 dataset = "vivafolia_events"
 
-# Cron Triggers: nightly rollup, next-edition drafts, early-access clean-up come in later sprints.
+# Cron Triggers (UTC): 00:15 rolls yearly series over to next year. The nightly rollup and clean-up come in later sprints.
 [triggers]
-crons = []
+crons = ["15 0 * * *"]
 
 # ───────────────────────── Staging ─────────────────────────
 [env.staging]
@@ -56,4 +58,4 @@ binding = "STATS"
 dataset = "vivafolia_events_staging"
 
 [env.staging.triggers]
-crons = []
+crons = ["15 0 * * *"]
