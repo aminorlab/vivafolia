@@ -6,10 +6,12 @@ export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { checkedLabel } from '../../lib/admin/freshness';
 import { formatDateShort, monthName } from '../../lib/format';
 import {
   PLACEHOLDER_NAME,
   countriesWithListings,
+  dueInView,
   kindCounts,
   parseTableQuery,
   queryListings,
@@ -19,15 +21,16 @@ import {
 } from '../../lib/admin/listings-table';
 
 const query = parseTableQuery(Astro.url.searchParams);
-const [table, kinds, countries] = await Promise.all([
+const [table, kinds, countries, due] = await Promise.all([
   queryListings(env.DB, query),
   kindCounts(env.DB, query),
   countriesWithListings(env.DB),
+  dueInView(env.DB, query),
 ]);
 
 /** An address for this screen with some filters changed; empty values are left out. */
 function href(change: Partial<Record<keyof TableQuery, string | number>>): string {
-  const next: Record<string, string | number> = { ...query, ...change };
+  const next: Record<string, string | number> = { ...query, due: query.due ? 1 : 0, ...change };
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(next)) {
     if (v === '' || v === 0 || (k === 'page' && v === 1)) continue;
@@ -49,7 +52,7 @@ const statuses = [
   { id: 'archived', label: 'Archived' },
 ] as const;
 
-const filtered = Boolean(query.q || query.country || query.status || query.month);
+const filtered = Boolean(query.q || query.country || query.status || query.month || query.due);
 
 /** 'Singapore · Orchard Road', 'Singapore · across the country'. */
 function where(r: TableRow): string {
@@ -78,6 +81,7 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
 <AdminLayout title="Listings" current={current}>
   <form class="top" method="get" action="/admin/listings" role="search" id="filters">
     {query.kind && <input type="hidden" name="kind" value={query.kind} />}
+    {query.due && <input type="hidden" name="due" value="1" />}
     <label class="search">
       <svg
         width="16"
@@ -208,13 +212,35 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
         <path d="M6 9l6 6 6-6"></path>
       </svg>
     </label>
+    <a
+      class:list={['due', { on: query.due }]}
+      href={href({ due: query.due ? 0 : 1, page: 1 })}
+      aria-pressed={query.due ? 'true' : 'false'}
+    >
+      <svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 12a9 9 0 1 1-3-6.7"></path>
+        <path d="M21 4v5h-5"></path>
+      </svg>
+      Needs re-check · {due}
+      {query.due ? ' ✕' : ''}
+    </a>
     <noscript>
       <button type="submit" form="filters" class="apply">
         Apply
       </button>
     </noscript>
     {filtered && (
-      <a class="clear" href={href({ q: '', country: '', status: '', month: 0, page: 1 })}>
+      <a class="clear" href={href({ q: '', country: '', status: '', month: 0, due: 0, page: 1 })}>
         Clear
       </a>
     )}
@@ -237,6 +263,7 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
               <th scope="col">Where</th>
               <th scope="col">Dates</th>
               <th scope="col">Status</th>
+              <th scope="col">Freshness</th>
             </tr>
           </thead>
           <tbody>
@@ -289,6 +316,20 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
                     {statusLabel[r.status]}
                   </span>
                 </td>
+                <td class="fresh">
+                  {r.recheck_reason ? (
+                    <>
+                      <span class="reason">{r.recheck_reason}</span>
+                      <button type="button" class="checked" data-id={r.id}>
+                        Checked today
+                      </button>
+                    </>
+                  ) : r.status === 'archived' ? (
+                    <span class="ok">–</span>
+                  ) : (
+                    <span class="ok">{checkedLabel(r.days_since_check)}</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -319,6 +360,26 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
   )}
 
   <script>
+    // "Checked today" records the check, then the list is redrawn so the row drops out of the re-check count.
+    document.querySelectorAll<HTMLButtonElement>('button.checked').forEach((button) => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        try {
+          const res = await fetch(`/api/admin/listings/${button.dataset.id}/checked`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          if (!res.ok) throw new Error();
+          window.location.reload();
+        } catch {
+          button.disabled = false;
+          button.textContent = 'Couldn’t save. Try again';
+        }
+      });
+    });
+
     // Picking from a list applies it straight away; without JavaScript the Apply button does the same.
     document.querySelectorAll('.filters select').forEach((select) => {
       select.addEventListener('change', () => document.forms.namedItem('filters')?.requestSubmit());
@@ -457,6 +518,53 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  .due {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(217, 93, 69, 0.32);
+    background: #fae8e2;
+    color: #a95041;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .due.on {
+    border-color: transparent;
+    background: #d95d45;
+    color: #fffefc;
+  }
+  .fresh {
+    min-width: 150px;
+  }
+  .reason {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b95442;
+    background: #fae8e2;
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .checked {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 6px;
+    display: block;
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--secondary);
+    border-radius: 8px;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+  .ok {
+    font-size: 13px;
+    color: var(--secondary);
+  }
   .apply {
     font: inherit;
     font-weight: 600;
@@ -576,9 +684,11 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
   .where {
     color: var(--muted-foreground);
   }
-  .where,
   .when {
     white-space: nowrap;
+  }
+  .where {
+    min-width: 150px;
   }
   .status {
     display: inline-flex;

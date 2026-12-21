@@ -7,10 +7,15 @@ import { env } from 'cloudflare:workers';
 import ListingEditor from '../../../components/admin/ListingEditor.vue';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { loadEditorData } from '../../../lib/admin/editor-data';
+import { bannerDetail, bannerTitle, readFreshness } from '../../../lib/admin/freshness';
 
 const admin = Astro.locals.admin;
 const data = await loadEditorData(env.DB, Astro.params.id ?? '', admin?.email ?? '');
 if (!data) Astro.response.status = 404;
+const fresh = data && data.status !== 'archived' ? await readFreshness(env.DB, data.id) : null;
+const freshness = fresh?.reason
+  ? { title: bannerTitle(fresh.reason), detail: bannerDetail(fresh), sourceUrl: fresh.source_url }
+  : null;
 ---
 
 <AdminLayout
@@ -32,6 +37,7 @@ if (!data) Astro.response.status = 404;
       activity={data.activity}
       lastBy={data.lastBy}
       publicPath={data.publicPath}
+      freshness={freshness}
       me={admin?.email ?? ''}
       isNew={Astro.url.searchParams.has('new')}
       liveNotice={Astro.url.searchParams.get('published') ?? ''}

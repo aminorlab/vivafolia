@@ -12,18 +12,21 @@ import {
 } from '../../src/lib/admin/listings-table';
 import { addListing, resetData } from './fixtures';
 
-const any: TableQuery = { q: '', country: '', status: '', kind: '', month: 0, page: 1 };
+const any: TableQuery = { q: '', country: '', status: '', kind: '', month: 0, due: false, page: 1 };
 const q = (over: Partial<TableQuery> = {}): TableQuery => ({ ...any, ...over });
 
 describe('parseTableQuery', () => {
   it('reads valid filters', () => {
-    const p = new URLSearchParams('q= lantern &country=SG&status=draft&kind=event&month=2&page=3');
+    const p = new URLSearchParams(
+      'q= lantern &country=SG&status=draft&kind=event&month=2&due=1&page=3',
+    );
     expect(parseTableQuery(p)).toEqual({
       q: 'lantern',
       country: 'sg',
       status: 'draft',
       kind: 'event',
       month: 2,
+      due: true,
       page: 3,
     });
   });

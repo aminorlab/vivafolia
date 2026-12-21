@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
 
 // These run with ACCESS_DEV_EMAIL in .dev.vars (see .dev.vars.example), which makes the local admin treat you as
 // signed in. The real checks (401, 403, wrong audience, expired) are unit tests in tests/unit/admin-access.test.ts.
@@ -360,4 +360,75 @@ test('the New listing page works on a tablet without sideways scrolling', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(
     false,
   );
+});
+
+test.describe('Re-check rules (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  /** A draft whose only source was last checked 40 days ago, so it needs a re-check. */
+  async function staleDraft(request: APIRequestContext, name: string): Promise<string> {
+    const created = await request.post('/api/admin/listings', {
+      data: { kind: 'event', country_id: 'sg' },
+    });
+    const { id, updated_at } = await created.json();
+    const old = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
+    const saved = await request.put(`/api/admin/listings/${id}`, {
+      data: {
+        name,
+        sources: [
+          { url: 'https://example.com/stale', note: null, last_checked: old, is_primary: true },
+        ],
+        if_updated_at: updated_at,
+      },
+    });
+    expect(saved.status()).toBe(200);
+    return id;
+  }
+
+  test('the editor shows the banner, and Checked today clears it', async ({ page, request }) => {
+    const id = await staleDraft(request, `E2E Stale ${Date.now()}`);
+    try {
+      await page.goto(`/admin/listings/${id}`);
+      await page.waitForSelector('astro-island:not([ssr])');
+      const banner = page.getByRole('status').filter({ hasText: 'Needs re-check' });
+      await expect(banner).toContainText('Needs re-check · source older than 30 days');
+      await expect(banner.getByRole('link', { name: /Open source/ })).toHaveAttribute(
+        'href',
+        'https://example.com/stale',
+      );
+      await banner.getByRole('button', { name: 'Checked today' }).click();
+      await expect(banner).toBeHidden();
+      await page.reload();
+      await page.waitForSelector('astro-island:not([ssr])');
+      await expect(page.getByText('Needs re-check ·')).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
+
+  test('the table shows the reason, filters to re-checks, and Checked today drops the row', async ({
+    page,
+    request,
+  }) => {
+    const name = `E2E Stale ${Date.now()}`;
+    const id = await staleDraft(request, name);
+    try {
+      await page.goto('/admin/listings?q=' + encodeURIComponent(name));
+      await expect(page.getByRole('columnheader', { name: 'Freshness' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Admin' }).locator('.badge')).toBeVisible();
+
+      await page.getByRole('link', { name: /^Needs re-check · \d+$/ }).click();
+      await expect(page).toHaveURL(/due=1/);
+      const row = page.locator('tbody tr', { hasText: name });
+      await expect(row.getByText('Source older than 30 days')).toBeVisible();
+
+      await row.getByRole('button', { name: 'Checked today' }).click();
+      await expect(page.locator('tbody tr', { hasText: name })).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/admin/listings/${id}`);
+    }
+  });
 });

@@ -45,6 +45,8 @@ interface Props {
   activity: ActivityItem[];
   lastBy: string | null;
   publicPath: string | null;
+  /** Why this listing needs a re-check, with the numbers for the banner; null when it doesn't. */
+  freshness?: { title: string; detail: string; sourceUrl: string | null } | null;
   /** True while following New listing: shows the steps and the official-page card. */
   isNew?: boolean;
   /** Set right after publishing: 'purged' (live now) or 'waiting' (within 5 minutes). */
@@ -59,6 +61,7 @@ const base = ref<Form>(JSON.parse(JSON.stringify(props.listing)) as Form);
 const updatedAt = ref(props.updatedAt);
 const lastBy = ref(props.lastBy);
 const duplicates = ref<Duplicate[]>(props.duplicates);
+const recheck = ref(props.freshness ?? null);
 const editable = computed(() => props.status !== 'archived');
 const isDraft = computed(() => props.status === 'draft');
 
@@ -265,6 +268,23 @@ async function call(path: string, method: 'POST' | 'DELETE', body?: unknown) {
     body: method === 'DELETE' ? undefined : JSON.stringify(body ?? {}),
   });
   return { res, data: await res.json().catch(() => ({})) };
+}
+
+/** "Checked today" on the banner: the primary source is marked checked, in the form and in what is saved. */
+async function checkedToday() {
+  busy.value = 'checked';
+  message.value = '';
+  const { res, data } = await call(`${props.id}/checked`, 'POST');
+  busy.value = '';
+  if (!res.ok) {
+    message.value = data.error ?? 'Couldn’t save that.';
+    return;
+  }
+  for (const f of [form, base.value]) {
+    const primary = f.sources.find((x) => x.is_primary) ?? f.sources[0];
+    if (primary) primary.last_checked = data.checked;
+  }
+  recheck.value = null;
 }
 
 async function publish() {
@@ -805,6 +825,69 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
         </template>
         <button v-else type="button" class="btn primary" :disabled="busy !== ''" @click="restore">
           Restore as a draft
+        </button>
+      </span>
+    </div>
+
+    <div v-if="recheck && editable" class="recheck" role="status">
+      <span class="recheck-text">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 1 1-3-6.7" />
+          <path d="M21 4v5h-5" />
+        </svg>
+        <span class="recheck-words">
+          <strong>{{ recheck.title }}</strong>
+          <span>{{ recheck.detail }}</span>
+        </span>
+      </span>
+      <span class="recheck-actions">
+        <a
+          v-if="recheck.sourceUrl"
+          class="recheck-open"
+          :href="recheck.sourceUrl"
+          target="_blank"
+          rel="noopener"
+        >
+          Open source
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+          </svg>
+        </a>
+        <button type="button" class="recheck-done" :disabled="busy !== ''" @click="checkedToday">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7" />
+          </svg>
+          {{ busy === 'checked' ? 'Saving…' : 'Checked today' }}
         </button>
       </span>
     </div>
@@ -1956,6 +2039,66 @@ h1.untitled,
 .small-btn {
   border-radius: 10px;
   padding: 9px 14px;
+}
+.recheck {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #fae8e2;
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+.recheck-text {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #a95041;
+}
+.recheck-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recheck-words span {
+  font-size: 13px;
+  color: var(--foreground);
+}
+.recheck-actions {
+  display: flex;
+  gap: 10px;
+}
+.recheck-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(217, 93, 69, 0.32);
+  background: #fffefc;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.recheck-done {
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: #d95d45;
+  color: #fffefc;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.recheck-done:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .notice.good {
   background: #e5eceb;

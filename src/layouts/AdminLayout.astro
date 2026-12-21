@@ -12,6 +12,7 @@ import '@fontsource/manrope/latin-600.css';
 import '@fontsource/manrope/latin-700.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
+import { dueCount } from '../lib/admin/freshness';
 import { sidebarCounts } from '../lib/admin/listings-table';
 
 interface Props {
@@ -23,7 +24,7 @@ const { title, current = 'home' } = Astro.props;
 // As in the prototype, the Listings item stays the marked one on every listing screen; Festivals and Events are shortcuts.
 const listingsCurrent = current === 'listings' || current === 'festivals' || current === 'events';
 const admin = Astro.locals.admin;
-const counts = await sidebarCounts(env.DB);
+const [counts, due] = await Promise.all([sidebarCounts(env.DB), dueCount(env.DB)]);
 ---
 
 <!doctype html>
@@ -82,6 +83,11 @@ const counts = await sidebarCounts(env.DB);
             <circle cx="4" cy="18" r="1"></circle>
           </svg>
           Listings
+          {due > 0 && (
+            <span class="badge" aria-label={`${due} need a re-check`}>
+              {due}
+            </span>
+          )}
         </a>
         <a class="sub" href="/admin/listings?kind=festival">
           Festivals<span class="count">{counts.festival}</span>
@@ -177,6 +183,17 @@ const counts = await sidebarCounts(env.DB);
     gap: 10px;
     padding: 7px 12px 7px 42px;
     font-size: 14px;
+  }
+  .badge {
+    margin-left: auto;
+    min-width: 20px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #d95d45;
+    color: #fffefc;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
   }
   .count {
     margin-left: auto;

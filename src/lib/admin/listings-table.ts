@@ -14,6 +14,7 @@ export interface TableQuery {
   status: Status | '';
   kind: (typeof KINDS)[number] | '';
   month: number; // 1 to 12, or 0 for any
+  due: boolean; // only listings that need a re-check
   page: number; // 1-based
 }
 
@@ -35,6 +36,7 @@ export function parseTableQuery(
     status: pick(params.get('status'), STATUSES),
     kind: forcedKind ?? pick(params.get('kind'), KINDS),
     month: num(params.get('month'), 1, 12),
+    due: params.get('due') === '1',
     page: Math.max(1, num(params.get('page'), 1, 100_000)),
   };
 }
@@ -60,6 +62,10 @@ export interface TableRow {
   month_hint: number | null;
   usually_text: string | null;
   change_status: 'none' | 'postponed' | 'cancelled';
+  /** Why it needs a re-check ('Starts in 26 days'), or null when it doesn't. */
+  recheck_reason: string | null;
+  /** Days since any source was checked; null when never. */
+  days_since_check: number | null;
 }
 
 export interface TablePage {
@@ -76,7 +82,8 @@ export { PLACEHOLDER_NAME } from './listing-input';
 const FROM = `FROM listings l
   JOIN countries c ON c.id = l.country_id
   LEFT JOIN series s ON s.id = l.series_id
-  LEFT JOIN listings f ON f.id = l.festival_id`;
+  LEFT JOIN listings f ON f.id = l.festival_id
+  LEFT JOIN v_listing_freshness fr ON fr.id = l.id`;
 
 function likePattern(text: string): string {
   return '%' + text.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
@@ -84,7 +91,7 @@ function likePattern(text: string): string {
 
 function buildWhere(
   q: TableQuery,
-  skip: 'status' | 'kind' | '',
+  skip: 'status' | 'kind' | 'due' | '',
 ): { clause: string; args: (string | number)[] } {
   const where: string[] = [];
   const args: (string | number)[] = [];
@@ -108,6 +115,7 @@ function buildWhere(
     where.push('l.kind = ?');
     args.push(q.kind);
   }
+  if (skip !== 'due' && q.due) where.push('fr.recheck_reason IS NOT NULL');
   if (q.month) {
     // The month it happens in, or the month it usually happens in while dates are still to come.
     where.push(
@@ -136,7 +144,7 @@ export async function queryListings(db: D1Database, q: TableQuery): Promise<Tabl
               l.type_label, l.series_id, f.name AS festival_name, l.recurrence, l.venue_name,
               l.locality, l.location_scope, l.date_status, l.start_date, l.end_date,
               COALESCE(l.typical_month, s.usual_month) AS month_hint, s.usually_text,
-              l.change_status
+              l.change_status, fr.recheck_reason, fr.days_since_check
        ${FROM} ${clause}
        ORDER BY l.start_date IS NULL, l.start_date, l.name COLLATE NOCASE, l.id
        LIMIT ? OFFSET ?`,
@@ -170,6 +178,17 @@ export async function statusCounts(
     out.all += r.n;
   }
   return out;
+}
+
+/** How many listings need a re-check, respecting every other filter (for the "Needs re-check · n" button). */
+export async function dueInView(db: D1Database, q: TableQuery): Promise<number> {
+  const { clause, args } = buildWhere(q, 'due');
+  const sql = `SELECT COUNT(*) AS n ${FROM} ${clause ? clause + ' AND' : 'WHERE'} fr.recheck_reason IS NOT NULL`;
+  const row = await db
+    .prepare(sql)
+    .bind(...args)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
 export interface CountryOption {
