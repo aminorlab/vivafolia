@@ -1,14 +1,13 @@
 ---
-// The Coming soon page for a hidden country with coming_soon on (DESIGN.md, 404 and Coming soon).
+// The Coming soon page for a hidden country with coming_soon on (DESIGN.md, 404 and Coming soon; prototype/taiwan.html).
 // Visitors never type this address: /{country} hands over to it with Astro.rewrite, and passes the slug in
 // Astro.locals. Opened directly, it is a plain 404, so there is only one public address per country.
 // Astro idea: `locals` is a small bag of data that travels with one request, even across a rewrite.
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
-import CountryTiles from '../../components/CountryTiles.astro';
-import LeafArt from '../../components/LeafArt.astro';
 import PublicLayout from '../../layouts/PublicLayout.astro';
+import { KEY_PATTERN } from '../../lib/admin/images';
 import { getComingSoonCountryBySlug } from '../../lib/db/countries';
 import { getCountryTiles } from '../../lib/db/country-page';
 
@@ -17,146 +16,289 @@ if (Astro.locals.comingSoon !== slug) return new Response(null, { status: 404 })
 const country = await getComingSoonCountryBySlug(env.DB, slug);
 if (!country) return new Response(null, { status: 404 });
 
-// Live countries, the ones in the same region first ("nearby").
-const tiles = (await getCountryTiles(env.DB, '')).sort(
-  (a, b) =>
-    Number(b.country.region === country.region) - Number(a.country.region === country.region),
-);
+// Live countries, the ones in the same region first ("nearby"), three at most.
+const tiles = (await getCountryTiles(env.DB, ''))
+  .sort(
+    (a, b) =>
+      Number(b.country.region === country.region) - Number(a.country.region === country.region),
+  )
+  .slice(0, 3);
+// Colours go round among the tiles that have no photo.
+const COLOURS = ['#e98243', '#d95d45', '#286c70'];
+let plain = 0;
+const looks = tiles.map((t) => {
+  const photo = Boolean(t.country.image_key && KEY_PATTERN.test(t.country.image_key));
+  return { photo, colour: photo ? '' : COLOURS[plain++ % COLOURS.length] };
+});
+const pluralise = (n: number, w: string) => (n === 1 ? w : `${w}s`);
+const counts = (f: number, e: number) =>
+  [f > 0 && `${f} ${pluralise(f, 'festival')}`, e > 0 && `${e} ${pluralise(e, 'event')}`]
+    .filter(Boolean)
+    .join(' · ');
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 ---
 
-<PublicLayout title={`${country.name} is on its way · Vivafolia`} noindex>
+<PublicLayout
+  title={`${country.name} is on its way · Vivafolia`}
+  noindex
+  destination={{ known: true, type: 'country', slug: country.slug, label: country.name }}
+>
   <section class="hero">
+    <svg class="leaves" width="520" height="520" viewBox="0 0 300 300" aria-hidden="true">
+      <path d="M130 290C40 250 10 160 40 40c80 40 110 130 90 250z" fill="#fff" />
+      <path d="M150 290c10-110 60-190 130-230 20 110-30 200-130 230z" fill="#fff" />
+    </svg>
     <div class="container hero-in">
-      <div class="leaf">
-        <LeafArt size={96} />
+      <div class="col">
+        <nav aria-label="Breadcrumb" class="crumbs">
+          <a href="/">All destinations</a> › {country.name}
+        </nav>
+        <span class="pill">Coming soon</span>
+        <h1>{country.name} is on its way.</h1>
+        <p class="line">
+          I’m gathering {country.name}’s festivals and events now and checking each one against its
+          official page. The page opens once there’s enough to plan a trip around.
+        </p>
+        <div class="actions">
+          <a class="primary" href={`/contact?type=suggest&country=${country.slug}`}>
+            Suggest an event in {country.name}
+          </a>
+          <a class="ghost" href="/">
+            See everything that’s live
+          </a>
+        </div>
       </div>
-      <p class="pill">Coming soon</p>
-      <h1>{country.name} is on its way.</h1>
-      <p class="line">
-        We’re gathering festivals and events in {country.name} now, one at a time, each checked
-        against its official site.
-      </p>
-      <p class="actions">
-        <a class="primary" href={`/contact?type=suggest&country=${country.slug}`}>
-          Suggest an event in {country.name}
-        </a>
-        <a class="ghost" href="/">
-          See everything that’s live
-        </a>
-      </p>
     </div>
   </section>
 
-  <section class="container panels">
-    <div class="panel">
+  <section class="container know">
+    <div>
       <h2>Know a festival in {country.name}?</h2>
       <p>
-        Tell us about it and we’ll check it. Every listing links to the organiser’s official site,
-        so we only need the name and a link.
+        Send me its official page. Suggestions help decide what goes on first, and organisers can
+        list their events for free.
       </p>
-      <a href={`/contact?type=suggest&country=${country.slug}`}>Suggest an event ›</a>
-    </div>
-    <div class="panel">
-      <h2>Travelling sooner?</h2>
-      <p>These places are live now, with dates, maps and official links.</p>
+      <a href="/list-your-event">Organisers: list your event ›</a>
     </div>
   </section>
 
   {tiles.length > 0 && (
-    <section class="container nearby">
-      <CountryTiles tiles={tiles} />
+    <section class="container near" aria-labelledby="near-h">
+      <div class="near-head">
+        <h2 id="near-h">Travelling sooner?</h2>
+        <span>These places nearby are live now, with festivals and events listed by date.</span>
+      </div>
+      <div class="grid">
+        {tiles.map((t, i) => (
+          <a class="tile" href={`/${t.country.slug}`}>
+            {looks[i].photo ? (
+              <img
+                src={`/img/${t.country.image_key}`}
+                alt=""
+                loading="lazy"
+                style={`object-position:${t.country.image_focus_x}% ${t.country.image_focus_y}%`}
+              />
+            ) : (
+              <span class="plain" style={`background:${looks[i].colour}`} aria-hidden="true">
+                <svg width="200" height="200" viewBox="0 0 300 300">
+                  <path d="M130 290C40 250 10 160 40 40c80 40 110 130 90 250z" fill="#fff" />
+                  <path d="M150 290c10-110 60-190 130-230 20 110-30 200-130 230z" fill="#fff" />
+                </svg>
+              </span>
+            )}
+            <span class="veil" aria-hidden="true" />
+            <span class="words">
+              <span class="name">{t.country.name}</span>
+              <span class="counts">{counts(t.festivals, t.events)}</span>
+            </span>
+          </a>
+        ))}
+      </div>
     </section>
   )}
 </PublicLayout>
 
 <style>
   .hero {
-    background: linear-gradient(135deg, #1b3a3e 0%, #244b50 55%, #3e6b70 100%);
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, #1b3a3e 0%, #244b50 55%, #3e6b70 100%);
     color: var(--inverse-foreground);
   }
+  .leaves {
+    position: absolute;
+    right: -80px;
+    top: -60px;
+    opacity: 0.08;
+  }
   .hero-in {
-    padding-top: 64px;
-    padding-bottom: 64px;
+    position: relative;
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+  .col {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+    gap: 18px;
+    max-width: 860px;
+  }
+  .crumbs {
+    font-size: 14px;
+    color: #d4e1e0;
+  }
+  .crumbs a {
+    color: #f3ba96;
+    font-weight: 700;
+    text-decoration: none;
   }
   .pill {
-    margin: 0;
-    background: var(--primary);
-    color: var(--primary-foreground);
-    border-radius: var(--radius-pill);
+    align-self: flex-start;
+    background: #e98243;
+    color: #383238;
+    border-radius: 999px;
     padding: 6px 14px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
   }
   h1 {
     margin: 0;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: clamp(40px, 6vw, 72px);
-    line-height: 1.03;
-    letter-spacing: -0.03em;
+    font-weight: 700;
+    font-size: clamp(48px, 7vw, 104px);
+    letter-spacing: -0.035em;
+    line-height: 0.98;
   }
   .line {
     margin: 0;
-    max-width: 560px;
-    font-size: 18px;
-    line-height: 1.55;
-    color: var(--secondary-light);
+    max-width: 640px;
+    font-size: 20px;
+    line-height: 1.6;
+    color: #d4e1e0;
   }
   .actions {
-    margin: 8px 0 0;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
+    padding-top: 6px;
   }
   .primary,
   .ghost {
-    border-radius: var(--radius-pill);
-    padding: 12px 22px;
+    display: inline-block;
+    border-radius: 999px;
     font-weight: 700;
+    font-size: 16px;
     text-decoration: none;
   }
   .primary {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: #e98243;
+    color: #383238;
+    padding: 14px 24px;
   }
   .ghost {
-    border: 1px solid rgba(255, 254, 252, 0.4);
-    color: var(--inverse-foreground);
+    border: 1px solid rgba(212, 225, 224, 0.4);
+    color: #fffefc;
+    padding: 13px 22px;
   }
-  .panels {
-    padding-top: 40px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 16px;
+  .know {
+    padding-top: 56px;
+    padding-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
   }
-  .panel {
-    background: var(--muted);
-    border-radius: 24px;
-    padding: 24px 28px;
+  .know > div {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .panel h2 {
-    margin: 0 0 8px;
+  h2 {
+    margin: 0;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 24px;
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.15;
   }
-  .panel p {
-    margin: 0 0 12px;
+  .know p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: #244b50;
   }
-  .panel a {
-    color: var(--secondary);
+  .know a {
+    color: #286c70;
     font-weight: 700;
     text-decoration: none;
+    font-size: 16px;
   }
-  .nearby {
-    padding-top: 16px;
+  .near {
+    padding-top: 24px;
     padding-bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .near-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .near-head span {
+    font-size: 15px;
+    color: #244b50;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    min-height: 170px;
+    color: #fff;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: #244b50;
+  }
+  .tile img,
+  .plain,
+  .veil {
+    position: absolute;
+    inset: 0;
+  }
+  .tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .plain svg {
+    position: absolute;
+    right: -30px;
+    top: -20px;
+    opacity: 0.25;
+  }
+  .veil {
+    background: linear-gradient(180deg, rgba(36, 75, 80, 0) 30%, rgba(36, 75, 80, 0.85) 100%);
+  }
+  .words {
+    position: relative;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .name {
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1.05;
+  }
+  .counts {
+    font-size: 13px;
+    opacity: 0.9;
   }
 </style>

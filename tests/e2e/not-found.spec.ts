@@ -9,6 +9,8 @@ test.describe('404 and Coming soon', () => {
       page.getByRole('heading', { level: 1, name: 'Taiwan is on its way.' }),
     ).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(page.getByRole('link', { name: 'Organisers: list your event ›' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Travelling sooner?' })).toBeVisible();
   });
 
   for (const path of [

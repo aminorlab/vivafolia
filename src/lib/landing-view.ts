@@ -10,7 +10,13 @@ import {
   type Meta,
   type MonthSlot,
 } from './country-view';
-import { formatDateLong, monthName } from './format';
+import {
+  formatDateLong,
+  formatDateRange,
+  formatDateShort,
+  formatTimeRange,
+  monthName,
+} from './format';
 import { displayName, placeShort, whenShort } from './listing-view';
 import { appleMapLink, mapLink } from './maps';
 import type { Country, PlaceRow, PublicListing } from './types';
@@ -31,6 +37,11 @@ export interface LandingRow extends Meta {
   countrySlug: string;
   countryName: string;
   when: string; // '4 – 11 Feb 2027'
+  title: string; // the name without the edition year: 'Sapporo Snow Festival'
+  dates: string; // '17 Nov 2026 – 3 Jan 2027', 'Fri 22 Jan 2027': the dates as a list shows them
+  rowWhen: string; // the dates, plus the time for a one-day listing with one time: 'Thu 24 Dec 2026 · 8 pm – 12:15 am (next day)'
+  spot: string; // 'Orchard Road', 'Cheonggyecheon Stream, Seoul', 'Across Singapore'
+  rowSource: string; // 'From visitkorea.or.kr · checked 27 Nov': no year while it is this year
   place: string; // 'Sapporo, Hokkaido' or 'Across Japan'
   notice: string; // 'Postponed', 'Cancelled' or ''
   scope: PublicListing['location_scope'];
@@ -49,8 +60,67 @@ export function sourceText(src: RowSource | null | undefined): string {
   return `From ${src.domain} · ${src.last_checked ? 'checked ' + formatDateLong(src.last_checked) : 'not checked yet'}`;
 }
 
-export function rowOf(l: PublicListing, src?: RowSource | null): LandingRow {
+/** The dates as a list shows them: both years when it crosses New Year, the weekday on a single day. */
+export function datesOf(l: PublicListing): string {
+  let when: string;
+  if (l.start_date) {
+    if (l.end_date && l.end_date !== l.start_date) {
+      when =
+        l.start_date.slice(0, 4) === l.end_date.slice(0, 4)
+          ? `${formatDateShort(l.start_date, l.end_date)} ${l.end_date.slice(0, 4)}`
+          : `${formatDateLong(l.start_date)} – ${formatDateLong(l.end_date)}`;
+    } else {
+      when = formatDateRange(l.start_date);
+    }
+  } else {
+    when = l.usually_text ?? 'Dates not announced yet';
+  }
+  return l.date_status === 'expected' ? `Expected ${when}` : when;
+}
+
+/** Where, as a list shows it: the venue (or area) and its city when that isn't the country itself. */
+export function spotOf(l: PublicListing): string {
+  if (l.location_scope === 'country') return `Across ${l.country_name}`;
+  const venue = l.venue_name.trim();
+  const city = l.locality.trim();
+  const parts = venue
+    ? [venue, city && city !== l.country_name && city !== venue ? city : '']
+    : [city, l.admin_area.trim()];
+  return parts.filter((p, i, all) => p && all.indexOf(p) === i).join(', ');
+}
+
+/** 'From visitkorea.or.kr · checked 27 Nov': the year only when the check wasn't this year. */
+export function rowSourceOf(src: RowSource | null | undefined, now: Date): string {
+  if (!src) return 'Not checked yet';
+  if (!src.last_checked) return `From ${src.domain} · not checked yet`;
+  const same = src.last_checked.slice(0, 4) === String(now.getUTCFullYear());
+  const when = same ? formatDateShort(src.last_checked) : formatDateLong(src.last_checked);
+  return `From ${src.domain} · checked ${when}`;
+}
+
+export interface RowTime {
+  start_time: string;
+  end_time: string | null;
+}
+
+export function rowOf(
+  l: PublicListing,
+  src?: RowSource | null,
+  time?: RowTime | null,
+  now: Date = new Date(),
+): LandingRow {
+  const dates = datesOf(l);
+  const oneDay = Boolean(l.start_date) && (!l.end_date || l.end_date === l.start_date);
+  const withTime =
+    oneDay && l.times_mode === 'start_end' && time
+      ? `${dates} · ${formatTimeRange(time.start_time, time.end_time)}`
+      : dates;
   return {
+    title: l.name,
+    dates,
+    rowWhen: withTime,
+    spot: spotOf(l),
+    rowSource: rowSourceOf(src, now),
     id: l.id,
     path: l.path,
     name: displayName(l),

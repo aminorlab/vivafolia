@@ -4,6 +4,7 @@ import {
   categoryPhrase,
   rowOf,
   type RowSource,
+  type RowTime,
   type CategoryOpt,
   type CountryOpt,
   type LandingRow,
@@ -26,7 +27,7 @@ export interface LandingData {
  * enough to send whole, which keeps every pick instant and needs no request per pick.
  */
 export async function loadLanding(db: D1Database, now: Date = new Date()): Promise<LandingData> {
-  const [listings, cats, liveCountries, placeRows, sources] = await Promise.all([
+  const [listings, cats, liveCountries, placeRows, sources, times] = await Promise.all([
     listPublicListings(db, {}, todayUtc(now)),
     db
       .prepare('SELECT id, label, bg, svg FROM categories ORDER BY sort, label')
@@ -39,9 +40,20 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
          WHERE is_primary = 1 AND listing_id IN (SELECT id FROM v_public_listings)`,
       )
       .all<RowSource & { listing_id: string }>(),
+    db
+      .prepare(
+        `SELECT listing_id, start_time, end_time FROM listing_times
+         WHERE listing_id IN (SELECT id FROM v_public_listings) ORDER BY listing_id, sort, id`,
+      )
+      .all<RowTime & { listing_id: string }>(),
   ]);
   const sourceOf = new Map(sources.results.map((r) => [r.listing_id, r]));
-  const rows = listings.filter((l) => !isOver(l, now)).map((l) => rowOf(l, sourceOf.get(l.id)));
+  // A listing with one time shows it in its row; the first time is all a row ever needs.
+  const timeOf = new Map<string, RowTime>();
+  for (const t of times.results) if (!timeOf.has(t.listing_id)) timeOf.set(t.listing_id, t);
+  const rows = listings
+    .filter((l) => !isOver(l, now))
+    .map((l) => rowOf(l, sourceOf.get(l.id), timeOf.get(l.id), now));
 
   const { countries, places } = buildDestinations(rows, liveCountries, placeRows);
 

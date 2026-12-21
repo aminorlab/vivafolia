@@ -45,7 +45,7 @@ input {
   border-radius: 6px;
 }
 .container {
-  max-width: var(--container);
+  max-width: calc(var(--container) + 2 * var(--gutter));
   margin: 0 auto;
   padding-left: var(--gutter);
   padding-right: var(--gutter);

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { monthWindow } from '../../src/lib/country-view';
 import {
   buildDestinations,
+  datesOf,
+  spotOf,
+  rowSourceOf,
   inWhere,
   NO_PICKS,
   panelCounts,
@@ -395,5 +398,42 @@ describe('buildDestinations', () => {
     const d = buildDestinations([], live, placeRows);
     expect(d.places.map((p) => p.slug)).toEqual(['sapporo', 'kuala-lumpur']);
     expect(d.places[1]).toMatchObject({ countryName: 'Singapore', kind: 'city' });
+  });
+});
+
+describe('how a list row words its dates, spot and source', () => {
+  it('dates: a range in one year, a range across New Year, and Expected', () => {
+    expect(
+      datesOf(
+        listing({ start_date: '2027-02-04', end_date: '2027-02-11', date_status: 'confirmed' }),
+      ),
+    ).toMatch(/2027$/);
+    const across = datesOf(listing({ start_date: '2026-12-30', end_date: '2027-01-02' }));
+    expect(across).toContain('2026');
+    expect(across).toContain('2027');
+    expect(datesOf(listing({ start_date: '2027-02-04', date_status: 'expected' }))).toMatch(
+      /^Expected /,
+    );
+  });
+
+  it('spot: the venue and its city, but never the country twice', () => {
+    expect(
+      spotOf(
+        listing({ venue_name: 'Marina Bay', locality: 'Singapore', country_name: 'Singapore' }),
+      ),
+    ).toBe('Marina Bay');
+    expect(
+      spotOf(listing({ venue_name: 'Gardens', locality: 'Osaka', country_name: 'Japan' })),
+    ).toBe('Gardens, Osaka');
+    expect(spotOf(listing({ location_scope: 'country', country_name: 'Japan' }))).toBe(
+      'Across Japan',
+    );
+  });
+
+  it('source: the year only when the check was not this year', () => {
+    const now = new Date('2026-12-22T00:00:00Z');
+    expect(rowSourceOf(null, now)).toBe('Not checked yet');
+    expect(rowSourceOf({ domain: 'a.org', last_checked: '2026-11-27' }, now)).not.toMatch(/2026/);
+    expect(rowSourceOf({ domain: 'a.org', last_checked: '2025-11-27' }, now)).toMatch(/2025/);
   });
 });

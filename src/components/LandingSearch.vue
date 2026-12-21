@@ -75,7 +75,7 @@ const festivalsTitle = computed(() =>
 );
 const pickedFestival = computed(() => props.rows.find((r) => r.id === picks.festival) ?? null);
 const during = (id: string) => eventsDuring(props.rows, id);
-const festivalName = (id: string) => props.rows.find((r) => r.id === id)?.name ?? '';
+const festivalName = (id: string) => props.rows.find((r) => r.id === id)?.title ?? '';
 const isApple = ref(false);
 
 // A mouse wheel only turns up and down, so over the festivals row it scrolls the row sideways. At either end it
@@ -587,6 +587,7 @@ onBeforeUnmount(() => {
     >
       <div class="section-head">
         <h2 id="fest-h">{{ festivalsTitle }}</h2>
+        <p class="section-hint">Pick one to see it with the events happening during it</p>
         <div
           class="slider-nav"
           :class="{ on: slide.overflow }"
@@ -626,10 +627,12 @@ onBeforeUnmount(() => {
             :aria-pressed="picks.festival === f.id"
             @click="toggleFestival(f.id, $event)"
           >
-            <span class="fest-tag">Festival · {{ f.type }}</span>
-            <b>{{ f.name }}</b>
-            <span class="fest-when">{{ f.when }}</span>
-            <span class="fest-during">{{
+            <span class="fest-tag"
+              >FESTIVAL<template v-if="f.type"> · {{ f.type }}</template></span
+            >
+            <b>{{ f.title }}</b>
+            <span class="fest-when">{{ f.dates }}</span>
+            <span class="fest-during" :class="{ none: !during(f.id) }">{{
               during(f.id)
                 ? `${plural(during(f.id), 'event', 'events')} listed during it →`
                 : 'No events listed during it yet'
@@ -651,7 +654,7 @@ onBeforeUnmount(() => {
 
     <section class="results container" aria-labelledby="results-h">
       <div class="results-head">
-        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }} found</h2>
+        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }}, soonest first</h2>
         <div class="kinds" role="group" aria-label="Show">
           <a
             v-for="[k, label] in [
@@ -669,7 +672,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <p v-if="pickedFestival" class="during-line">
-        <b>{{ pickedFestival.name }}</b> and what’s on during it.
+        <b>{{ pickedFestival.title }}</b> and what’s on during it.
         <a :href="href({ festival: null })" @click="go({ festival: null }, $event)"
           >Show everything again</a
         >
@@ -711,36 +714,40 @@ onBeforeUnmount(() => {
             </span>
             <div class="body">
               <p class="tags">
-                {{ r.kind === 'festival' ? 'Festival' : 'Event' }}{{ r.type ? ' · ' + r.type : ''
-                }}<template v-if="!picks.where"> · {{ r.countryName }}</template>
+                <span class="type" :class="r.kind">{{
+                  r.type || (r.kind === 'festival' ? 'Festival' : 'Event')
+                }}</span>
+                <span v-if="!picks.where" class="country">{{ r.countryName }}</span>
                 <span v-if="r.notice" class="notice">{{ r.notice }}</span>
               </p>
               <h3 class="name">
-                <a :href="r.path">{{ r.name }}</a>
+                <a :href="r.path">{{ r.title }}</a>
+                <span v-if="r.festival && festivalName(r.festival)" class="part"
+                  >During {{ festivalName(r.festival) }}</span
+                >
               </h3>
-              <p v-if="r.festival && festivalName(r.festival)" class="during">
-                During {{ festivalName(r.festival) }}
-              </p>
               <p class="line">{{ r.oneLine }}</p>
               <p class="facts">
-                <span>{{ r.when }}</span>
-                <span>{{ r.place }}</span>
-                <a
-                  v-if="r.map"
-                  class="map"
-                  :href="isApple && r.appleMap ? r.appleMap : r.map"
-                  target="_blank"
-                  rel="noopener"
-                  >Map ↗</a
+                <span>{{ r.rowWhen }}</span>
+                <span class="where"
+                  >{{ r.spot }}
+                  <a
+                    v-if="r.map"
+                    class="map"
+                    :href="isApple && r.appleMap ? r.appleMap : r.map"
+                    target="_blank"
+                    rel="noopener"
+                    >Map ↗</a
+                  ></span
                 >
-                <span>{{ r.cost }}</span>
+                <span class="cost">{{ r.cost }}</span>
               </p>
             </div>
             <div class="aside">
               <a class="official" :href="r.official" target="_blank" rel="noopener"
                 >Official site ↗</a
               >
-              <p class="source">{{ r.source }}</p>
+              <p class="source">{{ r.rowSource }}</p>
             </div>
           </li>
         </ul>
@@ -1018,6 +1025,9 @@ onBeforeUnmount(() => {
   font-weight: 500;
   font-size: 24px;
 }
+.results-head {
+  padding-bottom: 16px;
+}
 .clear {
   font-weight: 700;
   color: var(--secondary);
@@ -1045,34 +1055,64 @@ onBeforeUnmount(() => {
 }
 .card {
   display: flex;
-  gap: 20px;
-  align-items: flex-start;
+  gap: 24px;
+  align-items: center;
   border-bottom: 1px solid var(--border);
-  padding: 16px 0px;
+  padding: 24px 0;
 }
 .body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
 }
 .body p {
   margin: 0;
 }
 .tags {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+}
+.tags .type {
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent-text);
+  color: var(--secondary-ink, #244b50);
+}
+.tags .type.festival {
+  color: #b95442;
+}
+.tags .country {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #244b50;
+}
+.tags .notice {
+  margin-left: 0;
 }
 .name {
   margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
   font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.15;
+}
+.part {
+  background: #fae8e2;
+  color: #a95041;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-body);
+  font-size: 12px;
   font-weight: 600;
-  font-size: 20px;
-  line-height: 1.2;
 }
 .name a {
   text-decoration: none;
@@ -1080,25 +1120,26 @@ onBeforeUnmount(() => {
 .name a:hover {
   text-decoration: underline;
 }
-.during {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--secondary);
-}
 .line {
-  color: var(--muted-foreground);
-  font-size: 14px;
+  color: #244b50;
+  font-size: 16px;
+  line-height: 1.5;
 }
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 8px 18px;
   font-size: 14px;
-  color: var(--muted-foreground);
+}
+.facts .where {
+  color: #244b50;
+}
+.facts .cost {
+  font-weight: 600;
 }
 .map {
   color: var(--secondary);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .aside {
@@ -1112,10 +1153,10 @@ onBeforeUnmount(() => {
 }
 .official {
   border: 1px solid var(--secondary);
-  color: var(--foreground);
+  color: #244b50;
   background: transparent;
   border-radius: var(--radius-pill);
-  padding: 6px 16px;
+  padding: 11px 18px;
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
@@ -1127,17 +1168,17 @@ onBeforeUnmount(() => {
 .source {
   margin: 0;
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: #244b50;
   text-align: right;
   overflow-wrap: anywhere;
 }
 .tile {
   position: relative;
   overflow: hidden;
-  width: 76px;
-  height: 76px;
+  width: 84px;
+  height: 84px;
   flex: none;
-  border-radius: 18px;
+  border-radius: 22px;
   background: var(--inverse); /* always dark, so the light date reads on every category */
   color: var(--inverse-foreground);
   display: flex;
@@ -1158,7 +1199,7 @@ onBeforeUnmount(() => {
 }
 .day {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 600;
   line-height: 1;
 }
@@ -1166,9 +1207,11 @@ onBeforeUnmount(() => {
   font-size: 20px;
 }
 .month {
-  margin-top: -3px;
-  font-size: 14px;
-  font-weight: 600;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   min-height: 1em;
 }
 b {
@@ -1221,8 +1264,13 @@ b {
 .section-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 26px;
+  font-weight: 400;
+  font-size: 28px;
+}
+.section-hint {
+  margin: 0 0 0 auto;
+  font-size: 14px;
+  color: #244b50;
 }
 .section-head p {
   margin: 0;
@@ -1276,9 +1324,9 @@ b {
   min-height: 180px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 18px;
-  border-radius: var(--radius-tile);
+  border-radius: 22px;
   background: var(--inverse);
   color: var(--inverse-foreground);
   text-decoration: none;
@@ -1293,24 +1341,27 @@ b {
 .fest-tag {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--primary-light);
+  letter-spacing: 0.14em;
+  color: #f3ba96;
 }
 .fest b {
   font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.2;
-  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 400;
 }
 .fest-when {
-  font-size: 14px;
-  opacity: 0.9;
+  font-size: 13px;
+  color: #d4e1e0;
 }
 .fest-during {
   margin-top: auto;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
+}
+.fest-during.none {
+  font-weight: 400;
+  color: #d4e1e0;
 }
 .fest.all {
   justify-content: center;
@@ -1383,6 +1434,9 @@ b {
   }
   .section-head {
     align-items: center;
+  }
+  .section-hint {
+    display: none;
   }
   .section-head h2 {
     flex: 1;
