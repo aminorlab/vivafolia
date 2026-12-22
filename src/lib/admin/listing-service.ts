@@ -234,7 +234,7 @@ function words(name: string): Set<string> {
   );
 }
 
-function similarity(a: string, b: string): number {
+export function similarity(a: string, b: string): number {
   const x = words(a);
   const y = words(b);
   if (!x.size || !y.size) return slugify(a) === slugify(b) ? 1 : 0;
@@ -261,17 +261,24 @@ export async function findDuplicates(
     )
     .bind(input.country_id, id ?? '')
     .all<Duplicate>();
-  const day = 86_400_000;
   return results
-    .filter((other) => {
-      const sim = similarity(name, other.name);
-      if (input.start_date && other.start_date) {
-        const apart = Math.abs(Date.parse(input.start_date) - Date.parse(other.start_date)) / day;
-        return apart <= 3 && sim >= 0.6;
-      }
-      return sim >= 0.9;
-    })
+    .filter((other) => looksLike(name, input.start_date, other.name, other.start_date))
     .slice(0, 5);
+}
+
+/** The duplicate rule for two listings of one country (the importer uses it too). */
+export function looksLike(
+  name: string,
+  start: string | null,
+  otherName: string,
+  otherStart: string | null,
+): boolean {
+  const sim = similarity(name, otherName);
+  if (start && otherStart) {
+    const apart = Math.abs(Date.parse(start) - Date.parse(otherStart)) / 86_400_000;
+    return apart <= 3 && sim >= 0.6;
+  }
+  return sim >= 0.9;
 }
 
 // ───────────────────────── writing ─────────────────────────
@@ -469,6 +476,47 @@ async function savedInfo(
   };
 }
 
+/** Where a new draft comes from: a CSV import (its id), and the yearly series it joins instead of starting one. */
+export interface DraftOptions {
+  id?: string;
+  importId?: number | null;
+  joinSeriesId?: string | null;
+}
+
+/**
+ * The statements that write one new draft (its row, series, times and sources), not yet run. Used for a single new
+ * draft and, many at a time in one batch, by the CSV import.
+ */
+export function draftStatements(
+  db: D1Database,
+  email: string,
+  input: ListingInput,
+  stamp: string,
+  opts: DraftOptions = {},
+): { id: string; statements: D1PreparedStatement[] } {
+  const id = opts.id ?? randomId();
+  const row: Row = { id, status: 'draft', ...rowOf(input), created_at: stamp, updated_at: stamp };
+  if (opts.importId) row.import_id = opts.importId;
+  const statements: D1PreparedStatement[] = [];
+  if (input.series) {
+    const seriesId = opts.joinSeriesId ?? randomId();
+    row.series_id = seriesId;
+    row.edition_year = editionYear(input, stamp);
+    if (!opts.joinSeriesId)
+      statements.push(...seriesUpsert(db, seriesId, input, true, stamp, email));
+  }
+  const cols = Object.keys(row);
+  statements.push(
+    db
+      .prepare(
+        `INSERT INTO listings (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+      )
+      .bind(...cols.map((c) => row[c] ?? null)),
+    ...childStatements(db, id, input),
+  );
+  return { id, statements };
+}
+
 /**
  * A new draft. Needs only a kind and a country; the name starts as "Untitled draft". The address on the site
  * (the id) is chosen from the name when it is first published, so it can follow whatever the name becomes.
@@ -487,26 +535,8 @@ export async function createDraft(
   if (!checked.ok) return checked;
   const input = checked.input;
   const stamp = now.toISOString();
-  const id = randomId();
-  const row: Row = { id, status: 'draft', ...rowOf(input), created_at: stamp, updated_at: stamp };
-
-  const statements: D1PreparedStatement[] = [];
-  if (input.series) {
-    const seriesId = randomId();
-    row.series_id = seriesId;
-    row.edition_year = editionYear(input, stamp);
-    statements.push(...seriesUpsert(db, seriesId, input, true, stamp, email));
-  }
-  const cols = Object.keys(row);
-  statements.push(
-    db
-      .prepare(
-        `INSERT INTO listings (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-      )
-      .bind(...cols.map((c) => row[c] ?? null)),
-    ...childStatements(db, id, input),
-    auditStatement(db, auditOf(email, 'create', id), now),
-  );
+  const { id, statements } = draftStatements(db, email, input, stamp);
+  statements.push(auditStatement(db, auditOf(email, 'create', id), now));
   await db.batch(statements);
   return savedInfo(db, id, input, stamp, todayUtc(now));
 }

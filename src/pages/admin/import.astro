@@ -1,0 +1,13 @@
+---
+// /admin/import: Import CSV (prototype/admin/import.html). Upload, Check, then Import as drafts. Nothing is ever published
+// by an import. The screen itself is a Vue island because it works on the file in the browser before anything is sent.
+export const prerender = false;
+
+import ImportCsv from '../../components/admin/ImportCsv.vue';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { IMPORT_COLUMNS, MAX_IMPORT_ROWS } from '../../lib/admin/import-check';
+---
+
+<AdminLayout title="Import CSV" current="import">
+  <ImportCsv client:load columns={[...IMPORT_COLUMNS]} maxRows={MAX_IMPORT_ROWS} />
+</AdminLayout>

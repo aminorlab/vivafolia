@@ -15,13 +15,7 @@ interface Props {
   /** Show "Next: …" under the counts (the landing page does; the 404 page does not). */
   showNext?: boolean;
 }
-const {
-  tiles,
-  heading = 'Browse by destination',
-  hint = '',
-  link,
-  showNext = true,
-} = Astro.props;
+const { tiles, heading = 'Browse by destination', hint = '', link, showNext = true } = Astro.props;
 
 // The colours go round among the tiles that have no photo.
 const COLOURS = ['#d95d45', '#286c70', '#e98243'];

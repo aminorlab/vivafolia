@@ -772,3 +772,88 @@ test.describe('Country details (local sign-in)', () => {
     expect(wide).toBe(false);
   });
 });
+
+test.describe('Import CSV (local sign-in)', () => {
+  test.beforeEach(async ({ request }) => {
+    const res = await request.get('/api/admin/me');
+    test.skip(res.status() !== 200, 'ACCESS_DEV_EMAIL is not set in .dev.vars');
+  });
+
+  const header =
+    'kind,name,type_label,category,during_festival,one_line,country,location,venue_name,street,city,region,postal_code,date_status,start_date,end_date,usual_month,times,cost,official_url,organiser,source_url,last_checked,yearly';
+  const row = (name: string, start: string) =>
+    `event,${name},Market,food,,Stalls and snacks along the river every weekend night.,sg,address,Riverside,,Singapore,,,confirmed,${start},,,18:00-23:00,Free,https://example.com/x,,https://example.com/x,2026-12-10,no`;
+
+  test('check the file, see an error, import the good row as a draft, and the sidebar lists Import CSV', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    await page.goto('/admin/import');
+    await page.waitForSelector('astro-island:not([ssr])');
+    await expect(page.getByRole('heading', { level: 1, name: 'Import CSV' })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Import CSV' }),
+    ).toHaveAttribute('aria-current', 'page');
+    // The side panel serves both files.
+    for (const [name, rows] of [
+      ['template', 1],
+      ['example', 8],
+    ] as const) {
+      const res = await request.get(`/api/admin/import/files/${name}`);
+      expect(res.headers()['content-disposition']).toContain('.csv');
+      expect((await res.text()).trim().split(/\r?\n/)).toHaveLength(rows);
+    }
+
+    // A file with a column we don't use is turned away, and says which.
+    await page.locator('#csv-file').setInputFiles({
+      name: 'odd.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(header + ',extra\n'),
+    });
+    await expect(page.getByRole('alert')).toContainText('“extra”');
+
+    // A good row and a row with an impossible date.
+    const csv = [
+      header,
+      row('Zz Import Market', '2027-03-05'),
+      row('Zz Bad Date', '2027-02-31'),
+    ].join('\n');
+    await page.locator('#csv-file').setInputFiles({
+      name: 'batch.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('﻿' + csv),
+    });
+    await expect(page.getByText('batch.csv')).toBeVisible();
+    await expect(page.getByText('2 rows · 24 columns')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Errors/ })).toContainText('1');
+    await expect(page.getByRole('button', { name: /Ready/ })).toContainText('1');
+    await expect(page.getByText('isn’t a real date')).toBeVisible();
+    await page.getByRole('button', { name: /Errors/ }).click();
+    await expect(page.getByRole('row')).toHaveCount(2); // the header and the one row with an error
+    await expect(page.getByRole('link', { name: 'Download errors as CSV' })).toBeVisible();
+    await page.getByRole('button', { name: /All rows/ }).click();
+
+    await expect(page.getByRole('heading', { name: 'Import 1 listing as drafts' })).toBeVisible();
+    await page.getByRole('button', { name: 'Import 1 draft' }).click();
+    await expect(page.getByRole('status')).toContainText('1 draft added');
+
+    // It is a draft in Listings; remove it so the next run starts clean.
+    await page.goto('/admin/listings?status=draft&q=Zz+Import+Market');
+    const link = page.getByRole('link', { name: 'Zz Import Market' }).first();
+    await expect(link).toBeVisible();
+    const id = (await link.getAttribute('href'))!.split('/').pop()!;
+    expect((await request.delete(`/api/admin/listings/${id}`)).status()).toBe(200);
+  });
+
+  test('the page has no sideways scroll at tablet size', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await page.goto('/admin/import');
+    await page.waitForSelector('astro-island:not([ssr])');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  });
+});
