@@ -1,0 +1,287 @@
+---
+// The frame for Privacy and Terms (prototype/privacy.html, DESIGN.md "Privacy and Terms"): a breadcrumb, the title,
+// a one-line intro and "Last updated", then a sticky "On this page" list beside the text. The text is the slot.
+import PublicLayout from './PublicLayout.astro';
+import { SITE, openDecisions } from '../config/site';
+
+interface Props {
+  title: string;
+  intro: string;
+  /** The address, such as '/privacy'. */
+  path: string;
+  /** The word in the breadcrumb, when it is not the title. */
+  crumb?: string;
+  toc: { id: string; label: string }[];
+  /** The ticked lines in "The short version". */
+  short: string[];
+}
+const { title, intro, path, crumb = title, toc, short } = Astro.props;
+
+const [y, m, d] = SITE.legalUpdated.split('-').map(Number) as [number, number, number];
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+const updated = `${d} ${MONTHS[m - 1]} ${y}`;
+const draft = openDecisions().length > 0;
+---
+
+<PublicLayout
+  title={`${title} · Vivafolia`}
+  description={intro}
+  canonical={`https://vivafolia.com${path}`}
+>
+  {draft && (
+    <div class="container note-wrap">
+      <p class="note" role="note">
+        <b>Draft for review.</b> Wording marked like <span class="tbc">this</span> still needs a
+        decision (see <code>src/config/site.ts</code>). Have a lawyer check this page before launch.
+      </p>
+    </div>
+  )}
+  <section class="container head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Vivafolia</a> › <span aria-current="page">{crumb}</span>
+    </nav>
+    <h1>{title}</h1>
+    <p class="intro">{intro}</p>
+    <span class="updated">Last updated {updated}</span>
+  </section>
+  <div class="container legal">
+    <nav class="toc" aria-label="On this page">
+      <span class="toc-title">On this page</span>
+      <ol>
+        {toc.map((t) => (
+          <li>
+            <a href={`#${t.id}`}>{t.label}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+    <article>
+      <div class="short">
+        <b>The short version</b>
+        <ul>
+          {short.map((line) => (
+            <li>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#286C70"
+                stroke-width="2.4"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5L20 7" />
+              </svg>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <slot />
+      <div class="questions">
+        <b>Questions?</b>
+        <span>
+          Write to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. I read every message myself.
+        </span>
+      </div>
+    </article>
+  </div>
+</PublicLayout>
+
+<style>
+  .note-wrap {
+    padding-top: 20px;
+  }
+  .note {
+    margin: 0;
+    background: var(--accent-tint);
+    color: var(--accent-ink);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .note .tbc {
+    background: var(--background);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-weight: 600;
+  }
+  .head {
+    padding-top: 48px;
+    padding-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .crumbs {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .crumbs a {
+    color: var(--secondary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(40px, 5vw, 64px);
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+  }
+  .intro {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+    max-width: 760px;
+  }
+  .updated {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .legal {
+    padding-top: 28px;
+    padding-bottom: 72px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 720px);
+    gap: 56px;
+    align-items: start;
+  }
+  .toc {
+    position: sticky;
+    top: 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 18px;
+  }
+  .toc-title {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .toc a {
+    display: block;
+    padding: 6px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    text-decoration: underline;
+  }
+  .short {
+    background: var(--secondary-tint);
+    border-radius: 22px;
+    padding: 24px 26px;
+  }
+  .short b {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .short ul {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .short li {
+    display: flex;
+    gap: 10px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .short svg {
+    flex: none;
+    margin-top: 3px;
+  }
+  article :global(section) {
+    scroll-margin-top: 24px;
+  }
+  article :global(h2) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1.2;
+    margin: 40px 0 10px;
+  }
+  article :global(p),
+  article :global(li) {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--foreground);
+  }
+  article :global(p) {
+    margin: 16px 0;
+  }
+  article :global(ul) {
+    padding-left: 22px;
+    margin: 8px 0;
+  }
+  article :global(a) {
+    color: var(--secondary);
+    font-weight: 600;
+  }
+  .short li {
+    color: var(--foreground);
+  }
+  .questions {
+    margin-top: 44px;
+    background: var(--muted);
+    border-radius: 22px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .questions b {
+    font-size: 17px;
+  }
+  .questions span {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .questions a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  @media (max-width: 900px) {
+    .legal {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .toc {
+      position: static;
+    }
+  }
+</style>

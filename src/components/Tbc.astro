@@ -1,0 +1,21 @@
+---
+// A piece of wording that still needs a decision (src/config/site.ts). Highlighted until it is confirmed there.
+import type { Decision } from '../config/site';
+
+interface Props {
+  d: Decision;
+}
+const { d } = Astro.props;
+---
+
+{d.confirmed ? d.text : <span class="tbc">{d.text}</span>}
+
+<style>
+  .tbc {
+    background: var(--accent-tint);
+    color: var(--accent-ink);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-weight: 600;
+  }
+</style>

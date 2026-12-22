@@ -18,6 +18,7 @@ const links = [
   { href: '/about', label: 'About' },
   { href: '/list-your-event', label: 'For organisers' },
 ];
+const here = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <header class="site-header">
@@ -30,7 +31,9 @@ const links = [
     </div>
     <div class="links">
       {links.map((l) => (
-        <a href={l.href}>{l.label}</a>
+        <a href={l.href} aria-current={l.href === here ? 'page' : undefined}>
+          {l.label}
+        </a>
       ))}
     </div>
     <a class="suggest" href="/contact?type=suggest">
@@ -92,6 +95,12 @@ const links = [
   }
   .links a {
     text-decoration: none;
+  }
+  .links a[aria-current='page'] {
+    color: var(--foreground);
+    font-weight: 700;
+    border-bottom: 2px solid var(--primary);
+    padding-bottom: 4px;
   }
   .links a:hover {
     text-decoration: underline;

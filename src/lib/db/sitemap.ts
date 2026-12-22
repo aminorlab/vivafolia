@@ -1,3 +1,4 @@
+import { SITE } from '../../config/site';
 import { newestDay, type SitemapEntry } from '../sitemap';
 
 interface Row {
@@ -8,7 +9,7 @@ interface Row {
 }
 
 /**
- * Every page that exists: the home page, each live Country page and each listing page (one per permanent
+ * Every page that exists: the home page, About, Privacy and Terms, each live Country page and each listing page (one per permanent
  * address, so a yearly festival appears once). lastmod = the newest of the listing's `updated_at` and its
  * primary source's `last_checked`. Coming soon and hidden countries never appear (the view only has live ones).
  */
@@ -37,6 +38,9 @@ export async function getSitemapEntries(db: D1Database): Promise<SitemapEntry[]>
   }
   return [
     { path: '/', lastmod: null },
+    { path: '/about', lastmod: null },
+    { path: '/privacy', lastmod: SITE.legalUpdated },
+    { path: '/terms', lastmod: SITE.legalUpdated },
     ...countries.map((c) => ({
       path: `/${c.slug}`,
       lastmod: newestDay(byCountry.get(c.slug) ?? []),

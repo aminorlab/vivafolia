@@ -1,0 +1,431 @@
+---
+// /about: prerendered (BRIEF §4), in Angie's own voice (prototype/about.html). The words here are hers; change them freely.
+// Her photo: put a picture named angie.webp (or .jpg / .png) in src/assets/ and it replaces the "Your photo" circle.
+export const prerender = true;
+
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { SITE } from '../config/site';
+import { CATEGORY_ART } from '../lib/category-art';
+
+const photos = import.meta.glob<{ default: { src: string } }>(
+  '../assets/angie.{webp,jpg,jpeg,png}',
+  {
+    eager: true,
+  },
+);
+const photo = Object.values(photos)[0]?.default.src ?? null;
+
+const art = (id: string) => CATEGORY_ART[id]!;
+const heroTiles = ['lights', 'food', 'fire'].map(art);
+const how = [
+  {
+    art: art('heritage'),
+    lead: 'I find every listing myself',
+    rest: ' on the organiser’s own website or an official tourism board, and link you straight there. Each one shows where I found it and when I last checked.',
+  },
+  {
+    art: art('lights'),
+    lead: 'Everything is listed by date,',
+    rest: ' soonest first. Big festivals and small events get the same space.',
+  },
+  {
+    art: art('seasonal'),
+    lead: 'If a date isn’t confirmed, I’ll say so',
+    rest: ' rather than guess, and I check again as it gets closer. Times are always local to the venue.',
+  },
+  {
+    art: art('street'),
+    lead: 'I don’t sell tickets or speak for organisers.',
+    rest: ' For tickets and the latest details, the official site is always the place to go.',
+  },
+];
+const places = [
+  ['Singapore', 'singapore'],
+  ['Malaysia', 'malaysia'],
+  ['Thailand', 'thailand'],
+  ['Japan', 'japan'],
+  ['South Korea', 'south-korea'],
+  ['Taiwan', 'taiwan'],
+];
+---
+
+<PublicLayout
+  title="About · Vivafolia"
+  description="I made Vivafolia because I wanted an easier way to find festivals and events wherever I travel."
+  canonical="https://vivafolia.com/about"
+>
+  <section class="hero">
+    <div class="narrow hero-in">
+      <div class="who">
+        {photo ? (
+          <img class="photo" src={photo} alt="Angie" width="132" height="132" />
+        ) : (
+          <div class="photo ph" role="img" aria-label="Photo of Angie (placeholder)">
+            <svg
+              width="52"
+              height="52"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#D95D45"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8.5" r="4"></circle>
+              <path d="M4.5 20c1.2-4 4.2-6 7.5-6s6.3 2 7.5 6"></path>
+            </svg>
+            <span>Your photo</span>
+          </div>
+        )}
+        <span class="tiles" aria-hidden="true">
+          {heroTiles.map((t) => (
+            <span class="tile" style={`background:${t.bg}`}>
+              <svg width="34" height="34" viewBox="0 0 48 48" set:html={t.svg} />
+            </span>
+          ))}
+        </span>
+      </div>
+      <span class="eyebrow">About</span>
+      <h1>Hi, I’m Angie.</h1>
+      <p class="lead">
+        I made Vivafolia because I wanted an easier way to find festivals and events wherever I
+        travel.
+      </p>
+    </div>
+  </section>
+
+  <section class="narrow story">
+    <p>
+      Local festivals and events are what make my trips. They turn a good visit into one I remember.
+    </p>
+    <p>
+      But finding them is hard. The details are spread across dozens of websites and social media
+      posts, and it takes ages to piece together what’s on, and when.
+    </p>
+    <p>
+      So I built Vivafolia: one place where I can quickly see what’s happening where I’m going, and
+      plan my trip around it. Now it’s here for you too.
+    </p>
+  </section>
+
+  <section class="narrow how">
+    <h2>How I put it together</h2>
+    <ul>
+      {how.map((h) => (
+        <li>
+          <span class="icon" style={`background:${h.art.bg}`} aria-hidden="true">
+            <svg width="37" height="37" viewBox="0 0 48 48" set:html={h.art.svg} />
+          </span>
+          <p>
+            <b>{h.lead}</b>
+            {h.rest}
+          </p>
+        </li>
+      ))}
+    </ul>
+    <p class="privacy">
+      No cookies, no ads, no tracking. I only count visits anonymously, to see which listings are
+      useful. <a href="/privacy">Privacy ›</a>
+    </p>
+  </section>
+
+  <section class="narrow started">
+    <h2>Where I’ve started</h2>
+    <p>Six destinations for now, and I’ll add more as I go.</p>
+    <div class="chips">
+      {places.map(([name, slug]) => (
+        <a href={`/${slug}`}>{name}</a>
+      ))}
+    </div>
+    <a class="next" href="/contact?type=suggest">
+      Somewhere you’d like me to cover next? Tell me ›
+    </a>
+  </section>
+
+  <section class="narrow yours">
+    <div class="card">
+      <h2>Is one of these yours?</h2>
+      <p>
+        I’d love to hear from you. Listing is free. If something’s wrong, I’ll fix it; if you’d
+        rather not be listed, I’ll take it down. I reply within {SITE.replyWorkingDays} working
+        days.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/list-your-event">
+          List your event
+        </a>
+        <a class="ghost" href="/contact?type=correct">
+          Correct or claim a listing
+        </a>
+        <a class="plain" href="/contact?type=remove">
+          Ask me to remove one
+        </a>
+      </div>
+      <span class="mail">
+        Or just write to me at <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      </span>
+    </div>
+  </section>
+
+  <section class="narrow sign">
+    <p>Happy travels,</p>
+    <span>Angie</span>
+  </section>
+</PublicLayout>
+
+<style>
+  .narrow {
+    max-width: 760px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+    box-sizing: border-box;
+  }
+  .hero {
+    background: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-in {
+    padding-top: 64px;
+    padding-bottom: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    align-items: flex-start;
+  }
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .photo {
+    width: 132px;
+    height: 132px;
+    flex: none;
+    border-radius: 50%;
+    box-sizing: border-box;
+    box-shadow: 0 0 0 8px var(--muted);
+    object-fit: cover;
+  }
+  .ph {
+    background: var(--background);
+    border: 2px dashed var(--accent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .ph span {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+  .tiles {
+    display: flex;
+    gap: 8px;
+  }
+  .tile {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(44px, 6vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .lead {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+  }
+  .story {
+    padding-top: 56px;
+    padding-bottom: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .story p {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.7;
+  }
+  .how,
+  .started {
+    padding-bottom: 56px;
+    display: flex;
+    flex-direction: column;
+  }
+  .how {
+    gap: 22px;
+  }
+  .started {
+    gap: 16px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .how ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .how li {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .icon {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+  }
+  .how li p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .privacy {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+    background: var(--secondary-tint);
+    border-radius: 16px;
+    padding: 14px 18px;
+  }
+  .privacy a {
+    color: var(--secondary);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .started p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chips a {
+    border: 1px solid var(--input);
+    border-radius: 999px;
+    padding: 9px 16px;
+    text-decoration: none;
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .chips a:hover {
+    background: var(--muted);
+  }
+  .next {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  .yours {
+    padding-bottom: 64px;
+  }
+  .card {
+    background: var(--inverse);
+    color: var(--inverse-foreground);
+    border-radius: 28px;
+    padding: 36px 38px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card h2 {
+    color: var(--inverse-foreground);
+  }
+  .card p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--secondary-light);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .actions a {
+    text-decoration: none;
+    border-radius: 999px;
+  }
+  .primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .ghost {
+    border: 1px solid #7ea7a8;
+    color: var(--inverse-foreground);
+    padding: 12px 20px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .plain {
+    color: var(--secondary-light);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+  .mail {
+    font-size: 15px;
+    color: var(--secondary-light);
+  }
+  .mail a {
+    color: var(--primary-light);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .sign {
+    padding-bottom: 80px;
+  }
+  .sign p {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.6;
+  }
+  .sign span {
+    font-family: var(--font-display);
+    font-size: 34px;
+    color: var(--accent-text);
+  }
+</style>

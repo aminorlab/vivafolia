@@ -1,0 +1,118 @@
+---
+// /terms: prerendered (BRIEF §4). Plain-language, matching how the site actually works. Wording that still needs a
+// decision is marked on the page and listed in src/config/site.ts; it is highlighted until it is confirmed there.
+export const prerender = true;
+
+import LegalPage from '../layouts/LegalPage.astro';
+import Tbc from '../components/Tbc.astro';
+import { DECISIONS } from '../config/site';
+
+const toc = [
+  { id: 'what', label: 'What Vivafolia is' },
+  { id: 'check', label: 'Check before you go' },
+  { id: 'ranking', label: 'How listings are ordered' },
+  { id: 'sending', label: 'When you send something' },
+  { id: 'organisers', label: 'For organisers' },
+  { id: 'use', label: 'Using the site' },
+  { id: 'links', label: 'Links to other sites' },
+  { id: 'law', label: 'The law that applies' },
+  { id: 'changes', label: 'Changes to these terms' },
+];
+const short = [
+  'Vivafolia is a free guide. It doesn’t sell tickets or speak for any organiser.',
+  'Dates and prices can change. Always check the official site before you plan around something.',
+  'Lists are sorted by date. Anything paid for will be clearly labelled.',
+  'If you send something, it should be true to the best of your knowledge.',
+];
+---
+
+<LegalPage
+  title="Terms of use"
+  crumb="Terms"
+  intro="The rules for using Vivafolia, in plain words."
+  path="/terms"
+  toc={toc}
+  short={short}
+>
+  <section id="what">
+    <h2>What Vivafolia is</h2>
+    <p>
+      Vivafolia is a free guide to festivals and events for travellers. Listings are gathered from
+      official and public sources and written up in short form. Vivafolia isn’t affiliated with the
+      organisers it lists, doesn’t sell tickets or take bookings, and doesn’t speak for anyone
+      listed.
+    </p>
+  </section>
+  <section id="check">
+    <h2>Check before you go</h2>
+    <p>
+      I check every listing against an official source and show when it was last checked, but dates,
+      times, prices and plans can change, and events can be postponed or cancelled. Always confirm
+      with the official site before you book travel or plan around an event. To the extent the law
+      allows, Vivafolia isn’t responsible for losses caused by changes, mistakes in listings or
+      events that don’t go ahead. <Tbc d={DECISIONS.liability} />
+    </p>
+  </section>
+  <section id="ranking">
+    <h2>How listings are ordered</h2>
+    <p>
+      Lists are sorted by date, soonest first, and festivals and events use the same format. There
+      is no paid placement today. If that changes, anything paid for will be clearly labelled as
+      paid, and nobody can pay to change another listing’s details or have it removed.
+    </p>
+  </section>
+  <section id="sending">
+    <h2>When you send something</h2>
+    <p>
+      When you suggest an event, send a correction, claim a listing or ask for a removal, you
+      confirm it’s accurate to the best of your knowledge, and that you have the right to send
+      anything you include. Claims must come from someone who works for the event or can speak for
+      it.
+    </p>
+    <p>
+      I may use the facts you send to create or update listings, and I write the wording myself. I
+      may decline a suggestion, for example if it isn’t public or can’t be checked.
+    </p>
+    <p>
+      If you send photos, you confirm you own them or have permission to share them, and you allow
+      Vivafolia to show them with the credit you give. You can ask me to remove them at any time.
+    </p>
+  </section>
+  <section id="organisers">
+    <h2>For organisers</h2>
+    <p>
+      Listing and claiming are free. Claiming lets you confirm details and ask for a report on your
+      listing; it doesn’t let you edit listings directly or change their order. You can ask for a
+      correction or for your listing to be removed, and I’ll reply within 2 working days.
+    </p>
+  </section>
+  <section id="use">
+    <h2>Using the site</h2>
+    <p>
+      You’re welcome to use Vivafolia for your own trip planning and to share links to it. Please
+      don’t copy listings in bulk, scrape the site, or use the forms to send spam or misleading
+      information. The facts in listings are free for anyone to state; the site’s own text and
+      drawings belong to Vivafolia.
+    </p>
+  </section>
+  <section id="links">
+    <h2>Links to other sites</h2>
+    <p>
+      Listings link to official sites and maps that Vivafolia doesn’t control and isn’t responsible
+      for.
+    </p>
+  </section>
+  <section id="law">
+    <h2>The law that applies</h2>
+    <p>
+      These terms are governed by the laws of <Tbc d={DECISIONS.law} />.
+    </p>
+  </section>
+  <section id="changes">
+    <h2>Changes to these terms</h2>
+    <p>
+      If these terms change, the date at the top changes too. Using the site after that means you
+      accept the new version.
+    </p>
+  </section>
+</LegalPage>
