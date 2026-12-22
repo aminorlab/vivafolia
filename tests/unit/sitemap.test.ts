@@ -76,7 +76,9 @@ describe('getSitemapEntries', () => {
     await addListing({ id: 'one-off' });
     const paths = (await getSitemapEntries(env.DB)).map((e) => e.path);
     expect(paths).toContain('/');
-    expect(paths).toEqual(expect.arrayContaining(['/about', '/privacy', '/terms']));
+    expect(paths).toEqual(
+      expect.arrayContaining(['/list-your-event', '/about', '/privacy', '/terms']),
+    );
     expect(paths).toContain('/singapore');
     expect(paths).toContain('/japan');
     expect(paths.filter((p) => p === '/japan/snow')).toHaveLength(1);

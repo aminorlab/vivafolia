@@ -1,0 +1,1739 @@
+---
+// /list-your-event: prerendered (BRIEF §4), a launch-page look for organisers (prototype/list-your-event.html,
+// DESIGN.md "List your event"). It makes no promises about price, accounts or dates.
+// The pictures are small pure-CSS animations, so this page keeps the prototype's inline styles: that is what makes
+// each one match. Motion stops under prefers-reduced-motion (see the style block). The "I'd use this" picks are the
+// one interactive part, in the script at the bottom: they carry into /contact?type=early&want=self,page,...
+export const prerender = true;
+
+import PublicLayout from '../layouts/PublicLayout.astro';
+---
+
+<PublicLayout
+  title="List your festival or event on Vivafolia"
+  description="List your festival or event on Vivafolia. Travellers find it by place, month and category, with a link to your official site."
+  canonical="https://vivafolia.com/list-your-event"
+>
+  <div class="lye">
+    <section
+      class="vf-anim"
+      style="position: relative; overflow: hidden; background: #1B3A3E; color: #FFFEFC"
+    >
+      <span
+        aria-hidden="true"
+        style="position: absolute; right: -200px; top: -220px; width: 900px; height: 700px; border-radius: 50%; background: radial-gradient(closest-side, rgba(233, 130, 67, .32), rgba(233, 130, 67, 0)); animation: vfGlow 7s ease-in-out infinite"
+      ></span>
+      <span
+        aria-hidden="true"
+        style="position: absolute; left: -260px; bottom: -320px; width: 760px; height: 620px; border-radius: 50%; background: radial-gradient(closest-side, rgba(62, 138, 143, .35), rgba(62, 138, 143, 0))"
+      ></span>
+      <div
+        class="vf-hero-grid"
+        style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; position: relative; padding-top: 88px; padding-bottom: 96px"
+      >
+        <div style="display: flex; flex-direction: column; gap: 24px">
+          <span style="align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; background: rgba(255, 254, 252, .08); border: 1px solid rgba(212, 225, 224, .2); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: #F3BA96">
+            For organisers
+          </span>
+          <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(52px, 7.4vw, 112px); line-height: .94; letter-spacing: -.045em">
+            Your event.
+            <br />
+            <span style="background: linear-gradient(90deg, #F3BA96 0%, #E98243 45%, #D95D45 100%); -webkit-background-clip: text; background-clip: text; color: transparent">
+              Their next trip.
+            </span>
+          </h1>
+          <p style="margin: 0; font-size: 20px; line-height: 1.6; color: #D4E1E0; max-width: 520px">
+            Travellers use Vivafolia to find what’s on where they’re going. Put your festival or
+            event where they’re looking.
+          </p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 4px">
+            <a
+              href="/contact?type=suggest&own=yes"
+              style="display: inline-block; background: #E98243; color: #383238; border-radius: 999px; padding: 16px 28px; font-weight: 700; font-size: 17px; text-decoration: none"
+            >
+              Suggest your event
+            </a>
+            <a
+              href="/contact?type=claim"
+              style="display: inline-block; border: 1px solid rgba(212, 225, 224, .45); color: #FFFEFC; border-radius: 999px; padding: 15px 26px; font-weight: 700; font-size: 17px; text-decoration: none"
+            >
+              Claim a listing
+            </a>
+          </div>
+        </div>
+        <div
+          class="vf-anim vf-stack"
+          aria-label="How listings look"
+          style="position: relative; height: 540px"
+        >
+          <div style="position: absolute; left: 0%; top: 24px; width: 84%; z-index: 1; --r: -2.5deg; animation: vfTilt 6s ease-in-out 0s infinite">
+            <div style="display: flex; gap: 16px; align-items: center; padding: 16px 18px; background: #fff; color: #383238; border: 1px solid rgba(217, 93, 69, .24); border-radius: 22px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .25)">
+              <span
+                aria-hidden="true"
+                style="position: relative; width: 72px; height: 72px; flex: none; border-radius: 20px; overflow: hidden; background: #F8EBDD; color: #244B50"
+              >
+                <svg
+                  width="84"
+                  height="84"
+                  viewBox="0 0 48 48"
+                  style="position: absolute; left: -6px; top: -6px; opacity: .35"
+                >
+                  <path d="M24 3v5" stroke="#D95D45" stroke-width="2" stroke-linecap="round"></path>
+                  <path d="M9 17 Q24 6 39 17Z" fill="#D95D45"></path>
+                  <rect x="15" y="17" width="18" height="7" fill="#E98243"></rect>
+                  <path d="M5 29 Q24 18 43 29Z" fill="#D95D45"></path>
+                  <rect x="11" y="29" width="26" height="11" fill="#E98243"></rect>
+                  <rect x="21" y="32" width="6" height="8" rx="3" fill="#244B50"></rect>
+                  <rect x="4" y="40" width="40" height="3" rx="1.5" fill="#244B50"></rect>
+                </svg>
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; line-height: 1; font-weight: 600">
+                    22
+                  </span>
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em">JAN</span>
+                </span>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+                  Religious festival
+                </span>
+                <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 21px; line-height: 1.15">
+                  Thaipusam at Batu Caves
+                </span>
+                <span style="font-size: 14px; line-height: 1.45; color: #244B50">
+                  Devotees climb the 272 steps to the temple cave.
+                </span>
+                <span style="font-size: 13px; color: #244B50">
+                  Fri 22 Jan 2027 · Batu Caves · Free
+                </span>
+                <span style="font-size: 12px; color: #244B50">
+                  From malaysia.travel · checked 27 Nov{' '}
+                  <span style="color: #286C70; font-weight: 700; text-decoration: none; margin-left: 6px">
+                    Official site ↗
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div style="position: absolute; left: 16%; top: 200px; width: 84%; z-index: 2; --r: 2deg; animation: vfTilt 6s ease-in-out 0.8s infinite">
+            <div style="display: flex; gap: 16px; align-items: center; padding: 16px 18px; background: #fff; color: #383238; border: 1px solid rgba(217, 93, 69, .24); border-radius: 22px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .25)">
+              <span
+                aria-hidden="true"
+                style="position: relative; width: 72px; height: 72px; flex: none; border-radius: 20px; overflow: hidden; background: #D4E1E0; color: #244B50"
+              >
+                <svg
+                  width="84"
+                  height="84"
+                  viewBox="0 0 48 48"
+                  style="position: absolute; left: -6px; top: -6px; opacity: .35"
+                >
+                  <g fill="#D95D45">
+                    <circle cx="14" cy="9" r="4"></circle>
+                    <circle cx="20" cy="14" r="4"></circle>
+                    <circle cx="18" cy="21" r="4"></circle>
+                    <circle cx="10" cy="21" r="4"></circle>
+                    <circle cx="8" cy="14" r="4"></circle>
+                  </g>
+                  <circle cx="14" cy="16" r="3" fill="#F3BA96"></circle>
+                  <g stroke="#286C70" stroke-width="2" stroke-linecap="round">
+                    <path d="M36 15v18M27 24h18M29.6 17.6l12.8 12.8M42.4 17.6l-12.8 12.8"></path>
+                  </g>
+                  <path d="M7 43c2-9 9-13 17-13-1 8-8 13-17 13z" fill="#E98243"></path>
+                  <path d="M8 42l11-8" stroke="#D4E1E0" stroke-width="1.4"></path>
+                </svg>
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; line-height: 1; font-weight: 600">
+                    4
+                  </span>
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em">FEB</span>
+                </span>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+                  Winter festival
+                </span>
+                <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 21px; line-height: 1.15">
+                  Sapporo Snow Festival
+                </span>
+                <span style="font-size: 14px; line-height: 1.45; color: #244B50">
+                  Giant snow and ice sculptures across the city.
+                </span>
+                <span style="font-size: 13px; color: #244B50">
+                  4 – 11 Feb 2027 · Sapporo · Free
+                </span>
+                <span style="font-size: 12px; color: #244B50">
+                  From snowfes.com · checked 27 Nov{' '}
+                  <span style="color: #286C70; font-weight: 700; text-decoration: none; margin-left: 6px">
+                    Official site ↗
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div style="position: absolute; left: 4%; top: 376px; width: 84%; z-index: 3; --r: -1.5deg; animation: vfTilt 6s ease-in-out 1.6s infinite">
+            <div style="display: flex; gap: 16px; align-items: center; padding: 16px 18px; background: #fff; color: #383238; border: 1px solid rgba(217, 93, 69, .24); border-radius: 22px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .25)">
+              <span
+                aria-hidden="true"
+                style="position: relative; width: 72px; height: 72px; flex: none; border-radius: 20px; overflow: hidden; background: #E98243; color: #fff"
+              >
+                <svg
+                  width="84"
+                  height="84"
+                  viewBox="0 0 48 48"
+                  style="position: absolute; left: -6px; top: -6px; opacity: .35"
+                >
+                  <g fill="#F8EBDD">
+                    <circle cx="15" cy="34" r="5"></circle>
+                    <circle cx="33" cy="30" r="5"></circle>
+                  </g>
+                  <path d="M20 34V12l18-4v22" fill="none" stroke="#F8EBDD" stroke-width="3"></path>
+                  <path d="M20 17l18-4" stroke="#F8EBDD" stroke-width="3"></path>
+                </svg>
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; line-height: 1; font-weight: 600">
+                    20
+                  </span>
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em">FEB</span>
+                </span>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #244B50">
+                  Concert
+                </span>
+                <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 21px; line-height: 1.15">
+                  Symphony in the Gardens
+                </span>
+                <span style="font-size: 14px; line-height: 1.45; color: #244B50">
+                  The Singapore Symphony Orchestra by the lake.
+                </span>
+                <span style="font-size: 13px; color: #244B50">
+                  Sat 20 Feb 2027 · Botanic Gardens · Free
+                </span>
+                <span style="font-size: 12px; color: #244B50">
+                  From sso.org.sg · checked 27 Nov{' '}
+                  <span style="color: #286C70; font-weight: 700; text-decoration: none; margin-left: 6px">
+                    Official site ↗
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div
+            class="vf-chipf"
+            style="position: absolute; right: 0; top: 0; z-index: 4; animation: vfFloat 3.6s ease-in-out infinite"
+          >
+            <span style="display: inline-flex; gap: 7px; align-items: center; background: #E5ECEB; color: #244B50; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, .45)">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5L20 7"></path>
+              </svg>
+              Details confirmed by the organiser
+            </span>
+          </div>
+          <div
+            class="vf-chipf"
+            style="position: absolute; left: 0; top: 352px; z-index: 4; animation: vfFloat 4.2s ease-in-out .6s infinite"
+          >
+            <span style="display: inline-flex; gap: 7px; align-items: center; background: #244B50; color: #FFFEFC; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, .45)">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"></path>
+                <path d="M5 19l7-7"></path>
+              </svg>
+              Sustainability efforts · in the works
+            </span>
+          </div>
+          <div
+            class="vf-chipf"
+            style="position: absolute; right: 0; bottom: -6px; z-index: 4; animation: vfFloat 3.8s ease-in-out 1.2s infinite"
+          >
+            <span style="display: inline-flex; gap: 7px; align-items: center; background: #E98243; color: #383238; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 16px 30px -12px rgba(0, 0, 0, .45)">
+              Official site ↗
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section
+      aria-label="Some of the festivals on Vivafolia"
+      class="vf-anim"
+      style="background: #F8EBDD; border-bottom: 1px solid rgba(217, 93, 69, .24); overflow: hidden; padding: 26px 0"
+    >
+      <div style="display: flex; width: max-content; animation: vfMarq 60s linear infinite">
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Sapporo Snow Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Japan
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Thaipusam at Batu Caves
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Malaysia
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Songkran
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Thailand
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Seoul Lantern Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            South Korea
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Christmas on A Great Street
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Singapore
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Otaru Snow Light Path
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Japan
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Borneo Cultural Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Malaysia
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Chiang Mai Flower Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Thailand
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Hwacheon Sancheoneo Ice Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            South Korea
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Singapore Art Week
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Singapore
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Sapporo Snow Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Japan
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Thaipusam at Batu Caves
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Malaysia
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Songkran
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Thailand
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Seoul Lantern Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            South Korea
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Christmas on A Great Street
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Singapore
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Otaru Snow Light Path
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Japan
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Borneo Cultural Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Malaysia
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Chiang Mai Flower Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Thailand
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Hwacheon Sancheoneo Ice Festival
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            South Korea
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+        <span style="display: inline-flex; gap: 10px; align-items: baseline; padding: 0 28px; white-space: nowrap">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 600; color: #383238">
+            Singapore Art Week
+          </span>
+          <span style="font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #B95442">
+            Singapore
+          </span>
+          <span aria-hidden="true" style="color: #E98243; padding-left: 18px">
+            ✦
+          </span>
+        </span>
+      </div>
+    </section>
+    <section
+      aria-labelledby="how-h"
+      style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; padding-top: 96px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 36px"
+    >
+      <h2
+        id="how-h"
+        style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.04em; max-width: 900px"
+      >
+        Three steps.{' '}
+        <span style="color: #286C70; font-style: italic; font-weight: 500">That’s it.</span>
+      </h2>
+      <ol class="vf-steps" style="list-style: none; margin: 0; padding: 0">
+        <li style="display: flex; flex-direction: column; gap: 14px; background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 28px; padding: 16px 16px 24px">
+          <div
+            class="vf-anim"
+            style="position: relative; height: 170px; border-radius: 22px; overflow: hidden; background: #F8EBDD; display: flex; align-items: center; justify-content: center"
+          >
+            <div style="width: 84%; display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 999px; padding: 8px 8px 8px 16px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .35)">
+              <span style="flex: 1; min-width: 0; display: flex; align-items: center; font-size: 14px; color: #244B50; overflow: hidden">
+                <span style="display: inline-block; overflow: hidden; white-space: nowrap; width: 23ch; animation: vfType2 4.5s steps(23) infinite">
+                  https://www.snowfes.com
+                </span>
+                <span style="display: inline-block; width: 2px; height: 16px; background: #E98243; animation: vfCaret 1s step-end infinite"></span>
+              </span>
+              <span style="width: 34px; height: 34px; flex: none; border-radius: 50%; background: #383238; color: #fff; display: grid; place-items: center">
+                →
+              </span>
+            </div>
+          </div>
+          <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px; font-weight: 700; color: #E98243">
+              01
+            </span>
+            <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.01em">
+              Send the link
+            </b>
+            <span style="font-size: 15px; line-height: 1.6; color: #244B50">
+              Your official page, with the dates and place.
+            </span>
+          </div>
+        </li>
+        <li style="display: flex; flex-direction: column; gap: 14px; background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 28px; padding: 16px 16px 24px">
+          <div
+            class="vf-anim"
+            style="position: relative; height: 170px; border-radius: 22px; overflow: hidden; background: #F8EBDD; display: flex; align-items: center; justify-content: center"
+          >
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <span style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 600">
+                <span style="width: 22px; height: 22px; border-radius: 50%; background: #286C70; color: #fff; display: grid; place-items: center; animation: vfTick 4s ease-out 0s infinite both">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7"></path>
+                  </svg>
+                </span>
+                Dates, in local time
+              </span>
+              <span style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 600">
+                <span style="width: 22px; height: 22px; border-radius: 50%; background: #286C70; color: #fff; display: grid; place-items: center; animation: vfTick 4s ease-out 0.5s infinite both">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7"></path>
+                  </svg>
+                </span>
+                Place, with a map
+              </span>
+              <span style="display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 600">
+                <span style="width: 22px; height: 22px; border-radius: 50%; background: #286C70; color: #fff; display: grid; place-items: center; animation: vfTick 4s ease-out 1s infinite both">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7"></path>
+                  </svg>
+                </span>
+                Price, as you publish it
+              </span>
+            </div>
+          </div>
+          <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px; font-weight: 700; color: #E98243">
+              02
+            </span>
+            <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.01em">
+              I check it
+            </b>
+            <span style="font-size: 15px; line-height: 1.6; color: #244B50">
+              Every fact, against your page. Then I write it up.
+            </span>
+          </div>
+        </li>
+        <li style="display: flex; flex-direction: column; gap: 14px; background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 28px; padding: 16px 16px 24px">
+          <div
+            class="vf-anim"
+            style="position: relative; height: 170px; border-radius: 22px; overflow: hidden; background: #F8EBDD; display: flex; align-items: center; justify-content: center"
+          >
+            <div style="width: 86%; display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 18px; padding: 12px 14px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .35); animation: vfSlide 4s ease-out infinite both">
+              <span
+                aria-hidden="true"
+                style="position: relative; width: 52px; height: 52px; flex: none; border-radius: 20px; overflow: hidden; background: #D4E1E0; color: #244B50"
+              >
+                <svg
+                  width="64"
+                  height="64"
+                  viewBox="0 0 48 48"
+                  style="position: absolute; left: -6px; top: -6px; opacity: .35"
+                >
+                  <g fill="#D95D45">
+                    <circle cx="14" cy="9" r="4"></circle>
+                    <circle cx="20" cy="14" r="4"></circle>
+                    <circle cx="18" cy="21" r="4"></circle>
+                    <circle cx="10" cy="21" r="4"></circle>
+                    <circle cx="8" cy="14" r="4"></circle>
+                  </g>
+                  <circle cx="14" cy="16" r="3" fill="#F3BA96"></circle>
+                  <g stroke="#286C70" stroke-width="2" stroke-linecap="round">
+                    <path d="M36 15v18M27 24h18M29.6 17.6l12.8 12.8M42.4 17.6l-12.8 12.8"></path>
+                  </g>
+                  <path d="M7 43c2-9 9-13 17-13-1 8-8 13-17 13z" fill="#E98243"></path>
+                  <path d="M8 42l11-8" stroke="#D4E1E0" stroke-width="1.4"></path>
+                </svg>
+                <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; line-height: 1; font-weight: 600">
+                    4
+                  </span>
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em">FEB</span>
+                </span>
+              </span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <b style="font-size: 15px">Sapporo Snow Festival</b>
+                <span style="font-size: 12px; color: #244B50">4 – 11 Feb 2027 · Sapporo</span>
+              </span>
+              <span style="background: #E98243; color: #383238; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700">
+                Live
+              </span>
+            </div>
+          </div>
+          <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px; font-weight: 700; color: #E98243">
+              03
+            </span>
+            <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.01em">
+              It’s live
+            </b>
+            <span style="font-size: 15px; line-height: 1.6; color: #244B50">
+              Travellers find it next to everything else on that week.
+            </span>
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section
+      aria-labelledby="show-h"
+      style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; padding-top: 72px; padding-bottom: 96px; display: flex; flex-direction: column; gap: 32px"
+    >
+      <h2
+        id="show-h"
+        style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(40px, 5.4vw, 76px); line-height: 1; letter-spacing: -.04em"
+      >
+        Wherever they look,{' '}
+        <span style="background: linear-gradient(90deg, #F3BA96 0%, #E98243 45%, #D95D45 100%); -webkit-background-clip: text; background-clip: text; color: transparent">
+          there it is.
+        </span>
+      </h2>
+      <div class="vf-show">
+        <div
+          class="big vf-anim"
+          style="position: relative; overflow: hidden; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px; min-height: 300px; box-sizing: border-box; background: #fff; border: 1px solid rgba(217, 93, 69, .24)"
+        >
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #B95442">
+            On Vivafolia
+          </span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(28px, 3vw, 40px); line-height: 1.2; letter-spacing: -.02em">
+            Show me{' '}
+            <span style="color: #D95D45; border-bottom: 2px dashed rgba(217, 93, 69, .55)">
+              lights
+            </span>{' '}
+            in{' '}
+            <span style="color: #D95D45; border-bottom: 2px dashed rgba(217, 93, 69, .55)">
+              Japan
+            </span>
+            ,{' '}
+            <span style="color: #D95D45; border-bottom: 2px dashed rgba(217, 93, 69, .55)">
+              in February
+            </span>
+            .
+          </span>
+          <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+            <div style="animation: vfSlide 5s ease-out infinite both">
+              <div style="display: flex; gap: 16px; align-items: center; padding: 16px 18px; background: #fff; color: #383238; border: 1px solid rgba(217, 93, 69, .24); border-radius: 22px; box-shadow: 0 18px 40px -24px rgba(56, 50, 56, .25)">
+                <span
+                  aria-hidden="true"
+                  style="position: relative; width: 72px; height: 72px; flex: none; border-radius: 20px; overflow: hidden; background: #244B50; color: #fff"
+                >
+                  <svg
+                    width="84"
+                    height="84"
+                    viewBox="0 0 48 48"
+                    style="position: absolute; left: -6px; top: -6px; opacity: .35"
+                  >
+                    <path
+                      d="M4 14 Q24 30 44 14"
+                      fill="none"
+                      stroke="#3E6B70"
+                      stroke-width="1.6"
+                    ></path>
+                    <g fill="#F3BA96">
+                      <circle cx="11" cy="21" r="3.2"></circle>
+                      <circle cx="20" cy="25" r="3.2"></circle>
+                      <circle cx="29" cy="25" r="3.2"></circle>
+                      <circle cx="38" cy="21" r="3.2"></circle>
+                    </g>
+                    <path
+                      d="M4 30 Q24 46 44 30"
+                      fill="none"
+                      stroke="#3E6B70"
+                      stroke-width="1.6"
+                    ></path>
+                    <g fill="#F6CDB2">
+                      <circle cx="15" cy="39" r="2.6"></circle>
+                      <circle cx="33" cy="39" r="2.6"></circle>
+                    </g>
+                  </svg>
+                  <span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+                    <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; line-height: 1; font-weight: 600">
+                      6
+                    </span>
+                    <span style="font-size: 11px; font-weight: 700; letter-spacing: .14em">
+                      FEB
+                    </span>
+                  </span>
+                </span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #244B50">
+                    Snow light-up
+                  </span>
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 21px; line-height: 1.15">
+                    Otaru Snow Light Path
+                  </span>
+                  <span style="font-size: 14px; line-height: 1.45; color: #244B50">
+                    Candles and snow lanterns along the old canal.
+                  </span>
+                  <span style="font-size: 13px; color: #244B50">
+                    6 – 13 Feb 2027 · Otaru · Free
+                  </span>
+                  <span style="font-size: 12px; color: #244B50">
+                    From otaru.gr.jp · checked 27 Nov{' '}
+                    <span style="color: #286C70; font-weight: 700; text-decoration: none; margin-left: 6px">
+                      Official site ↗
+                    </span>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="position: relative; overflow: hidden; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px; min-height: 300px; box-sizing: border-box; background: #F8EBDD">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #B95442">
+            Its country page
+          </span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 600; line-height: 1.15">
+            Festivals &amp; events in Japan
+          </span>
+          <div style="margin-top: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: rgba(255,254,252,.4); color: #383238">
+              <b style="font-size: 12px">Dec</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">–</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: #FFFEFC; color: #383238">
+              <b style="font-size: 12px">Jan</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">1</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: #D95D45; color: #fff">
+              <b style="font-size: 12px">Feb</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">2</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: rgba(255,254,252,.4); color: #383238">
+              <b style="font-size: 12px">Mar</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">–</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: rgba(255,254,252,.4); color: #383238">
+              <b style="font-size: 12px">Apr</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">–</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: rgba(255,254,252,.4); color: #383238">
+              <b style="font-size: 12px">May</b>
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px">–</span>
+            </span>
+          </div>
+          <span style="font-size: 13px; color: #244B50">
+            A month-by-month calendar for every country.
+          </span>
+        </div>
+        <div
+          class="vf-anim"
+          style="position: relative; overflow: hidden; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px; min-height: 300px; box-sizing: border-box; background: #244B50; color: #FFFEFC"
+        >
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #B95442; color: #F3BA96">
+            Its own page
+          </span>
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -.02em">
+            Sapporo Snow Festival{' '}
+            <span style="font-style: italic; font-weight: 500; color: #F3BA96">2027</span>
+          </span>
+          <span style="font-size: 14px; color: #D4E1E0">
+            Dates, times, map, quick answers, and a link to you.
+          </span>
+          <span style="margin-top: auto; align-self: flex-start; background: #E98243; color: #383238; border-radius: 999px; padding: 10px 18px; font-weight: 700; font-size: 14px; animation: vfFloat 3.4s ease-in-out infinite">
+            Official site ↗
+          </span>
+        </div>
+        <div
+          class="full"
+          style="position: relative; overflow: hidden; border-radius: 28px; padding: 26px; display: flex; flex-direction: column; gap: 14px; min-height: 300px; box-sizing: border-box; min-height: 0; background: #1B3A3E; color: #FFFEFC; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 24px 40px"
+        >
+          <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #B95442; color: #F3BA96">
+              Built to be found
+            </span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(26px, 2.6vw, 34px); font-weight: 600; line-height: 1.15; max-width: 520px">
+              Every listing has its own page, written so search engines and AI assistants can
+              understand it.
+            </span>
+          </div>
+          <div style="flex: 1 1 420px; background: #FFFEFC; color: #383238; border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; max-width: 560px">
+            <span style="font-size: 12px; color: #244B50">
+              vivafolia.com › japan › sapporo-snow-festival
+            </span>
+            <span style="font-size: 18px; font-weight: 600; color: #286C70">
+              Sapporo Snow Festival 2027: dates, times &amp; map
+            </span>
+            <span style="font-size: 13px; line-height: 1.5; color: #244B50">
+              4 – 11 Feb 2027 at Odori Park, Susukino and Tsudome, Sapporo. Free. Opening hours, map
+              and what to see.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section
+      id="works"
+      aria-labelledby="wish-h"
+      class="vf-anim"
+      style="position: relative; overflow: hidden; background: #1B3A3E; color: #FFFEFC"
+    >
+      <span
+        aria-hidden="true"
+        style="position: absolute; left: 50%; top: -260px; width: 900px; height: 520px; margin-left: -450px; border-radius: 50%; background: radial-gradient(closest-side, rgba(233, 130, 67, .35), rgba(233, 130, 67, 0)); animation: vfGlow 6s ease-in-out infinite"
+      ></span>
+      <div style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; position: relative; padding-top: 80px; padding-bottom: 80px; display: flex; flex-direction: column; gap: 36px">
+        <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px">
+          <span style="display: inline-flex; gap: 8px; align-items: center; background: rgba(255, 254, 252, .08); border: 1px solid rgba(212, 225, 224, .2); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: #F3BA96">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"></path>
+            </svg>
+            Planned for organisers
+          </span>
+          <h2
+            id="wish-h"
+            style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(44px, 6.4vw, 92px); line-height: .98; letter-spacing: -.04em"
+          >
+            In the{' '}
+            <span style="background: linear-gradient(90deg, #F3BA96 0%, #E98243 45%, #D95D45 100%); -webkit-background-clip: text; background-clip: text; color: transparent">
+              works.
+            </span>
+          </h2>
+          <p style="margin: 0; font-size: 19px; line-height: 1.6; color: #D4E1E0; max-width: 620px">
+            What I’m building next for organisers. Tap the ones you’d use, and you’ll be first to
+            try them.
+          </p>
+        </div>
+        <div class="vf-wish-grid">
+          <article style="background: rgba(255, 254, 252, .05); border: 1px solid rgba(212, 225, 224, .16); border-radius: 28px; padding: 16px 16px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div
+              class="vf-anim"
+              style="position: relative; height: 180px; border-radius: 20px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, rgba(233, 130, 67, .16), rgba(0, 0, 0, .18) 60%); display: flex; align-items: center; justify-content: center"
+            >
+              <div style="width: 78%; max-width: 300px; background: #FFFEFC; color: #383238; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 20px 40px -18px rgba(0,0,0,.5)">
+                <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #B95442">
+                  NEW LISTING
+                </span>
+                <span style="font-size: 11px; color: #244B50">Event name</span>
+                <span style="display: flex; align-items: center; border: 1px solid rgba(36,75,80,.25); border-radius: 9px; padding: 6px 9px; font-size: 14px; font-weight: 600">
+                  <span style="display: inline-block; overflow: hidden; white-space: nowrap; width: 12ch; animation: vfType 4s steps(12) infinite">
+                    Lantern Walk
+                  </span>
+                  <span style="display: inline-block; width: 2px; height: 16px; background: #E98243; margin-left: 1px; animation: vfCaret 1s step-end infinite"></span>
+                </span>
+                <span style="display: flex; gap: 8px">
+                  <span style="flex: 1; border: 1px solid rgba(36,75,80,.25); border-radius: 9px; padding: 6px 9px; font-size: 12px; color: #244B50">
+                    12 – 14 Mar
+                  </span>
+                  <span style="background: #E98243; color: #383238; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700">
+                    Publish
+                  </span>
+                </span>
+              </div>
+            </div>
+            <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 8px">
+              <span style="align-self: flex-start; border: 1px solid rgba(243, 186, 150, .5); color: #F3BA96; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em">
+                PLANNED
+              </span>
+              <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -.01em; color: #FFFEFC">
+                List it yourself
+              </h3>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #D4E1E0">
+                Add your events and keep them up to date yourself, whenever plans change.
+              </p>
+              <button
+                type="button"
+                data-want="self"
+                data-state="off"
+                aria-pressed="false"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 1px solid rgba(212, 225, 224, .45); background: none; color: #FFFEFC; border-radius: 999px; padding: 9px 15px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                I’d use this
+              </button>
+              <button
+                type="button"
+                data-want="self"
+                data-state="on"
+                aria-pressed="true"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 0; background: #E98243; color: #383238; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; display: none; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7"></path>
+                </svg>
+                Count me in
+              </button>
+            </div>
+          </article>
+          <article style="background: rgba(255, 254, 252, .05); border: 1px solid rgba(212, 225, 224, .16); border-radius: 28px; padding: 16px 16px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div
+              class="vf-anim"
+              style="position: relative; height: 180px; border-radius: 20px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, rgba(233, 130, 67, .16), rgba(0, 0, 0, .18) 60%); display: flex; align-items: center; justify-content: center"
+            >
+              <div style="width: 82%; max-width: 320px; border-radius: 16px; overflow: hidden; background: #FFFEFC; box-shadow: 0 20px 40px -18px rgba(0,0,0,.55); animation: vfFloat 4.2s ease-in-out infinite">
+                <div style="position: relative; height: 84px; background: linear-gradient(135deg, #3E8A8F 0%, #244B50 55%, #D95D45 140%); padding: 12px 14px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end">
+                  <span
+                    aria-hidden="true"
+                    style="position: absolute; right: 12px; top: 10px; display: flex; gap: 5px"
+                  >
+                    <span style="width: 22px; height: 22px; border-radius: 6px; background: #F3BA96; border: 1.5px solid rgba(255,254,252,.8)"></span>
+                    <span style="width: 22px; height: 22px; border-radius: 6px; background: #D4E1E0; border: 1.5px solid rgba(255,254,252,.8)"></span>
+                    <span style="width: 22px; height: 22px; border-radius: 6px; background: #E98243; border: 1.5px solid rgba(255,254,252,.8)"></span>
+                  </span>
+                  <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 18px; color: #FFFEFC; letter-spacing: -.02em">
+                    Lantern Walk <i style="font-weight: 500; color: #F3BA96">2027</i>
+                  </span>
+                </div>
+                <div style="padding: 10px 14px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span style="display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-size: 11px; color: #244B50">12 – 14 Mar · Riverside</span>
+                    <span style="display: inline-flex; gap: 4px; align-items: center; font-size: 10px; font-weight: 700; color: #286C70">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="6" width="18" height="14" rx="3"></rect>
+                        <circle cx="12" cy="13" r="3.5"></circle>
+                        <path d="M8 6l2-3h4l2 3"></path>
+                      </svg>
+                      Your photos · your tips
+                    </span>
+                  </span>
+                  <span style="background: #E98243; color: #383238; border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 0 rgba(233,130,67,.6); animation: vfPulse 2.2s ease-out infinite">
+                    Book ↗
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 8px">
+              <span style="align-self: flex-start; border: 1px solid rgba(243, 186, 150, .5); color: #F3BA96; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em">
+                PLANNED
+              </span>
+              <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -.01em; color: #FFFEFC">
+                Your own feature page
+              </h3>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #D4E1E0">
+                A photo-led page for your event, with your photos and tips and, where it fits, a way
+                to book. Same address travellers already find.
+              </p>
+              <button
+                type="button"
+                data-want="page"
+                data-state="off"
+                aria-pressed="false"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 1px solid rgba(212, 225, 224, .45); background: none; color: #FFFEFC; border-radius: 999px; padding: 9px 15px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                I’d use this
+              </button>
+              <button
+                type="button"
+                data-want="page"
+                data-state="on"
+                aria-pressed="true"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 0; background: #E98243; color: #383238; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; display: none; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7"></path>
+                </svg>
+                Count me in
+              </button>
+            </div>
+          </article>
+          <article style="background: rgba(255, 254, 252, .05); border: 1px solid rgba(212, 225, 224, .16); border-radius: 28px; padding: 16px 16px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div
+              class="vf-anim"
+              style="position: relative; height: 180px; border-radius: 20px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, rgba(233, 130, 67, .16), rgba(0, 0, 0, .18) 60%); display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 18px; box-sizing: border-box"
+            >
+              <span style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+                <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #F3BA96">
+                  DECLARED BY THE ORGANISER
+                </span>
+                <span style="display: inline-flex; gap: 6px; align-items: center; background: rgba(212,225,224,.14); border: 1px solid rgba(212,225,224,.28); color: #FFFEFC; border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; animation: vfFloat 3.6s ease-in-out 0s infinite">
+                  <span style="color: #D4E1E0; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  Refill stations
+                </span>
+                <span style="display: inline-flex; gap: 6px; align-items: center; background: rgba(212,225,224,.14); border: 1px solid rgba(212,225,224,.28); color: #FFFEFC; border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; animation: vfFloat 3.6s ease-in-out 0.4s infinite">
+                  <span style="color: #D4E1E0; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  Shuttle from the station
+                </span>
+                <span style="display: inline-flex; gap: 6px; align-items: center; background: rgba(212,225,224,.14); border: 1px solid rgba(212,225,224,.28); color: #FFFEFC; border-radius: 999px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; white-space: nowrap; animation: vfFloat 3.6s ease-in-out 0.8s infinite">
+                  <span style="color: #D4E1E0; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  Reusable cups
+                </span>
+              </span>
+              <span style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+                <span style="position: relative; width: 78px; height: 78px; border-radius: 50%; background: conic-gradient(#E98243 0 78%, rgba(212,225,224,.18) 78% 100%); display: grid; place-items: center; animation: vfFloat 4s ease-in-out .2s infinite">
+                  <span style="width: 62px; height: 62px; border-radius: 50%; background: #1B3A3E; color: #D4E1E0; display: grid; place-items: center">
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"></path>
+                      <path d="M5 19l7-7"></path>
+                    </svg>
+                  </span>
+                </span>
+                <span style="font-size: 11px; font-weight: 700; color: #FFFEFC">Independently</span>
+                <span style="font-size: 11px; font-weight: 700; color: #FFFEFC; margin-top: -6px">
+                  assessed
+                </span>
+              </span>
+            </div>
+            <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 8px">
+              <span style="align-self: flex-start; border: 1px solid rgba(243, 186, 150, .5); color: #F3BA96; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em">
+                PLANNED
+              </span>
+              <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -.01em; color: #FFFEFC">
+                Show your sustainability efforts
+              </h3>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #D4E1E0">
+                Tell travellers what you’re doing, like refill stations or a shuttle from the
+                station. Or have an independent partner assess your event and show the result.
+              </p>
+              <button
+                type="button"
+                data-want="green"
+                data-state="off"
+                aria-pressed="false"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 1px solid rgba(212, 225, 224, .45); background: none; color: #FFFEFC; border-radius: 999px; padding: 9px 15px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                I’d use this
+              </button>
+              <button
+                type="button"
+                data-want="green"
+                data-state="on"
+                aria-pressed="true"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 0; background: #E98243; color: #383238; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; display: none; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7"></path>
+                </svg>
+                Count me in
+              </button>
+            </div>
+          </article>
+          <article style="background: rgba(255, 254, 252, .05); border: 1px solid rgba(212, 225, 224, .16); border-radius: 28px; padding: 16px 16px 22px; display: flex; flex-direction: column; gap: 14px">
+            <div
+              class="vf-anim"
+              style="position: relative; height: 180px; border-radius: 20px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, rgba(233, 130, 67, .16), rgba(0, 0, 0, .18) 60%); display: flex; align-items: center; justify-content: center; flex-direction: column; align-items: stretch; gap: 8px; padding: 16px 20px; box-sizing: border-box"
+            >
+              <span style="display: flex; flex-wrap: wrap; gap: 6px">
+                <span style="display: inline-flex; gap: 5px; align-items: center; border: 1px solid rgba(212,225,224,.35); color: #FFFEFC; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700">
+                  <span style="color: #F3BA96; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  English info
+                </span>
+                <span style="display: inline-flex; gap: 5px; align-items: center; border: 1px solid rgba(212,225,224,.35); color: #FFFEFC; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700">
+                  <span style="color: #F3BA96; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  Cards accepted
+                </span>
+                <span style="display: inline-flex; gap: 5px; align-items: center; border: 1px solid rgba(212,225,224,.35); color: #FFFEFC; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700">
+                  <span style="color: #F3BA96; display: inline-flex">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12l5 5L20 7"></path>
+                    </svg>
+                  </span>
+                  Step-free
+                </span>
+              </span>
+              <span style="font-size: 10px; font-weight: 700; letter-spacing: .14em; color: #F3BA96; margin-top: 2px">
+                NEARBY
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; background: #FFFEFC; color: #383238; border-radius: 10px; padding: 6px 9px; font-size: 12px; animation: vfSlide2 4.5s ease-in-out 0s infinite both">
+                <span style="font-size: 9.5px; font-weight: 700; letter-spacing: .12em; color: #B95442; width: 30px">
+                  DO
+                </span>
+                <b style="font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+                  Night market by the river
+                </b>
+                <span style="color: #244B50">4 min</span>
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; background: #FFFEFC; color: #383238; border-radius: 10px; padding: 6px 9px; font-size: 12px; animation: vfSlide2 4.5s ease-in-out 0.35s infinite both">
+                <span style="font-size: 9.5px; font-weight: 700; letter-spacing: .12em; color: #B95442; width: 30px">
+                  EAT
+                </span>
+                <b style="font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+                  Noodle bar on Canal St
+                </b>
+                <span style="color: #244B50">6 min</span>
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; background: #FFFEFC; color: #383238; border-radius: 10px; padding: 6px 9px; font-size: 12px; animation: vfSlide2 4.5s ease-in-out 0.7s infinite both">
+                <span style="font-size: 9.5px; font-weight: 700; letter-spacing: .12em; color: #B95442; width: 30px">
+                  STAY
+                </span>
+                <b style="font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">
+                  Guesthouse near the gate
+                </b>
+                <span style="color: #244B50">9 min</span>
+              </span>
+            </div>
+            <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 8px">
+              <span style="align-self: flex-start; border: 1px solid rgba(243, 186, 150, .5); color: #F3BA96; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em">
+                PLANNED
+              </span>
+              <h3 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -.01em; color: #FFFEFC">
+                Help them plan the trip
+              </h3>
+              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #D4E1E0">
+                Add what visitors need to know, like English info or card payment, and help them
+                find what to do, eat and stay nearby.
+              </p>
+              <button
+                type="button"
+                data-want="trip"
+                data-state="off"
+                aria-pressed="false"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 1px solid rgba(212, 225, 224, .45); background: none; color: #FFFEFC; border-radius: 999px; padding: 9px 15px; font-size: 14px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                I’d use this
+              </button>
+              <button
+                type="button"
+                data-want="trip"
+                data-state="on"
+                aria-pressed="true"
+                style="font-family: inherit; cursor: pointer; align-self: flex-start; border: 0; background: #E98243; color: #383238; border-radius: 999px; padding: 10px 16px; font-size: 14px; font-weight: 700; display: none; gap: 7px; align-items: center"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7"></path>
+                </svg>
+                Count me in
+              </button>
+            </div>
+          </article>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; justify-content: space-between; background: rgba(255, 254, 252, .07); border: 1px solid rgba(212, 225, 224, .18); border-radius: 24px; padding: 20px 24px">
+          <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <b id="pick-text" aria-live="polite" style="font-size: 17px">
+              Pick what you’d use, then get early access.
+            </b>
+            <span style="font-size: 13px; color: #D4E1E0">
+              Not available yet, and plans may change. I’ll only email you about organiser tools.
+              Got another idea?{' '}
+              <a
+                href="/contact?type=early"
+                style="color: #F3BA96; font-weight: 700; text-decoration: none"
+              >
+                Tell me
+              </a>
+            </span>
+          </div>
+          <a
+            id="get-early"
+            href="/contact?type=early"
+            style="display: inline-flex; gap: 8px; align-items: center; background: #E98243; color: #383238; border-radius: 999px; padding: 15px 26px; font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap"
+          >
+            Get early access <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section
+      aria-labelledby="claim-h"
+      style="background: #F8EBDD; border-top: 1px solid rgba(217, 93, 69, .24); border-bottom: 1px solid rgba(217, 93, 69, .24)"
+    >
+      <div
+        class="vf-split"
+        style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; padding-top: 96px; padding-bottom: 96px"
+      >
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <span style="font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #B95442">
+            Already listed?
+          </span>
+          <h2
+            id="claim-h"
+            style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(40px, 5vw, 68px); line-height: 1; letter-spacing: -.04em"
+          >
+            See who’s{' '}
+            <span style="font-style: italic; font-weight: 500; color: #286C70">coming.</span>
+          </h2>
+          <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #244B50; max-width: 480px">
+            Claim your listing to confirm the details, and ask for a report any time: how many
+            travellers found it and where they’re from.
+          </p>
+          <a
+            href="/contact?type=claim"
+            style="align-self: flex-start; display: inline-block; background: #383238; color: #fff; border-radius: 999px; padding: 14px 24px; font-weight: 700; font-size: 16px; text-decoration: none"
+          >
+            Claim your listing
+          </a>
+        </div>
+        <div
+          class="vf-anim"
+          style="background: #fff; border: 1px solid rgba(217, 93, 69, .24); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 40px 80px -40px rgba(36, 75, 80, .35)"
+        >
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+            <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 600">
+              Your report
+            </b>
+            <span style="font-size: 12px; font-weight: 700; color: #B95442; letter-spacing: .1em">
+              SAMPLE
+            </span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+            <div style="background: #F8EBDD; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 600; color: #D95D45">
+                1,240
+              </span>
+              <span style="font-size: 12px; color: #244B50">opened it</span>
+            </div>
+            <div style="background: #F8EBDD; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 600; color: #286C70">
+                59%
+              </span>
+              <span style="font-size: 12px; color: #244B50">from abroad</span>
+            </div>
+            <div style="background: #F8EBDD; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 600; color: #D95D45">
+                17 days
+              </span>
+              <span style="font-size: 12px; color: #244B50">planning ahead</span>
+            </div>
+          </div>
+          <div style="height: 120px; display: flex; align-items: flex-end; gap: 6px">
+            <span style="flex: 1; height: 30px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.0s infinite alternate"></span>
+            <span style="flex: 1; height: 42px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.1s infinite alternate"></span>
+            <span style="flex: 1; height: 38px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.2s infinite alternate"></span>
+            <span style="flex: 1; height: 55px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.3s infinite alternate"></span>
+            <span style="flex: 1; height: 61px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.4s infinite alternate"></span>
+            <span style="flex: 1; height: 58px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.5s infinite alternate"></span>
+            <span style="flex: 1; height: 74px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.6s infinite alternate"></span>
+            <span style="flex: 1; height: 70px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.7s infinite alternate"></span>
+            <span style="flex: 1; height: 86px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.8s infinite alternate"></span>
+            <span style="flex: 1; height: 96px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 0.9s infinite alternate"></span>
+            <span style="flex: 1; height: 92px; border-radius: 5px 5px 2px 2px; background: #3E8A8F; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 1.0s infinite alternate"></span>
+            <span style="flex: 1; height: 110px; border-radius: 5px 5px 2px 2px; background: #E98243; transform-origin: bottom; animation: vfRise 2.4s ease-in-out 1.1s infinite alternate"></span>
+          </div>
+          <span style="font-size: 12px; color: #244B50">
+            Made-up numbers. Counted without cookies or tracking people.
+          </span>
+        </div>
+      </div>
+    </section>
+    <section style="max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px; padding-top: 96px; padding-bottom: 96px">
+      <div
+        class="vf-anim"
+        style="position: relative; overflow: hidden; border-radius: 40px; padding: 72px 48px; background: linear-gradient(120deg, #E98243 0%, #D95D45 100%); color: #383238; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 20px"
+      >
+        <svg
+          width="520"
+          height="520"
+          viewBox="0 0 300 300"
+          aria-hidden="true"
+          style="position: absolute; right: -120px; top: -140px; opacity: .14; animation: vfFloat 8s ease-in-out infinite"
+        >
+          <path d="M130 290C40 250 10 160 40 40c80 40 110 130 90 250z" fill="#fff"></path>
+          <path d="M150 290c10-110 60-190 130-230 20 110-30 200-130 230z" fill="#fff"></path>
+        </svg>
+        <h2 style="position: relative; margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(44px, 6.4vw, 96px); line-height: .96; letter-spacing: -.045em">
+          Ready when you are.
+        </h2>
+        <p style="position: relative; margin: 0; font-size: 19px; line-height: 1.6; max-width: 520px">
+          Send me your event. I read every message myself.
+        </p>
+        <div style="position: relative; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center">
+          <a
+            href="/contact?type=suggest&own=yes"
+            style="display: inline-block; background: #383238; color: #fff; border-radius: 999px; padding: 16px 28px; font-weight: 700; font-size: 17px; text-decoration: none"
+          >
+            Suggest your event
+          </a>
+          <a
+            href="mailto:hello@vivafolia.com"
+            style="display: inline-block; background: rgba(255, 254, 252, .22); color: #383238; border-radius: 999px; padding: 16px 26px; font-weight: 700; font-size: 17px; text-decoration: none"
+          >
+            hello@vivafolia.com
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+</PublicLayout>
+
+<style is:global>
+  /* The prototype is built without a reset, so its sizes assume content-box. Inline box-sizing still wins. */
+  .lye,
+  .lye *,
+  .lye *::before,
+  .lye *::after {
+    box-sizing: content-box;
+  }
+  @keyframes vfFloat {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes vfCaret {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes vfType {
+    0% {
+      width: 0;
+    }
+    55%,
+    100% {
+      width: 12ch;
+    }
+  }
+  @keyframes vfRise {
+    0% {
+      transform: scaleY(0.35);
+    }
+    100% {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes vfLift {
+    0% {
+      transform: translateY(10px);
+    }
+    100% {
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes vfPulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(233, 130, 67, 0.6);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 12px rgba(233, 130, 67, 0);
+    }
+  }
+  @keyframes vfSlide2 {
+    0% {
+      opacity: 0;
+      transform: translateX(-14px);
+    }
+    12%,
+    82% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes vfGlow {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.8;
+    }
+  }
+  @keyframes vfMarq {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes vfTilt {
+    0%,
+    100% {
+      transform: translateY(0) rotate(var(--r));
+    }
+    50% {
+      transform: translateY(-10px) rotate(var(--r));
+    }
+  }
+  @keyframes vfTick {
+    0%,
+    15% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    30%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes vfSlide {
+    0%,
+    20% {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    40%,
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes vfType2 {
+    0% {
+      width: 0;
+    }
+    50%,
+    100% {
+      width: 23ch;
+    }
+  }
+  .vf-wish-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .vf-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+  }
+  .vf-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .vf-show {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .vf-show .big {
+    grid-column: span 2;
+  }
+  .vf-show .full {
+    grid-column: 1 / -1;
+  }
+  .vf-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  @media (max-width: 860px) {
+    .vf-wish-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 960px) {
+    .vf-stack {
+      height: auto !important;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .vf-stack > div {
+      position: static !important;
+      width: auto !important;
+      animation: none !important;
+      transform: none !important;
+    }
+    .vf-stack > .vf-chipf {
+      display: none;
+    }
+    .vf-hero-grid,
+    .vf-split {
+      grid-template-columns: 1fr;
+    }
+    .vf-steps {
+      grid-template-columns: 1fr;
+    }
+    .vf-show {
+      grid-template-columns: 1fr;
+    }
+    .vf-show .big,
+    .vf-show .full {
+      grid-column: auto;
+    }
+    .vf-show > div {
+      min-height: 0 !important;
+    }
+  }
+  /* Gentle motion stops for anyone who asks their device for less of it (DESIGN.md, Accessibility) */
+  @media (prefers-reduced-motion: reduce) {
+    .vf-anim,
+    .vf-anim * {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  // "I'd use this" picks: each card toggles its own pick, the bar under the grid says what is picked, and "Get early
+  // access" carries the picks into the contact form. Without JavaScript the link still opens the form, with no picks.
+  const NAMES: Record<string, string> = {
+    self: 'List it yourself',
+    page: 'Feature page',
+    green: 'Sustainability',
+    trip: 'Trip planning',
+  };
+  const picks = new Set<string>();
+  const text = document.getElementById('pick-text');
+  const go = document.getElementById('get-early') as HTMLAnchorElement | null;
+
+  function show() {
+    document.querySelectorAll<HTMLButtonElement>('button[data-want]').forEach((b) => {
+      const on = picks.has(b.dataset.want!);
+      const isOn = b.dataset.state === 'on';
+      b.style.display = on === isOn ? 'inline-flex' : 'none';
+    });
+    const chosen = Object.keys(NAMES).filter((k) => picks.has(k));
+    if (text) {
+      text.textContent =
+        chosen.length === 0
+          ? 'Pick what you’d use, then get early access.'
+          : (chosen.length === 1 ? 'You picked ' : chosen.length + ' picked: ') +
+            chosen.map((k) => NAMES[k]).join(', ') +
+            '.';
+    }
+    if (go) go.href = '/contact?type=early' + (chosen.length ? '&want=' + chosen.join(',') : '');
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-want]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const k = b.dataset.want!;
+      if (picks.has(k)) picks.delete(k);
+      else picks.add(k);
+      show();
+    }),
+  );
+</script>
