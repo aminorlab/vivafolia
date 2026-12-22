@@ -587,7 +587,6 @@ onBeforeUnmount(() => {
     >
       <div class="section-head">
         <h2 id="fest-h">{{ festivalsTitle }}</h2>
-        <p class="section-hint">Pick one to see it with the events happening during it</p>
         <div
           class="slider-nav"
           :class="{ on: slide.overflow }"

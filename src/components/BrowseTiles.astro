@@ -18,7 +18,7 @@ interface Props {
 const {
   tiles,
   heading = 'Browse by destination',
-  hint = 'Each country has its own page, with a month-by-month calendar.',
+  hint = '',
   link,
   showNext = true,
 } = Astro.props;
@@ -89,10 +89,10 @@ const looks = tiles.map((t) => {
 <style>
   .browse {
     padding-top: 8px;
-    padding-bottom: 72px;
+    padding-bottom: 40px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 12px;
   }
   .head {
     display: flex;
@@ -133,7 +133,7 @@ const looks = tiles.map((t) => {
     flex-direction: column;
     justify-content: flex-end;
     height: 100%;
-    min-height: 220px;
+    min-height: 320px;
     border-radius: 26px;
     background: var(--bg, #244b50);
     color: #fff;
