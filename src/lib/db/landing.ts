@@ -30,8 +30,8 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
   const [listings, cats, liveCountries, placeRows, sources, times] = await Promise.all([
     listPublicListings(db, {}, todayUtc(now)),
     db
-      .prepare('SELECT id, label, bg, svg FROM categories ORDER BY sort, label')
-      .all<{ id: string; label: string; bg: string; svg: string }>(),
+      .prepare('SELECT id, label, bg, ink, svg FROM categories ORDER BY sort, label')
+      .all<{ id: string; label: string; bg: string; ink: string; svg: string }>(),
     listLiveCountries(db),
     listPlaces(db),
     db
@@ -64,6 +64,7 @@ export async function loadLanding(db: D1Database, now: Date = new Date()): Promi
       label: c.label,
       phrase: categoryPhrase(c.id, c.label),
       bg: c.bg,
+      ink: c.ink,
       svg: c.svg,
     })),
     countries,

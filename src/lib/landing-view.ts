@@ -176,6 +176,7 @@ export interface CategoryOpt {
   label: string;
   phrase: string; // 'light festivals', for the sentence
   bg: string;
+  ink: string; // the date's colour on that background
   svg: string;
 }
 

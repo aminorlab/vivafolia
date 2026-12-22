@@ -51,8 +51,8 @@ const countries: CountryOpt[] = [
   { slug: 'singapore', name: 'Singapore', region: 'Southeast Asia', count: 1 },
 ];
 const categories: CategoryOpt[] = [
-  { id: 'lights', label: 'Lights', phrase: 'light festivals', bg: '#000', svg: '' },
-  { id: 'food', label: 'Food', phrase: 'food', bg: '#000', svg: '' },
+  { id: 'lights', label: 'Lights', phrase: 'light festivals', bg: '#000', ink: '#fff', svg: '' },
+  { id: 'food', label: 'Food', phrase: 'food', bg: '#000', ink: '#fff', svg: '' },
 ];
 
 const snow = rowOf(

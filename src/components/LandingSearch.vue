@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
 
     <section class="results container" aria-labelledby="results-h">
       <div class="results-head">
-        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }}, soonest first</h2>
+        <h2 id="results-h">{{ plural(visible.length, 'listing', 'listings') }}</h2>
         <div class="kinds" role="group" aria-label="Show">
           <a
             v-for="[k, label] in [
@@ -697,7 +697,14 @@ onBeforeUnmount(() => {
         </h3>
         <ul class="rows">
           <li v-for="r in g.listings" :key="r.id" class="card">
-            <span class="tile">
+            <span
+              class="tile"
+              :style="
+                r.category && catById.get(r.category)
+                  ? { background: catById.get(r.category)!.bg, color: catById.get(r.category)!.ink }
+                  : undefined
+              "
+            >
               <span v-if="r.category && catById.get(r.category)" class="art" aria-hidden="true">
                 <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
                 <!-- eslint-disable vue/no-v-html -->
@@ -1025,9 +1032,6 @@ onBeforeUnmount(() => {
   font-weight: 500;
   font-size: 24px;
 }
-.results-head {
-  padding-bottom: 16px;
-}
 .clear {
   font-weight: 700;
   color: var(--secondary);
@@ -1065,7 +1069,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
 .body p {
   margin: 0;
@@ -1179,7 +1183,7 @@ onBeforeUnmount(() => {
   height: 84px;
   flex: none;
   border-radius: 22px;
-  background: var(--inverse); /* always dark, so the light date reads on every category */
+  background: var(--inverse); /* a listing with no category */
   color: var(--inverse-foreground);
   display: flex;
   flex-direction: column;
