@@ -1,0 +1,54 @@
+---
+// /contact: five forms on one page (prototype/contact.html, DESIGN.md "Contact"). The address chooses the form and can
+// name the listing: /contact?type=correct&listing=sapporo-snow-festival-2027. List your event adds `want=self,page`
+// (ticks the early-access picks) and `own=yes` (answers "Is it your event?"); a country page adds `country=japan`.
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import ContactForms from '../components/contact/ContactForms.vue';
+import { getListingStrip } from '../lib/db/contact';
+import {
+  COUNTRY_BY_SLUG,
+  COUNTRY_PILLS,
+  FEATURE_BY_KEY,
+  isFormType,
+  needsListing,
+} from '../lib/contact/rules';
+
+export const prerender = false;
+
+const q = Astro.url.searchParams;
+const asked = q.get('type');
+const type = isFormType(asked) ? asked : 'suggest';
+
+const listingId = (q.get('listing') ?? '').slice(0, 120);
+const listing = needsListing(type) && listingId ? await getListingStrip(env.DB, listingId) : null;
+
+const countryId = COUNTRY_BY_SLUG[q.get('country') ?? ''] ?? null;
+const countryName = COUNTRY_PILLS.find(([id]) => id === countryId)?.[1];
+const from =
+  countryId && countryName
+    ? { href: `/${q.get('country')}`, label: `Back to ${countryName}` }
+    : null;
+
+const feats = (q.get('want') ?? '')
+  .split(',')
+  .map((k) => FEATURE_BY_KEY[k.trim()])
+  .filter((f): f is string => !!f);
+---
+
+<PublicLayout
+  title="Suggest, fix, claim or remove a listing · Vivafolia"
+  description="Suggest a festival or event for Vivafolia, fix a listing, claim one you organise, ask for one to be removed, or join the organiser early-access list."
+  canonical="https://vivafolia.com/contact"
+>
+  <ContactForms
+    client:load
+    type={type}
+    listing={listing}
+    country={type === 'suggest' ? countryId : null}
+    feats={type === 'early' ? feats : []}
+    org={type === 'suggest' && q.get('own') === 'yes' ? 'yes' : null}
+    siteKey={env.TURNSTILE_SITE_KEY ?? ''}
+    from={from}
+  />
+</PublicLayout>

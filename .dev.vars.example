@@ -4,3 +4,7 @@ PRELAUNCH=false
 # Local admin: act as this signed-in team member (must be in team_members; the sample data has both owners).
 # Only ever read for requests to localhost that did not come through Cloudflare. Never set it anywhere else.
 ACCESS_DEV_EMAIL=hello@vivafolia.com
+
+# Local /contact: Cloudflare's test keys. The check always passes, so the forms can be tried without a real widget.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA

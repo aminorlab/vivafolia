@@ -19,5 +19,7 @@ declare namespace Cloudflare {
     /** Optional. Lets publishing clear the cache by URL straight away. See README, "Cache purge". */
     CF_PURGE_TOKEN?: string;
     CF_ZONE_ID?: string;
+    /** The Turnstile secret for /contact. A Wrangler secret (README); unset means no message is accepted. */
+    TURNSTILE_SECRET?: string;
   }
 }

@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Every link in the header and the footer, on every kind of public page (BRIEF §9, S6): each one goes where the
-// boards say, and each page it goes to exists. /contact is built in Sprint 7; until then it is the one link that
-// is allowed to show the friendly 404. Delete it from PENDING when that sprint lands.
-const PENDING = ['/contact'];
+// Every link in the header and the footer, on every kind of page (BRIEF §9, S6): each one goes where the boards say,
+// and each page it goes to exists. A link that is not built yet goes in PENDING until its sprint lands.
+const PENDING: string[] = [];
 
 const HEADER = [
   ['Categories', '/#categories'],

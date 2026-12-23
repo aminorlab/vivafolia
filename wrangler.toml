@@ -15,6 +15,9 @@ preview_urls = false
 # While "true", every public route shows the launching soon page. Only /admin and /api/admin stay reachable
 # (behind Cloudflare Access). Set to "false" on launch day (Workers & Pages > vivafolia > Settings > Variables).
 PRELAUNCH = "true"
+# The public half of the Turnstile spam check on /contact (Cloudflare dashboard > Turnstile; the secret half is a Wrangler
+# secret, see README). Empty until the real widget exists: the form then says the spam check is not set up.
+TURNSTILE_SITE_KEY = ""
 
 [[d1_databases]]
 binding = "DB"
@@ -42,6 +45,8 @@ preview_urls = true
 
 [env.staging.vars]
 PRELAUNCH = "false"
+# Cloudflare's own test key: the check always passes. Pair it with the test secret (README) or swap both for real ones.
+TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 
 [[env.staging.d1_databases]]
 binding = "DB"

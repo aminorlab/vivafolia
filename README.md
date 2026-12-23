@@ -120,6 +120,26 @@ npx wrangler secret put CF_ZONE_ID
 
 It only acts on addresses under vivafolia.com, so it does nothing locally.
 
+### Spam check on /contact (Turnstile)
+
+The five forms on `/contact` are protected by Cloudflare Turnstile. Nothing is saved unless the Worker confirms the check with Cloudflare, so without the secret the form says sending is switched off.
+
+| Setting | What it is |
+|---|---|
+| `TURNSTILE_SITE_KEY` | the public key, a plain variable in `wrangler.toml` (`[vars]` for production, `[env.staging.vars]` for staging) |
+| `TURNSTILE_SECRET` | the secret key (a Wrangler secret) |
+
+Create a widget at Cloudflare dashboard > Turnstile (hostnames: vivafolia.com and staging.vivafolia.com), put its site key in `wrangler.toml`, then set the secret:
+
+```bash
+# Staging
+npx wrangler secret put TURNSTILE_SECRET --env staging
+# Production
+npx wrangler secret put TURNSTILE_SECRET
+```
+
+Until the real widget exists, staging uses Cloudflare's own test key (it always passes). Its matching test secret is `1x0000000000000000000000000000000AA`; set that on staging so the forms can be tried end to end. Locally, `.dev.vars.example` has both test values.
+
 Migrations are never run by the build. Run them yourself after merging a story that adds a numbered file in `migrations/`, staging first. Never edit a migration that has been applied.
 
 ## Nightly job: next year's edition
