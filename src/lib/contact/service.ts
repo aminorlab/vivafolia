@@ -1,6 +1,7 @@
 // POST /api/submissions, the Worker's half (ADMIN.md, Public API). The browser form already checked these answers with
 // the same limits (rules.ts); this checks again, because anyone can call the address without the form.
 import { z } from 'zod';
+import { emailMatchesSite } from './claim';
 import {
   COUNTRY_PILLS,
   FEATURE_OPTIONS,
@@ -110,11 +111,16 @@ export async function saveSubmission(
   now: Date = new Date(),
 ): Promise<SubmitResult> {
   const listingId = 'listing_id' in parsed ? parsed.listing_id : null;
+  let details: Record<string, unknown> = parsed.details;
   if (listingId) {
     const found = await db
-      .prepare('SELECT 1 AS ok FROM v_public_listings WHERE id = ?')
+      .prepare('SELECT official_url FROM v_public_listings WHERE id = ?')
       .bind(listingId)
-      .first();
+      .first<{ official_url: string }>();
+    // Worked out here, never taken from the form: the Inbox shows it as "email is at the official site".
+    if (found && parsed.type === 'claim') {
+      details = { ...details, domain_match: emailMatchesSite(parsed.email, found.official_url) };
+    }
     if (!found) {
       return {
         ok: false,
@@ -136,7 +142,7 @@ export async function saveSubmission(
       'email' in parsed ? (parsed.email ?? null) : null,
       parsed.message,
       'url' in parsed ? (parsed.url ?? null) : null,
-      JSON.stringify(parsed.details),
+      JSON.stringify(details),
       now.toISOString(),
     )
     .run();

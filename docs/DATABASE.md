@@ -182,7 +182,7 @@ A dedicated page is a richer, hand-written page that **replaces the automatic li
 - `details` is JSON with the form's structured answers:
   - suggest: `{"country": "tw" | "other", "country_other": "", "city": "", "when": "", "is_organiser": true | false | null}`
   - correct: `{"wrong": ["Dates", "Times", "Place", "Cost", "Official link", "Cancelled or postponed", "Something else"]}` (the ones picked)
-  - claim: `{"role": "Marketing", "confirmed_authority": true}`
+  - claim: `{"role": "Marketing", "confirmed_authority": true, "domain_match": true | false}` (`domain_match` is set by the Worker, never the form: the sender's email is at the listing's official site)
   - remove: `{"reason": "organiser" | "ended" | "private" | "other"}`
   - early: `{"features": ["List it yourself", "Feature page", "Sustainability", "Trip planning", "Something else"], "organisation": "", "opt_in": true}`
 - `draft_listing_id` links to the draft made with "Create draft from this".

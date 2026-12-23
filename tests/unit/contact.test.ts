@@ -9,6 +9,7 @@ import {
   type FormValues,
 } from '../../src/lib/contact/rules';
 import { SubmissionSchema, saveSubmission } from '../../src/lib/contact/service';
+import { emailMatchesSite } from '../../src/lib/contact/claim';
 import { domainOf, toStrip } from '../../src/lib/contact/strip';
 import { verifyTurnstile } from '../../src/lib/contact/turnstile';
 import { getListingStrip, searchListings } from '../../src/lib/db/contact';
@@ -345,5 +346,66 @@ describe('finding a listing by name', () => {
     expect((await searchListings(env.DB, 'tok')).map((l) => l.id)).toEqual(['tokyo-lights']);
     expect(await searchListings(env.DB, 's')).toEqual([]);
     expect(await searchListings(env.DB, '100%')).toEqual([]); // % is just a letter here
+  });
+});
+
+describe('claims at the official site', () => {
+  it('matches the site, its www, and its subdomains, either way round', () => {
+    const site = 'https://www.sapporo.travel/en/';
+    expect(emailMatchesSite('aiko@sapporo.travel', site)).toBe(true);
+    expect(emailMatchesSite('Aiko@SAPPORO.travel', site)).toBe(true);
+    expect(emailMatchesSite('aiko@mail.sapporo.travel', site)).toBe(true);
+    expect(emailMatchesSite('aiko@sapporo.travel', 'https://events.sapporo.travel/')).toBe(true);
+  });
+
+  it('does not match lookalikes, free mail, shared endings or nothing at all', () => {
+    const site = 'https://www.sapporo.travel/en/';
+    expect(emailMatchesSite('aiko@notsapporo.travel', site)).toBe(false);
+    expect(emailMatchesSite('aiko@sapporo.travel.evil.example', site)).toBe(false);
+    expect(emailMatchesSite('aiko@gmail.com', site)).toBe(false);
+    expect(emailMatchesSite('aiko@co.jp', 'https://snow.co.jp/')).toBe(false);
+    expect(emailMatchesSite('aiko@travel', 'https://sapporo.travel/')).toBe(false);
+    expect(emailMatchesSite('aiko@sapporo.travel', '')).toBe(false);
+    expect(emailMatchesSite('', site)).toBe(false);
+    expect(emailMatchesSite(null, site)).toBe(false);
+  });
+
+  const claim = (email: string) => {
+    const { token, ...rest } = SubmissionSchema.parse({
+      ...toSubmission('claim', { ...GOOD.claim, email }),
+      token: 't',
+    });
+    expect(token).toBe('t');
+    return rest as ReturnType<typeof SubmissionSchema.parse>;
+  };
+  const stored = async (id: number) =>
+    JSON.parse(
+      (await env.DB.prepare('SELECT details FROM submissions WHERE id = ?')
+        .bind(id)
+        .first<{ details: string }>())!.details,
+    );
+
+  it('a saved claim says whether the email is at the official site', async () => {
+    const yes = await saveSubmission(env.DB, claim('aiko@snow.example'));
+    const no = await saveSubmission(env.DB, claim('aiko@gmail.com'));
+    if (!yes.ok || !no.ok) throw new Error('not saved');
+    expect(await stored(yes.id)).toEqual({
+      role: 'Marketing',
+      confirmed_authority: true,
+      domain_match: true,
+    });
+    expect(await stored(no.id)).toMatchObject({ domain_match: false });
+  });
+
+  it('other kinds of message get no flag, and the form cannot send one', async () => {
+    const r = await saveSubmission(
+      env.DB,
+      SubmissionSchema.parse({ ...toSubmission('remove', GOOD.remove), token: 't' }),
+    );
+    if (!r.ok) throw new Error('not saved');
+    expect(await stored(r.id)).toEqual({ reason: 'ended' });
+    const sneaky = { ...toSubmission('claim', GOOD.claim), token: 't' };
+    sneaky.details = { ...sneaky.details, domain_match: true };
+    expect(SubmissionSchema.safeParse(sneaky).success).toBe(false);
   });
 });
