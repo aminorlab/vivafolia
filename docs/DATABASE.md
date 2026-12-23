@@ -176,7 +176,7 @@ A dedicated page is a richer, hand-written page that **replaces the automatic li
 - Private organiser report links. The token is 22+ characters and expires after 30 days.
 
 **`submissions`**
-- Suggest, correct, remove and claim requests, and organiser **early access** sign-ups, from the site or from a report link.
+- Suggest, correct, remove and claim requests, and organiser **early access** sign-ups, from the site or from a report link. Early-access sign-ups are saved as done (handled by `system`) because they need no answer; the Inbox shows them as a tally and a CSV.
 - Corrections, removals and claims must name a listing. Claims, removals and early access need an email; claims also a name. `url` must be https.
 - `unsubscribed_at` (early access only): set when someone leaves the list; no more emails, and the row's personal details are deleted 30 days later.
 - `details` is JSON with the form's structured answers:

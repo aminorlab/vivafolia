@@ -418,7 +418,12 @@ test.describe('Re-check rules (local sign-in)', () => {
     try {
       await page.goto('/admin/listings?q=' + encodeURIComponent(name));
       await expect(page.getByRole('columnheader', { name: 'Freshness' })).toBeVisible();
-      await expect(page.getByRole('navigation', { name: 'Admin' }).locator('.badge')).toBeVisible();
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Admin' })
+          .getByRole('link', { name: /need a re-check/ })
+          .locator('.badge'),
+      ).toBeVisible();
 
       await page.getByRole('link', { name: /^Needs re-check · \d+$/ }).click();
       await expect(page).toHaveURL(/due=1/);

@@ -42,6 +42,7 @@ export function listing(over: Partial<PublicListing> = {}): PublicListing {
     is_free: 1,
     official_url: 'https://example.com/',
     organiser_name: null,
+    claimed: 0,
     image_key: null,
     image_w: null,
     image_h: null,

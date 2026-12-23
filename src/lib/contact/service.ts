@@ -132,8 +132,8 @@ export async function saveSubmission(
   }
   const { meta } = await db
     .prepare(
-      `INSERT INTO submissions (type, listing_id, name, email, message, url, details, source, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'site', ?)`,
+      `INSERT INTO submissions (type, listing_id, name, email, message, url, details, source, status, handled_by, handled_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'site', ?, ?, ?, ?)`,
     )
     .bind(
       parsed.type,
@@ -143,6 +143,10 @@ export async function saveSubmission(
       parsed.message,
       'url' in parsed ? (parsed.url ?? null) : null,
       JSON.stringify(details),
+      // Early-access sign-ups need no answer, so they arrive already done and don't fill New.
+      parsed.type === 'early' ? 'done' : 'new',
+      parsed.type === 'early' ? 'system' : null,
+      parsed.type === 'early' ? now.toISOString() : null,
       now.toISOString(),
     )
     .run();

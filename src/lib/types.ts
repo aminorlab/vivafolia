@@ -56,6 +56,8 @@ export interface PublicListing {
   is_free: 0 | 1;
   official_url: string;
   organiser_name: string | null;
+  /** 1 once Angie has approved the organiser's claim: the page says "Details confirmed by the organiser". */
+  claimed: number;
   image_key: string | null;
   image_w: number | null;
   image_h: number | null;

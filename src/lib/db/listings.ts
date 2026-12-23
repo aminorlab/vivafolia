@@ -12,7 +12,7 @@ const PUBLIC_COLUMNS = `
   latitude, longitude, map_url, venue_tz,
   date_status, start_date, end_date, month_hint, usually_text, times_mode, recurrence,
   change_status, rescheduled_from, when_override,
-  cost_text, is_free, official_url, organiser_name,
+  cost_text, is_free, official_url, organiser_name, claimed_at IS NOT NULL AS claimed,
   image_key, image_w, image_h, image_alt, image_credit, image_focus_x, image_focus_y, updated_at`;
 
 export interface ListingFilters {

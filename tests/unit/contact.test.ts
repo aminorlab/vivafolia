@@ -212,7 +212,8 @@ describe('saving', () => {
       'snow-2027',
       null,
     ]);
-    expect(rows.results.every((r) => r.status === 'new' && r.source === 'site')).toBe(true);
+    expect(rows.results.map((r) => r.status)).toEqual(['new', 'new', 'new', 'new', 'done']);
+    expect(rows.results.every((r) => r.source === 'site')).toBe(true);
     expect(rows.results[0]!.created_at).toBe('2026-12-23T01:02:03.000Z');
     expect(JSON.parse(rows.results[4]!.details)).toEqual({
       features: ['Feature page'],

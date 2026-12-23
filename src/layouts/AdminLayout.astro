@@ -13,18 +13,23 @@ import '@fontsource/manrope/latin-700.css';
 import '../styles/tokens.css';
 import '../styles/global.css';
 import { dueCount } from '../lib/admin/freshness';
+import { newCount } from '../lib/admin/inbox';
 import { sidebarCounts } from '../lib/admin/listings-table';
 
 interface Props {
   title: string;
   /** The sidebar item to mark as the current one. */
-  current?: 'home' | 'listings' | 'festivals' | 'events' | 'countries' | 'import';
+  current?: 'home' | 'listings' | 'festivals' | 'events' | 'countries' | 'inbox' | 'import';
 }
 const { title, current = 'home' } = Astro.props;
 // As in the prototype, the Listings item stays the marked one on every listing screen; Festivals and Events are shortcuts.
 const listingsCurrent = current === 'listings' || current === 'festivals' || current === 'events';
 const admin = Astro.locals.admin;
-const [counts, due] = await Promise.all([sidebarCounts(env.DB), dueCount(env.DB)]);
+const [counts, due, unread] = await Promise.all([
+  sidebarCounts(env.DB),
+  dueCount(env.DB),
+  newCount(env.DB),
+]);
 ---
 
 <!doctype html>
@@ -112,6 +117,30 @@ const [counts, due] = await Promise.all([sidebarCounts(env.DB), dueCount(env.DB)
           </svg>
           Countries
         </a>
+        <span class="group">People</span>
+        <a href="/admin/inbox" aria-current={current === 'inbox' ? 'page' : undefined}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 13l3-8h12l3 8v6H3z"></path>
+            <path d="M3 13h5l1 3h6l1-3h5"></path>
+          </svg>
+          Inbox
+          {unread > 0 && (
+            <span class="badge" aria-label={`${unread} new`}>
+              {unread}
+            </span>
+          )}
+        </a>
+        <span class="group">Tools</span>
         <a href="/admin/import" aria-current={current === 'import' ? 'page' : undefined}>
           <svg
             width="18"

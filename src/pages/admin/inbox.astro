@@ -1,0 +1,12 @@
+---
+// /admin/inbox: the Inbox (prototype/admin/inbox.html). Two panes: the messages the /contact forms save, and the one
+// you picked. The screen is a Vue island that reads and changes them through /api/admin/inbox.
+export const prerender = false;
+
+import InboxScreen from '../../components/admin/InboxScreen.vue';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Inbox" current="inbox">
+  <InboxScreen client:load />
+</AdminLayout>
