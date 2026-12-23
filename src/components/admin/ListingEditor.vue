@@ -3,6 +3,7 @@
 // festivals and events. Drafts save themselves as you type; a published listing saves with "Update listing".
 // The rules come from the same module the server uses, so what shows here is what the server will accept.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { scrollBehavior } from '../../lib/motion';
 import {
   checksToErrors,
   domainOf,
@@ -466,7 +467,7 @@ function focusField(field: string) {
   touch(field);
   const el = document.getElementById(`f-${field}`);
   if (el) {
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     window.setTimeout(() => el.focus({ preventScroll: true }), 250);
   }
 }

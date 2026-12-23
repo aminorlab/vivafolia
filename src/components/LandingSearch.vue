@@ -5,6 +5,7 @@
 // Without JavaScript every chip is a normal link to the same page with ?country=&place=&category=&month=.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { announceWhere, PICK_EVENT } from '../lib/destination-sync';
+import { scrollBehavior } from '../lib/motion';
 import {
   LOCATED_KEY,
   parseSaved,
@@ -104,7 +105,7 @@ const updateSlide = () => {
 const slideBy = (dir: 1 | -1) => {
   const el = festRow.value;
   if (!el) return;
-  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+  el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: scrollBehavior() });
 };
 watch(festivalCards, () => void nextTick(updateSlide));
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));

@@ -7,9 +7,19 @@
 html {
   scroll-behavior: smooth;
 }
+/* Less motion, for anyone whose device asks for it: no scrolling glide, and every animation and transition on every page
+   (the public site and the admin) is over at once. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 body {
