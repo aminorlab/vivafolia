@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { announceWhere, PICK_EVENT } from '../lib/destination-sync';
 import { scrollBehavior } from '../lib/motion';
+import { track } from '../stats/client';
 import {
   LOCATED_KEY,
   parseSaved,
@@ -120,6 +121,18 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const popular = computed(() => popularCities(props.places));
 const suggestions = computed(() => suggest(query.value, props.countries, props.places));
 const activeIdx = ref(-1);
+
+// A place search that finds nothing, once the visitor has stopped typing for 800 ms.
+let noResultsTimer = 0;
+watch(query, (q) => {
+  clearTimeout(noResultsTimer);
+  const word = q.trim().toLowerCase();
+  if (!word) return;
+  noResultsTimer = window.setTimeout(() => {
+    if (!suggestions.value.length) track('no_results', word, { once: `nr:${word}` });
+  }, 800);
+});
+onBeforeUnmount(() => clearTimeout(noResultsTimer));
 const pickedLabel = computed(() => {
   const w = picks.where;
   if (!w) return '';
@@ -135,8 +148,30 @@ function href(change: Partial<Picks>): string {
   return `/${picksToQuery({ ...picks, ...change })}`;
 }
 
+/** Visit counts for the finder (METRICS.md 4): what was turned on, never what was turned off. */
+const MONTH_WORDS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+];
+function trackWhere(w: Where) {
+  if (w) track('place', `${w.type === 'place' ? 'city' : 'country'}:${w.slug}`);
+}
+
 function go(change: Partial<Picks>, event: Event) {
   event.preventDefault();
+  if (change.category) track('category', change.category);
+  if (change.month) track('month', MONTH_WORDS[change.month - 1]);
+  if ('where' in change) trackWhere(change.where ?? null);
   Object.assign(picks, change);
   history.replaceState(null, '', href({}));
   if ('where' in change) saveChoice(picks.where);
@@ -170,6 +205,7 @@ function onSearchKey(e: KeyboardEvent) {
   }
 }
 function pickSuggestion(type: 'country' | 'place', slug: string) {
+  trackWhere({ type, slug });
   Object.assign(picks, { where: { type, slug } });
   history.replaceState(null, '', href({}));
   saveChoice(picks.where);
@@ -210,6 +246,7 @@ function position(): Promise<{ lat: number; lon: number }> {
 /** Ask the Worker which live country the coordinates are in. They are sent once, in the body, and never stored. */
 async function useLocation(auto = false) {
   if (!canLocate.value) return;
+  if (!auto) track('tab', 'locate', { once: 'tab:locate' });
   status.value = 'locating';
   try {
     const { lat, lon } = await position();
@@ -267,6 +304,7 @@ async function start() {
 }
 
 function toggle(panel: 'what' | 'where' | 'when') {
+  if (open.value !== panel) track('tab', panel, { once: `tab:${panel}` });
   open.value = open.value === panel ? null : panel;
 }
 function close(refocus = false) {
@@ -288,6 +326,7 @@ function onClickAway(e: MouseEvent) {
 /** The header picker chose a place: apply it exactly as picking it in the where panel would. */
 function onPick(e: Event) {
   const where = (e as CustomEvent<{ where: Where }>).detail.where;
+  trackWhere(where);
   Object.assign(picks, { where });
   history.replaceState(null, '', href({}));
   saveChoice(where);
@@ -619,7 +658,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <ul ref="festRow" class="fest-row" @wheel="wheelSideways" @scroll.passive="updateSlide">
-        <li v-for="f in festivalCards" :key="f.id">
+        <li v-for="f in festivalCards" :key="f.id" :data-impression="f.id">
           <a
             class="fest"
             :class="{ sel: picks.festival === f.id }"
@@ -696,7 +735,7 @@ onBeforeUnmount(() => {
           <span class="count">{{ groupCountText(g) }}</span>
         </h3>
         <ul class="rows">
-          <li v-for="r in g.listings" :key="r.id" class="card">
+          <li v-for="r in g.listings" :key="r.id" class="card" :data-impression="r.id">
             <span
               class="tile"
               :style="
@@ -751,7 +790,12 @@ onBeforeUnmount(() => {
               </p>
             </div>
             <div class="aside">
-              <a class="official" :href="r.official" target="_blank" rel="noopener"
+              <a
+                class="official"
+                :href="r.official"
+                :data-official="r.id"
+                target="_blank"
+                rel="noopener"
                 >Official site ↗</a
               >
               <p class="source">{{ r.rowSource }}</p>

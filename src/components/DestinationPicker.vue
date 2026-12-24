@@ -5,6 +5,7 @@
 // Before JavaScript it is a link to the landing page. Its width never changes with the place name, so nothing
 // next to it moves when the saved choice is read.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { track } from '../stats/client';
 import { parseSaved, SAVED_KEY, serialiseSaved } from '../lib/destination';
 import { lastWhere, requestPick, WHERE_EVENT, type WhereDetail } from '../lib/destination-sync';
 import {
@@ -71,6 +72,7 @@ function choose(where: Where, event?: Event) {
     requestPick(where); // the sentence applies it, saves it and tells us back
     return;
   }
+  if (where) track('place', `${where.type === 'place' ? 'city' : 'country'}:${where.slug}`);
   try {
     localStorage.setItem(SAVED_KEY, serialiseSaved(where));
   } catch {

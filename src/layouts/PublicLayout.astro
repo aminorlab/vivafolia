@@ -25,6 +25,8 @@ interface Props {
   noindex?: boolean;
   /** The place the page is about, for the header's destination picker. */
   destination?: PickerState;
+  /** Set on a listing's own page, so the visit counter knows which listing was opened. */
+  listingId?: string;
 }
 const {
   title,
@@ -33,6 +35,7 @@ const {
   jsonLd = [],
   noindex = false,
   destination,
+  listingId = '',
 } = Astro.props;
 ---
 
@@ -53,7 +56,7 @@ const {
     <link rel="icon" href="/logo/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/logo/apple-touch-icon.png" />
   </head>
-  <body>
+  <body data-listing-id={listingId || undefined}>
     <a class="skip-link" href="#main">
       Skip to content
     </a>
@@ -63,4 +66,7 @@ const {
     </main>
     <SiteFooter />
   </body>
+  <script>
+    import '../stats/client';
+  </script>
 </html>

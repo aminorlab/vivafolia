@@ -40,7 +40,7 @@ const meta = [
   .join(' · ');
 ---
 
-<a class="row" href={l.path}>
+<a class="row" href={l.path} data-impression={l.id}>
   <span class="tile">
     <span class="month">{tileMonth}</span>
     <span class="day" class:list={{ tba: !l.start_date }}>

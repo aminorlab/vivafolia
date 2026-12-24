@@ -37,7 +37,7 @@ const notice =
       : '';
 ---
 
-<li class="card" data-card data-id={l.id} hidden={hidden}>
+<li class="card" data-card data-id={l.id} data-impression={l.id} hidden={hidden}>
   <div class="tile">
     {category && (
       <span class="art" aria-hidden="true">
@@ -71,7 +71,7 @@ const notice =
     </p>
   </div>
   <div class="aside">
-    <a class="official" href={l.official_url} target="_blank" rel="noopener">
+    <a class="official" href={l.official_url} data-official={l.id} target="_blank" rel="noopener">
       Official site ↗
     </a>
     <p class="source">
