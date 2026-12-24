@@ -8,7 +8,6 @@ interface __BaseEnv_Env {
 	PRELAUNCH: string;
 	TURNSTILE_SITE_KEY: string;
 	EMAIL_DRIVER: string;
-	EMAIL: SendEmail;
 }
 declare namespace Cloudflare {
 	interface StagingEnv {
@@ -18,7 +17,6 @@ declare namespace Cloudflare {
 		PRELAUNCH: string;
 		TURNSTILE_SITE_KEY: string;
 		EMAIL_DRIVER: string;
-		EMAIL: SendEmail;
 	}
 	interface Env extends __BaseEnv_Env {}
 }

@@ -23,5 +23,7 @@ declare namespace Cloudflare {
     TURNSTILE_SECRET?: string;
     /** Signs the Unsubscribe link in early-access emails. A Wrangler secret (README, "Email"); unset means those emails aren't sent. */
     UNSUBSCRIBE_SECRET?: string;
+    /** The Resend sending key. A Wrangler secret (README, "Email"); unset means no email is sent. */
+    RESEND_API_KEY?: string;
   }
 }

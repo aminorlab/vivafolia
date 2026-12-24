@@ -18,13 +18,8 @@ PRELAUNCH = "true"
 # The public half of the Turnstile spam check on /contact (Cloudflare dashboard > Turnstile; the secret half is a Wrangler
 # secret, see README). Empty until the real widget exists: the form then says the spam check is not set up.
 TURNSTILE_SITE_KEY = ""
-# "cloudflare" turns email sending on (once vivafolia.com is set up in Cloudflare, see README, "Email"). Empty sends nothing.
+# "resend" turns email sending on (once vivafolia.com is verified in Resend and the RESEND_API_KEY secret is set, see README, "Email"). Empty sends nothing.
 EMAIL_DRIVER = ""
-
-# Email sending (Cloudflare Email Service). Only ever sends as notifications@vivafolia.com.
-[[send_email]]
-name = "EMAIL"
-allowed_sender_addresses = ["notifications@vivafolia.com"]
 
 [[d1_databases]]
 binding = "DB"
@@ -55,10 +50,6 @@ PRELAUNCH = "false"
 # Cloudflare's own test key: the check always passes. Pair it with the test secret (README) or swap both for real ones.
 TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 EMAIL_DRIVER = ""
-
-[[env.staging.send_email]]
-name = "EMAIL"
-allowed_sender_addresses = ["notifications@vivafolia.com"]
 
 [[env.staging.d1_databases]]
 binding = "DB"

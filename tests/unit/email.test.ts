@@ -211,7 +211,7 @@ describe('the sender', () => {
     const r = await makeSender({})(mail);
     expect(r).toMatchObject({ ok: false });
     expect((r as { reason: string }).reason).toContain('isn’t switched on');
-    expect(await makeSender({ EMAIL_DRIVER: 'cloudflare' })(mail)).toMatchObject({ ok: false });
+    expect(await makeSender({ EMAIL_DRIVER: 'resend' })(mail)).toMatchObject({ ok: false });
   });
 
   it('log driver prints and reports sent', async () => {
@@ -221,39 +221,49 @@ describe('the sender', () => {
     log.mockRestore();
   });
 
-  it('cloudflare driver sends as notifications@ with Reply-To hello@, both HTML and text', async () => {
-    const calls: Record<string, unknown>[] = [];
-    const s = makeSender({
-      EMAIL_DRIVER: 'cloudflare',
-      EMAIL: { send: async (m) => (calls.push(m), { messageId: 'x' }) },
-    });
+  it('resend driver sends as notifications@ with Reply-To hello@, both HTML and text, key in the header only', async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fake = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return Response.json({ id: 'x' });
+    }) as unknown as typeof fetch;
+    const s = makeSender({ EMAIL_DRIVER: 'resend', RESEND_API_KEY: 're_test_key' }, fake);
     expect(await s({ ...mail, headers: { 'List-Unsubscribe': '<https://x>' } })).toEqual({
       ok: true,
     });
-    expect(calls[0]).toMatchObject({
-      from: { email: 'notifications@vivafolia.com', name: 'Angie at Vivafolia' },
-      to: 'a@example.com',
-      replyTo: 'hello@vivafolia.com',
+    expect(calls[0]!.url).toBe('https://api.resend.com/emails');
+    expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe(
+      'Bearer re_test_key',
+    );
+    const body = JSON.parse(String(calls[0]!.init.body));
+    expect(body).toMatchObject({
+      from: 'Angie at Vivafolia <notifications@vivafolia.com>',
+      to: ['a@example.com'],
+      reply_to: 'hello@vivafolia.com',
       subject: 'Hello',
       headers: { 'List-Unsubscribe': '<https://x>' },
     });
-    expect(String(calls[0]!.html)).toContain('Thanks.');
-    expect(String(calls[0]!.text)).toContain('Hi A,');
+    expect(body.html).toContain('Thanks.');
+    expect(body.text).toContain('Hi A,');
+    expect(JSON.stringify(body)).not.toContain('re_test_key');
   });
 
-  it('turns a Cloudflare error into plain words', async () => {
+  it('turns a Resend refusal into plain words, and never throws', async () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const s = makeSender({
-      EMAIL_DRIVER: 'cloudflare',
-      EMAIL: {
-        send: async () => {
-          throw Object.assign(new Error('x'), { code: 'E_SENDER_DOMAIN_NOT_AVAILABLE' });
-        },
-      },
-    });
-    const r = await s(mail);
-    expect(r).toMatchObject({ ok: false });
-    expect((r as { reason: string }).reason).toContain('isn’t ready to send from vivafolia.com');
+    const refuse = (status: number, name: string) =>
+      makeSender({ EMAIL_DRIVER: 'resend', RESEND_API_KEY: 'k' }, (async () =>
+        Response.json({ name }, { status })) as unknown as typeof fetch);
+    const why = async (s: ReturnType<typeof refuse>) =>
+      ((await s(mail)) as { reason: string }).reason;
+    expect(await why(refuse(403, 'validation_error'))).toContain('Verify the domain in Resend');
+    expect(await why(refuse(401, 'invalid_api_key'))).toContain('didn’t accept the sending key');
+    expect(await why(refuse(429, 'rate_limit_exceeded'))).toContain('Too many emails');
+    const down = makeSender({ EMAIL_DRIVER: 'resend', RESEND_API_KEY: 'k' }, (async () => {
+      throw new Error('offline');
+    }) as unknown as typeof fetch);
+    expect(await down(mail)).toMatchObject({ ok: false });
+    // No key, no sending.
+    expect(await makeSender({ EMAIL_DRIVER: 'resend' })(mail)).toMatchObject({ ok: false });
     err.mockRestore();
   });
 

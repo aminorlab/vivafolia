@@ -57,7 +57,7 @@ When the docs and this brief disagree, **the docs win**, except for the stack de
 | Admin sign-in | **Cloudflare Access** on `/admin/*` and `/api/admin/*` | Also verify the `Cf-Access-Jwt-Assertion` JWT in code (with `jose`, against the team's certs), then check the email is in `team_members` (403 if not) |
 | Spam protection | **Turnstile** on `/contact` | Verify server-side with siteverify |
 | Validation | **Zod** schemas in `src/lib/validation/` | The same schema runs in the browser and in the Worker |
-| Email | **Still open** (Cloudflare's own email sending, Postmark or Resend) | Send from `notifications@vivafolia.com` with Reply-To `hello@vivafolia.com`. Build `sendEmail()` behind an interface with a dev driver that logs to the console. Plug the provider in when Angie decides |
+| Email | **Resend** (decided in Sprint 7) | Send from `notifications@vivafolia.com` with Reply-To `hello@vivafolia.com`. Build `sendEmail()` behind an interface with a dev driver that logs to the console. Plug the provider in when Angie decides |
 | Styling | `src/styles/tokens.css` (CSS variables from DESIGN.md) + scoped styles in components | No CSS framework |
 | Fonts | Bricolage Grotesque and Manrope, **self-hosted** via `@fontsource` | Never Google Fonts: no third-party requests (privacy promise) |
 | Tests | **Vitest** (with `@cloudflare/vitest-pool-workers` for Worker + D1 code) and **Playwright** for key flows | |

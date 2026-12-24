@@ -32,8 +32,8 @@ export const DECISIONS = {
   /** Privacy, "Who runs Vivafolia": the business name and registration number, if you register one. */
   business: open('Add a business name and registration number if you register one.'),
   /** Privacy, forms and "Who else handles data": the email provider (set in Sprint 7). */
-  emailProvider: open('(Cloudflare)'),
-  emailProviderShort: open('(Cloudflare)'),
+  emailProvider: open('(Resend)'),
+  emailProviderShort: open('(Resend)'),
   /** Privacy: how soon your details are deleted after someone unsubscribes from the early-access list. */
   unsubscribeDays: open('30 days'),
   /** Privacy: how long messages are kept after they are handled. The nightly clean-up job reads the same value. */

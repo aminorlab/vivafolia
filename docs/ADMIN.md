@@ -8,7 +8,7 @@ Read `CONTEXT.md` first (what Vivafolia is and its rules) and `DESIGN.md` (look 
 - **R2** for images: country photos, listing photos and dedicated page photos (only own, freely licensed or permitted photos, always credited).
 - **Cloudflare Access** in front of `/admin/*` and `/api/admin/*`. No login system of our own. The app must still verify the `Cf-Access-Jwt-Assertion` header on every admin request and read the user's email from it (for the audit log), then check that email is in `team_members` (403 if not).
 - **Cloudflare Turnstile** on the public forms.
-- **Outgoing email** (form replies, Inbox replies and early-access emails, plus the monthly organiser report later; wording and template in `EMAILS.md`): a transactional email service called from the Worker, sending as `notifications@vivafolia.com` with `Reply-To: hello@vivafolia.com`, and SPF/DKIM set up. `hello@` is Angie's real inbox (Namecheap Private Email), so its MX records must stay as they are. Check Cloudflare's own email sending first; otherwise use a provider such as Postmark or Resend.
+- **Outgoing email** (form replies, Inbox replies and early-access emails, plus the monthly organiser report later; wording and template in `EMAILS.md`): a transactional email service called from the Worker, sending as `notifications@vivafolia.com` with `Reply-To: hello@vivafolia.com`, and SPF/DKIM set up. `hello@` is Angie's real inbox (Namecheap Private Email), so its MX records must stay as they are. The provider is Resend.
 - Visitor country comes from `request.cf.country`; never store IP addresses.
 
 ## Database
