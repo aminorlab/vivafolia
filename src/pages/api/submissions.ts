@@ -7,6 +7,7 @@ import { readObject, unsafeRequest } from '../../lib/admin/api';
 import { submissionLimiter } from '../../lib/contact/rate-limit';
 import { SubmissionSchema, describeIssues, saveSubmission } from '../../lib/contact/service';
 import { verifyTurnstile } from '../../lib/contact/turnstile';
+import { sendFormReply } from '../../lib/email/form-replies';
 
 export const prerender = false;
 
@@ -14,7 +15,7 @@ const quiet = { 'Cache-Control': 'no-store' };
 const say = (status: number, body: object, extra: Record<string, string> = {}) =>
   Response.json(body, { status, headers: { ...quiet, ...extra } });
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, locals }) => {
   const unsafe = unsafeRequest(request);
   if (unsafe) return say(unsafe.status, { error: unsafe.message });
 
@@ -46,5 +47,12 @@ export const POST: APIRoute = async ({ request }) => {
 
   const saved = await saveSubmission(env.DB, submission as typeof parsed.data);
   if (!saved.ok) return say(saved.status, { error: saved.error, fields: saved.fields });
+  // The thank-you email goes after the answer, so the form never waits on it, and a failed email never undoes a saved message.
+  const mail = sendFormReply(env.DB, saved.id, {
+    origin: new URL(request.url).origin,
+    secret: env.UNSUBSCRIBE_SECRET,
+  });
+  if (locals.cfContext) locals.cfContext.waitUntil(mail);
+  else await mail;
   return say(201, { id: saved.id });
 };

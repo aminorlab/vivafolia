@@ -8,6 +8,11 @@ export const SITE = {
   legalUpdated: '2026-12-01',
   /** "I reply within 2 working days" (Singapore working days). One value, used on the pages, in forms and in emails. */
   replyWorkingDays: 2,
+  /**
+   * The postal address in every email's footer (EMAILS.md). Still to decide, as in Terms. While it is empty the footer
+   * reads "Vivafolia · Privacy" and leaves the address out.
+   */
+  businessAddress: '' as string,
 } as const;
 
 /**
@@ -27,8 +32,8 @@ export const DECISIONS = {
   /** Privacy, "Who runs Vivafolia": the business name and registration number, if you register one. */
   business: open('Add a business name and registration number if you register one.'),
   /** Privacy, forms and "Who else handles data": the email provider (set in Sprint 7). */
-  emailProvider: open('name the provider'),
-  emailProviderShort: open('name it'),
+  emailProvider: open('(Cloudflare)'),
+  emailProviderShort: open('(Cloudflare)'),
   /** Privacy: how soon your details are deleted after someone unsubscribes from the early-access list. */
   unsubscribeDays: open('30 days'),
   /** Privacy: how long messages are kept after they are handled. The nightly clean-up job reads the same value. */

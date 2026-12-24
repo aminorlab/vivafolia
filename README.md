@@ -140,6 +140,25 @@ npx wrangler secret put TURNSTILE_SECRET
 
 Until the real widget exists, staging uses Cloudflare's own test key (it always passes). Its matching test secret is `1x0000000000000000000000000000000AA`; set that on staging so the forms can be tried end to end. Locally, `.dev.vars.example` has both test values.
 
+### Email (Cloudflare Email Sending)
+
+The site sends every email itself (`src/lib/email/`): the five thank-you emails after a form, the Inbox replies, and the early-access welcome. They go out as `Angie at Vivafolia <notifications@vivafolia.com>` with Reply-To `hello@vivafolia.com`, as HTML and plain text, with no tracking. `hello@` stays on Namecheap Private Email; **do not change its MX records**.
+
+| Setting | What it is |
+|---|---|
+| `[[send_email]]` `EMAIL` | the sending binding in `wrangler.toml` (production and staging), allowed to send only as `notifications@vivafolia.com` |
+| `EMAIL_DRIVER` | a plain variable. `cloudflare` sends for real; empty sends nothing (the Inbox says so); `log` prints to the terminal for local runs and must never be set live |
+| `UNSUBSCRIBE_SECRET` | signs the Unsubscribe link in early-access emails (a Wrangler secret). Without it those emails are not sent |
+
+One-time setup, in this order:
+
+1. Cloudflare dashboard > **Compute > Email Service** (the Email Sending page): onboard `vivafolia.com` as a sending domain. Cloudflare adds the SPF and DKIM records for the sending side; accept them. Add a DMARC record too (`v=DMARC1; p=none; rua=mailto:hello@vivafolia.com` to start). Wait until the domain shows as ready.
+2. Set the secret on each deployment: `npx wrangler secret put UNSUBSCRIBE_SECRET --env staging`, then the same without `--env staging` for production. Use a long random text and keep it: changing it breaks Unsubscribe links already sent.
+3. Set `EMAIL_DRIVER = "cloudflare"` in `wrangler.toml` (staging first), merge, and deploy.
+4. Send yourself every email and check it in Gmail, Outlook.com, Yahoo and iCloud, on a phone, with images off and in dark mode (EMAILS.md, "Before launch").
+
+If Cloudflare has not finished onboarding the domain, the Inbox shows "Cloudflare isn't ready to send from vivafolia.com yet" and keeps what you wrote, and the form emails are skipped (the messages are still saved).
+
 Migrations are never run by the build. Run them yourself after merging a story that adds a numbered file in `migrations/`, staging first. Never edit a migration that has been applied.
 
 ## Nightly job: next year's edition

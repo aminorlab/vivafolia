@@ -50,7 +50,7 @@ The reference number (#1042) is the submission id, the same one shown on the for
 
 ## Rules
 - **Form replies (1–5)** go out straight after the form is sent, and only to an email address the person typed in. Emails 1 and 2 are skipped when no email was given.
-- **Inbox replies (6–11)** are saved replies: they open in the Inbox reply box filled in, Angie can edit them, and what's sent is stored with the message (ADMIN.md §7).
+- **Inbox replies (6–11)** are saved replies: they open in the Inbox reply box filled in, Angie can edit them, and what's sent is stored with the message (ADMIN.md §7). In the built site they are sent in the same template, with no big heading and no listing card: the words Angie wrote, the sign-off, and the "in reply to a message you sent" footer.
 - **The monthly report (12)** is designed but **not sent in v1** (ROADMAP #2). Until then, claimed organisers ask for their report and get a report link by reply. When it's built, it goes only to claimed listings, on the 1st, and "Stop monthly reports" turns it off in one click.
 - **Early-access emails (5, and 13 when it is used)** go only to people who ticked "Email me about organiser tools". Every one has an Unsubscribe link, plus `List-Unsubscribe` and `List-Unsubscribe-Post` headers for one-click unsubscribe (good practice, and required by Gmail and Yahoo for bulk senders). Unsubscribing sets `submissions.unsubscribed_at`.
 - **The note to an organiser (14)** is written and sent by Angie, one organiser at a time. Never send it in bulk: under Singapore's Spam Control Act, unsolicited commercial email sent in bulk must start its subject with "&lt;ADV&gt; " and carry an unsubscribe facility.

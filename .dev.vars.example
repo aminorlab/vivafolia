@@ -8,3 +8,7 @@ ACCESS_DEV_EMAIL=hello@vivafolia.com
 # Local /contact: Cloudflare's test keys. The check always passes, so the forms can be tried without a real widget.
 TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Local email: "log" prints each email in the terminal and counts it as sent. Leave it out to send nothing.
+# UNSUBSCRIBE_SECRET signs the Unsubscribe link in early-access emails; any long random text works locally.
+UNSUBSCRIBE_SECRET=local-only-not-a-secret

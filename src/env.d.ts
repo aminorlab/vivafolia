@@ -21,5 +21,7 @@ declare namespace Cloudflare {
     CF_ZONE_ID?: string;
     /** The Turnstile secret for /contact. A Wrangler secret (README); unset means no message is accepted. */
     TURNSTILE_SECRET?: string;
+    /** Signs the Unsubscribe link in early-access emails. A Wrangler secret (README, "Email"); unset means those emails aren't sent. */
+    UNSUBSCRIBE_SECRET?: string;
   }
 }

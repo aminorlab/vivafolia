@@ -1,0 +1,86 @@
+---
+// /unsubscribe?t=…: the Unsubscribe link in early-access emails (EMAILS.md, Rules). Opening the link only asks; leaving
+// happens on the button, so a mail program that opens links to check them can't unsubscribe anyone by accident. Mail
+// providers' one-click Unsubscribe sends the same address a POST, which leaves straight away.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import { readUnsubscribeToken, unsubscribe } from '../lib/email/unsubscribe';
+
+const token = Astro.url.searchParams.get('t') ?? '';
+const id = await readUnsubscribeToken(token, env.UNSUBSCRIBE_SECRET);
+let state: 'ask' | 'done' | 'bad' = id ? 'ask' : 'bad';
+if (id && Astro.request.method === 'POST') {
+  state = (await unsubscribe(env.DB, id)) ? 'done' : 'bad';
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+if (state === 'bad') Astro.response.status = 400;
+---
+
+<PublicLayout title="Unsubscribe · Vivafolia" noindex>
+  <section class="container unsub">
+    {state === 'done' ? (
+      <>
+        <h1>
+          You’re <em>off the list.</em>
+        </h1>
+        <p>
+          I won’t email you about organiser tools again. If you change your mind, you can join again
+          any time from the List your event page.
+        </p>
+        <p>
+          <a href="/">Back to Vivafolia</a>
+        </p>
+      </>
+    ) : state === 'ask' ? (
+      <>
+        <h1>
+          Leave the <em>early-access list?</em>
+        </h1>
+        <p>You’ll stop getting emails about organiser tools.</p>
+        <form method="post">
+          <button type="submit" class="btn">
+            Unsubscribe
+          </button>
+        </form>
+      </>
+    ) : (
+      <>
+        <h1>
+          That link <em>doesn’t work.</em>
+        </h1>
+        <p>
+          It may be cut short, or it’s not the one from the email. Write to{' '}
+          <a href="mailto:hello@vivafolia.com">hello@vivafolia.com</a> and I’ll take you off by
+          hand.
+        </p>
+      </>
+    )}
+  </section>
+</PublicLayout>
+
+<style>
+  .unsub {
+    padding-top: 72px;
+    padding-bottom: 72px;
+    max-width: 640px;
+  }
+  h1 {
+    margin: 0 0 16px;
+  }
+  p {
+    margin: 0 0 20px;
+    line-height: 1.6;
+  }
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    padding: 13px 24px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--foreground);
+    color: #fff;
+    cursor: pointer;
+  }
+</style>
