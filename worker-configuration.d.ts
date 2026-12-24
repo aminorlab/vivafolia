@@ -8,6 +8,7 @@ interface __BaseEnv_Env {
 	PRELAUNCH: string;
 	TURNSTILE_SITE_KEY: string;
 	EMAIL_DRIVER: string;
+	STATS_DATASET: string;
 }
 declare namespace Cloudflare {
 	interface StagingEnv {
@@ -17,6 +18,7 @@ declare namespace Cloudflare {
 		PRELAUNCH: string;
 		TURNSTILE_SITE_KEY: string;
 		EMAIL_DRIVER: string;
+		STATS_DATASET: string;
 	}
 	interface Env extends __BaseEnv_Env {}
 }
@@ -25,7 +27,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PRELAUNCH" | "TURNSTILE_SITE_KEY" | "EMAIL_DRIVER">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "PRELAUNCH" | "TURNSTILE_SITE_KEY" | "EMAIL_DRIVER" | "STATS_DATASET">> {}
 }
 declare module "*.txt" {
 	const value: string;

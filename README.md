@@ -120,6 +120,28 @@ npx wrangler secret put CF_ZONE_ID
 
 It only acts on addresses under vivafolia.com, so it does nothing locally.
 
+### Visit counts (nightly rollup)
+
+Visits are written to Cloudflare Analytics Engine as they happen. Every night at 00:30 UTC the Worker reads yesterday (and the day before, in case a night was missed) and writes the totals to the database; the report and the admin read only those totals. Running a day twice never doubles a number. Without the two settings below nothing is rolled up, and the site works as normal.
+
+| Setting | What it is |
+|---|---|
+| `CF_ACCOUNT_ID` | your Cloudflare account ID (Workers & Pages overview, right-hand side) |
+| `CF_STATS_TOKEN` | an API token with only **Account > Account Analytics > Read** (a secret) |
+
+`STATS_DATASET` is already set in `wrangler.toml` for each environment (`vivafolia_events`, and `vivafolia_events_staging` on staging).
+
+```bash
+# Staging
+npx wrangler secret put CF_ACCOUNT_ID --env staging
+npx wrangler secret put CF_STATS_TOKEN --env staging
+# Production
+npx wrangler secret put CF_ACCOUNT_ID
+npx wrangler secret put CF_STATS_TOKEN
+```
+
+To check it on staging the morning after a visit: Cloudflare > Workers & Pages > vivafolia-staging > Logs shows "Stats rollup" lines only if something failed, and the `stats_daily` table (D1 > vivafolia-staging > Tables) has yesterday's rows.
+
 ### Spam check on /contact (Turnstile)
 
 The five forms on `/contact` are protected by Cloudflare Turnstile. Nothing is saved unless the Worker confirms the check with Cloudflare, so without the secret the form says sending is switched off.

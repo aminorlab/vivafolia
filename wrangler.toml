@@ -20,6 +20,8 @@ PRELAUNCH = "true"
 TURNSTILE_SITE_KEY = ""
 # "resend" turns email sending on (once vivafolia.com is verified in Resend and the RESEND_API_KEY secret is set, see README, "Email"). Empty sends nothing.
 EMAIL_DRIVER = ""
+# The Analytics Engine dataset the nightly stats rollup reads (it must match [[analytics_engine_datasets]] below).
+STATS_DATASET = "vivafolia_events"
 
 [[d1_databases]]
 binding = "DB"
@@ -35,9 +37,9 @@ bucket_name = "vivafolia-images"
 binding = "STATS"
 dataset = "vivafolia_events"
 
-# Cron Triggers (UTC): 00:15 rolls yearly series over to next year. The nightly rollup and clean-up come in later sprints.
+# Cron Triggers (UTC): 00:15 rolls yearly series over to next year; 00:30 rolls yesterday's visit counts into D1 (src/stats/rollup.ts). Clean-up comes in a later sprint.
 [triggers]
-crons = ["15 0 * * *"]
+crons = ["15 0 * * *", "30 0 * * *"]
 
 # ───────────────────────── Staging ─────────────────────────
 [env.staging]
@@ -50,6 +52,7 @@ PRELAUNCH = "false"
 # Cloudflare's own test key: the check always passes. Pair it with the test secret (README) or swap both for real ones.
 TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 EMAIL_DRIVER = "resend"
+STATS_DATASET = "vivafolia_events_staging"
 
 [[env.staging.d1_databases]]
 binding = "DB"
@@ -66,4 +69,4 @@ binding = "STATS"
 dataset = "vivafolia_events_staging"
 
 [env.staging.triggers]
-crons = ["15 0 * * *"]
+crons = ["15 0 * * *", "30 0 * * *"]
