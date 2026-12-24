@@ -49,7 +49,7 @@ preview_urls = true
 PRELAUNCH = "false"
 # Cloudflare's own test key: the check always passes. Pair it with the test secret (README) or swap both for real ones.
 TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
-EMAIL_DRIVER = ""
+EMAIL_DRIVER = "resend"
 
 [[env.staging.d1_databases]]
 binding = "DB"
