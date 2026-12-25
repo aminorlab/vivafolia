@@ -14,6 +14,8 @@ declare namespace Cloudflare {
   interface Env {
     ACCESS_TEAM_DOMAIN?: string;
     ACCESS_AUD?: string;
+    /** Staging only, set in [env.staging.vars]. "true" counts signed-in team members' visits too. Never set in production (a test checks). */
+    COUNT_TEAM?: string;
     /** Local development only (.dev.vars). Ignored unless the request is to localhost. */
     ACCESS_DEV_EMAIL?: string;
     /** Optional. Lets publishing clear the cache by URL straight away. See README, "Cache purge". */

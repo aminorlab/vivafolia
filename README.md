@@ -100,6 +100,12 @@ npx wrangler d1 execute vivafolia-staging --remote --env staging --command "INSE
 
 Locally there is no Access, so `.dev.vars` has `ACCESS_DEV_EMAIL=hello@vivafolia.com` (a member of the sample team): the admin treats you as that person. It is only read for requests to `localhost` that did not come through Cloudflare, so it does nothing on a deployed Worker even if it is set there by mistake. Never add it to `wrangler.toml` or the dashboard.
 
+### Counting your own visits on staging
+
+The visit counter normally ignores signed-in team members. Everyone on staging is signed in through Access, so staging has `COUNT_TEAM = "true"` under `[env.staging.vars]` in `wrangler.toml`: team visits are counted there, and staging's numbers are test data for reviewing the dashboard, Insights and reports. **This is staging only.** Production must never have it, and a test fails if `COUNT_TEAM` appears anywhere in `wrangler.toml` except `[env.staging.vars]`.
+
+If counting seems off in your own browser, `nostats` may be set. Open the staging site with `?stats` once to clear it. (The admin's "View site" link adds `?nostats`, so it switches counting off again.)
+
 ### Cache purge (optional)
 
 When a listing is published, changed or taken down, the pages that show it are purged from Cloudflare's cache by address, so the change is visible at once. Without this the site still updates by itself within 5 minutes, and saving never fails because of it. Two settings turn it on:

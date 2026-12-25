@@ -32,6 +32,8 @@ export interface EventDeps {
   request: Request;
   db: D1Database;
   stats: AnalyticsEngineDataset;
+  /** Staging only (COUNT_TEAM = "true"): count signed-in team members too, so there are numbers to review. */
+  countTeam?: boolean;
   now?: Date;
 }
 
@@ -97,7 +99,7 @@ async function publishedListing(db: D1Database, id: string): Promise<LeadListing
 /** Decide whether to count one event, and write it if so. Never throws for a bad request. */
 export async function recordEvent(deps: EventDeps, text: string): Promise<Verdict> {
   const { request, db, stats } = deps;
-  if (isTeam(request)) return { kept: false, reason: 'team' };
+  if (!deps.countTeam && isTeam(request)) return { kept: false, reason: 'team' };
   if (isPrefetch(request)) return { kept: false, reason: 'prefetch' };
   const cf = (request as Request & { cf?: { country?: string; botManagement?: BotFacts } }).cf;
   if (isBot(request.headers.get('User-Agent'), cf?.botManagement))

@@ -47,6 +47,9 @@ preview_urls = true
 
 [env.staging.vars]
 PRELAUNCH = "false"
+# Staging only: everyone on staging is signed in through Access, so without this no visit would count and the
+# dashboard, Insights and reports would have no numbers to review. Never add it to production (a test checks).
+COUNT_TEAM = "true"
 # Cloudflare's own test key: the check always passes. Pair it with the test secret (README) or swap both for real ones.
 TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 EMAIL_DRIVER = "resend"

@@ -11,7 +11,7 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request }) => {
   const quiet = { 'Cache-Control': 'no-store' };
   const verdict = await recordEvent(
-    { request, db: env.DB, stats: env.STATS },
+    { request, db: env.DB, stats: env.STATS, countTeam: env.COUNT_TEAM === 'true' },
     (await request.text()).slice(0, 4096),
   ).catch(() => ({ kept: false, reason: 'error' }) as const);
   if (!verdict.kept && verdict.reason === 'malformed')
