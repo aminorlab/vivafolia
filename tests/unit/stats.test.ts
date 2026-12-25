@@ -4,6 +4,7 @@ import { classifyVisit, readSource } from '../../src/lib/sources';
 import { isBot } from '../../src/stats/bots';
 import { recordEvent } from '../../src/stats/event';
 import { leadDays, type LeadListing } from '../../src/stats/lead';
+import wranglerToml from '../../wrangler.toml?raw';
 import { addListing, resetData } from './fixtures';
 
 const CHROME =
@@ -272,5 +273,61 @@ describe('POST /api/e', () => {
     const written = JSON.stringify(points);
     expect(written).not.toContain('203.0.113.9');
     expect(written).not.toContain('Mozilla');
+  });
+});
+
+describe('counting the team on staging (COUNT_TEAM)', () => {
+  const points: AnalyticsEngineDataPoint[] = [];
+  const stats = {
+    writeDataPoint: (p: AnalyticsEngineDataPoint) => void points.push(p),
+  } as unknown as AnalyticsEngineDataset;
+  const run = (countTeam: boolean | undefined, headers: Record<string, string>) =>
+    recordEvent(
+      {
+        request: new Request('https://staging.example/api/e', {
+          method: 'POST',
+          headers: { 'User-Agent': CHROME, Cookie: 'CF_Authorization=abc', ...headers },
+        }),
+        db: env.DB,
+        stats,
+        countTeam,
+      },
+      JSON.stringify({ t: 'visitor' }),
+    );
+
+  beforeEach(() => void (points.length = 0));
+
+  it('drops a signed-in visit unless the staging setting is on', async () => {
+    expect(await run(undefined, {})).toEqual({ kept: false, reason: 'team' });
+    expect(await run(false, {})).toEqual({ kept: false, reason: 'team' });
+    expect(points).toHaveLength(0);
+    expect(await run(true, {})).toEqual({ kept: true });
+    expect(points).toHaveLength(1);
+  });
+
+  it('still drops robots and prefetches when the setting is on', async () => {
+    expect(await run(true, { 'User-Agent': 'Googlebot/2.1' })).toEqual({
+      kept: false,
+      reason: 'bot',
+    });
+    expect(await run(true, { 'Sec-Purpose': 'prefetch' })).toEqual({
+      kept: false,
+      reason: 'prefetch',
+    });
+    expect(points).toHaveLength(0);
+  });
+
+  it('is on in staging’s config and nowhere else, above all not in production', () => {
+    // Which table each COUNT_TEAM line sits under in wrangler.toml.
+    let section = '';
+    const found: { section: string; line: string }[] = [];
+    for (const raw of wranglerToml.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (line.startsWith('#')) continue;
+      const head = line.match(/^\[+([^\]]+)\]+$/);
+      if (head) section = head[1]!;
+      else if (/^COUNT_TEAM\b/.test(line)) found.push({ section, line });
+    }
+    expect(found).toEqual([{ section: 'env.staging.vars', line: 'COUNT_TEAM = "true"' }]);
   });
 });
