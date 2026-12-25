@@ -8,11 +8,14 @@ import ListingEditor from '../../../components/admin/ListingEditor.vue';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { loadEditorData } from '../../../lib/admin/editor-data';
 import { bannerDetail, bannerTitle, readFreshness } from '../../../lib/admin/freshness';
+import { loadListingStats } from '../../../stats/listing-stats';
 
 const admin = Astro.locals.admin;
 const data = await loadEditorData(env.DB, Astro.params.id ?? '', admin?.email ?? '');
 if (!data) Astro.response.status = 404;
 const fresh = data && data.status !== 'archived' ? await readFreshness(env.DB, data.id) : null;
+// Drafts have nothing to count yet.
+const stats = data && data.status !== 'draft' ? await loadListingStats(env.DB, data.id) : null;
 const freshness = fresh?.reason
   ? { title: bannerTitle(fresh.reason), detail: bannerDetail(fresh), sourceUrl: fresh.source_url }
   : null;
@@ -42,6 +45,7 @@ const freshness = fresh?.reason
       events={data.events}
       carryOver={data.carryOver}
       freshness={freshness}
+      stats={stats}
       me={admin?.email ?? ''}
       isNew={Astro.url.searchParams.has('new')}
       liveNotice={Astro.url.searchParams.get('published') ?? ''}

@@ -5,24 +5,9 @@
 import { FORM_NAME, listMessages } from './inbox';
 import { queryListings, type TableRow } from './listings-table';
 import { dueCount } from './freshness';
+import { DAY_MS, isoDay, periods, type Period } from '../../stats/period';
 
-const DAY_MS = 86_400_000;
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
-export interface Period {
-  /** first and last day, 'YYYY-MM-DD' */
-  from: string;
-  to: string;
-}
-
-/** 30 complete days ending yesterday, and the 30 before them. */
-export function periods(now: Date): { current: Period; previous: Period } {
-  const today = Date.parse(isoDay(now.getTime()));
-  return {
-    current: { from: isoDay(today - 30 * DAY_MS), to: isoDay(today - DAY_MS) },
-    previous: { from: isoDay(today - 60 * DAY_MS), to: isoDay(today - 31 * DAY_MS) },
-  };
-}
+export { periods, type Period };
 
 /** '+22%', '−5%', '0%'. Hidden (null) when the earlier period had fewer than 50, because small numbers swing wildly. */
 export function changeLabel(current: number, previous: number): string | null {

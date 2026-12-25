@@ -24,7 +24,7 @@ export const daysBetween = (from: string, to: string) =>
   Math.round((toMs(to) - toMs(from)) / DAY_MS);
 
 /** Days from `from` to the next occurrence of a simple repeat rule (daily, weekly on some days, monthly on a date). */
-function nextRepeat(rule: string, from: string): number | null {
+export function nextRepeat(rule: string, from: string): number | null {
   const parts = Object.fromEntries(
     rule
       .toUpperCase()
@@ -78,3 +78,6 @@ export function leadDays(l: LeadListing, now: Date = new Date()): number {
   if (l.start_date <= today) return 0; // on now
   return Math.min(CAP, Math.max(0, daysBetween(today, l.start_date)));
 }
+
+/** Does a repeating listing happen on this date? */
+export const occursOn = (rule: string, date: string): boolean => nextRepeat(rule, date) === 0;

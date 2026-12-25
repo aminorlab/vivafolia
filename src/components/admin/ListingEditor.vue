@@ -24,6 +24,8 @@ import type {
   PlaceCount,
 } from '../../lib/admin/editor-data';
 import NewListingSteps from './NewListingSteps.vue';
+import ListingStatsCards from './ListingStatsCards.vue';
+import type { ListingStats } from '../../stats/listing-stats';
 import type { Duplicate } from '../../lib/admin/listing-service';
 import type { CarryOver, FestivalEvent } from '../../lib/admin/festival-events';
 import {
@@ -60,6 +62,8 @@ interface Props {
   carryOver?: CarryOver | null;
   /** Why this listing needs a re-check, with the numbers for the banner; null when it doesn't. */
   freshness?: { title: string; detail: string; sourceUrl: string | null } | null;
+  /** The last 30 days' numbers for the Performance and Who's looking cards; null for a draft. */
+  stats?: ListingStats | null;
   /** True while following New listing: shows the steps and the official-page card. */
   isNew?: boolean;
   /** Set right after publishing: 'purged' (live now) or 'waiting' (within 5 minutes). */
@@ -2369,6 +2373,8 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           </div>
           <p class="foot">Exactly as visitors see it. Updates as you type.</p>
         </section>
+
+        <ListingStatsCards v-if="stats && !isNew" :stats="stats" />
 
         <section v-if="form.kind === 'festival' && !isNew" class="card small">
           <h2>Events during this festival · {{ eventList.length }}</h2>
