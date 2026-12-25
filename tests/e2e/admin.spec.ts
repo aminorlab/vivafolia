@@ -22,8 +22,11 @@ test.describe('Admin shell (local sign-in)', () => {
     expect(res!.headers()['cache-control']).toBe('no-store');
     expect(res!.headers()['x-robots-tag']).toBe('noindex');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('hello@vivafolia.com');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      /^Good (morning|afternoon|evening)$/,
+    );
     const side = page.getByRole('navigation', { name: 'Admin' });
+    await expect(side).toContainText('hello@vivafolia.com');
     await expect(side).toContainText('owner');
     await expect(side.getByRole('link', { name: 'Sign out' })).toHaveAttribute(
       'href',

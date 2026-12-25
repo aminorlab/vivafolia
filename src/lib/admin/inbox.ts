@@ -643,7 +643,7 @@ export async function getMessage(
   };
 }
 
-const FORM_NAME: Record<MessageType, string> = {
+export const FORM_NAME: Record<MessageType, string> = {
   suggest: 'Suggest an event',
   correct: 'Fix a listing',
   claim: 'Claim a listing',

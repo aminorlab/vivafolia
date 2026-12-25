@@ -1,29 +1,631 @@
 ---
-// /admin: the start page. The Listings table (next story) becomes the main screen; for now it says who is signed in and links to Listings.
+// /admin: the Dashboard (prototype/admin/index.html). Visit numbers come from the nightly rollup only, so they
+// trail by a day and never include today (METRICS.md). Before there is anything to count, a number shows "—".
 export const prerender = false;
 
+import { env } from 'cloudflare:workers';
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { greeting, loadDashboard, longDate } from '../../lib/admin/dashboard';
 
-const admin = Astro.locals.admin;
+const now = new Date();
+const d = await loadDashboard(env.DB, now);
+const n = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-GB'));
+const peak = Math.max(1, ...d.clicks.daily);
+const widest = Math.max(1, ...d.coverage.map((c) => c.count));
+const dayName = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 ---
 
-<AdminLayout title="Home" current="home">
-  <h1>Welcome{admin ? `, ${admin.email}` : ''}</h1>
-  <p>
-    You are signed in as {admin?.role}. Open <a href="/admin/listings">Listings</a> to see every
-    festival and event.
-  </p>
+<AdminLayout title="Dashboard" current="home">
+  <form class="top" method="get" action="/admin/listings" role="search">
+    <label class="search">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-4-4"></path>
+      </svg>
+      <input
+        type="search"
+        name="q"
+        aria-label="Search"
+        placeholder="Search listings, festivals, places…"
+        maxlength="100"
+      />
+    </label>
+    <a class="ghost" href="/admin/import">
+      Import
+    </a>
+    <a class="new" href="/admin/listings/new">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      New listing
+    </a>
+  </form>
+
+  <div class="titlebar">
+    <h1>{greeting(now)}</h1>
+    <span class="date">{longDate(now)}</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="label">Page views · 30 days</span>
+      <span class="num" data-stat="views">
+        {n(d.views.total)}
+      </span>
+      <span class="sub">
+        {d.views.total === null
+          ? 'Counted from the day after the first visit'
+          : (d.views.change ?? 'Last 30 complete days')}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="label">Published</span>
+      <span class="num" data-stat="published">
+        {d.published.total}
+      </span>
+      <span class="sub">
+        {d.published.thisWeek > 0 ? `+${d.published.thisWeek} this week` : 'None new this week'}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="label">Drafts</span>
+      <span class="num" data-stat="drafts">
+        {d.drafts.total}
+      </span>
+      <span class="sub">
+        {d.drafts.nextEditions === 0
+          ? 'None are next editions'
+          : `${d.drafts.nextEditions} ${d.drafts.nextEditions === 1 ? 'is a next edition' : 'are next editions'}`}
+      </span>
+    </div>
+    <a class="stat link" href="/admin/listings?due=1">
+      <span class="label">Due for re-check</span>
+      <span class="num" class:list={{ warn: d.due.total > 0 }} data-stat="due">
+        {d.due.total}
+      </span>
+      <span class="sub">
+        {d.due.soon === 0 ? 'None start within 2 weeks' : `${d.due.soon} start within 2 weeks`}
+      </span>
+    </a>
+    <a class="stat link" href="/admin/inbox">
+      <span class="label">Inbox</span>
+      <span class="num" data-stat="inbox">
+        {d.inbox.total}
+      </span>
+      <span class="sub">
+        {d.inbox.recent === 0
+          ? 'Nothing new since yesterday'
+          : `${d.inbox.recent} new since yesterday`}
+      </span>
+    </a>
+  </div>
+
+  <div class="cols">
+    <div class="col main-col">
+      <section class="card">
+        <div class="head">
+          <h2>Due for re-check</h2>
+          <a href="/admin/listings?due=1">Open in Listings</a>
+        </div>
+        {d.due.top.length === 0 ? (
+          <p class="empty">Everything has been checked recently.</p>
+        ) : (
+          <ul class="rows">
+            {d.due.top.map((r) => (
+              <li>
+                <span class="who">
+                  <span class="name">{r.name}</span>
+                  <span class="where">{r.where}</span>
+                </span>
+                <span class="pill">{r.reason}</span>
+                <span class="acts">
+                  <button type="button" class="checked" data-id={r.id}>
+                    Checked today
+                  </button>
+                  <a href={`/admin/listings/${r.id}`}>Edit</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Next editions</h2>
+          <span class="note">yearly listings that ended</span>
+        </div>
+        {d.nextEditions.length === 0 ? (
+          <p class="empty">No yearly listing is waiting for new dates.</p>
+        ) : (
+          <ul class="rows">
+            {d.nextEditions.map((e) => (
+              <li>
+                <span class="who">
+                  <span class="name">{e.name}</span>
+                  <span class="where">{e.detail}</span>
+                </span>
+                <span class="acts">
+                  <a href={`/admin/listings/${e.id}`}>Open draft</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <span class="foot">
+          Drafts are created automatically the day after an edition ends. Same-date yearly listings
+          publish themselves.
+        </span>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Clicks to official sites</h2>
+          <span class="note">Last 30 days</span>
+        </div>
+        <div class="big">
+          <span class="bignum" data-stat="clicks">
+            {n(d.clicks.total)}
+          </span>
+          <span class="sub">
+            {d.clicks.total === null
+              ? 'No clicks counted yet'
+              : d.clicks.change
+                ? `${d.clicks.change} vs previous 30 days`
+                : 'Last 30 complete days'}
+          </span>
+        </div>
+        {d.clicks.total !== null && (
+          <div
+            class="spark"
+            role="img"
+            aria-label={`Daily clicks, ${dayName(d.period.from)} to ${dayName(d.period.to)}: ${d.clicks.daily.join(', ')}`}
+          >
+            {d.clicks.daily.map((v) => (
+              <span style={`height: ${v === 0 ? 2 : Math.max(6, Math.round((v / peak) * 100))}%`} />
+            ))}
+          </div>
+        )}
+        {d.clicks.top.length > 0 && (
+          <ul class="rows tight">
+            {d.clicks.top.map((t) => (
+              <li>
+                <span class="name">{t.name}</span>
+                <strong>{t.n.toLocaleString('en-GB')}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+
+    <div class="col side-col">
+      <section class="card">
+        <div class="head">
+          <h2>Inbox</h2>
+          <a href="/admin/inbox">Open inbox</a>
+        </div>
+        {d.inbox.latest.length === 0 ? (
+          <p class="empty">No new messages.</p>
+        ) : (
+          <ul class="rows">
+            {d.inbox.latest.map((m) => (
+              <li class="msg">
+                <a href={`/admin/inbox?id=${m.id}`}>
+                  <span class="meta">
+                    <span class="tag">{m.label}</span>
+                    <span class="when">{m.when}</span>
+                  </span>
+                  <span class="title">{m.title}</span>
+                  <span class="where">
+                    {m.who} · {m.via}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Coverage</h2>
+          <span class="note">published · next 90 days</span>
+        </div>
+        {d.coverage.length === 0 ? (
+          <p class="empty">No country is live yet.</p>
+        ) : (
+          <ul class="cover">
+            {d.coverage.map((c) => (
+              <li>
+                <span class="cname">{c.name}</span>
+                <span class="bar" aria-hidden="true">
+                  <span style={`width: ${Math.round((c.count / widest) * 100)}%`} />
+                </span>
+                <span class="cnum">
+                  {c.count}
+                  {c.count > 0 && ` · ${c.soon} soon`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <span class="foot">Thin countries are the next ones to research.</span>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // "Checked today" records the check, then the page reloads so the row drops out of the re-check list.
+    document.querySelectorAll<HTMLButtonElement>('button.checked').forEach((button) => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        button.textContent = 'Saving…';
+        try {
+          const res = await fetch(`/api/admin/listings/${button.dataset.id}/checked`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          if (!res.ok) throw new Error();
+          window.location.reload();
+        } catch {
+          button.disabled = false;
+          button.textContent = 'Couldn’t save. Try again';
+        }
+      });
+    });
+  </script>
 </AdminLayout>
 
 <style>
+  :global(main) {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .top {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .search {
+    flex: 1 1 320px;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    padding: 0 14px;
+    color: var(--muted-foreground);
+  }
+  .search input {
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    padding: 11px 0;
+    flex: 1;
+    min-width: 0;
+    outline: none;
+    color: var(--foreground);
+  }
+  .search:focus-within {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .ghost {
+    margin-left: auto;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-weight: 600;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .new {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border-radius: 12px;
+    padding: 11px 18px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
   h1 {
-    margin: 0 0 8px;
+    margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 30px;
+    font-size: 34px;
+    letter-spacing: -0.02em;
   }
-  p {
-    margin: 0;
+  .date {
+    font-size: 14px;
     color: var(--muted-foreground);
+  }
+  .stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    flex: 1 1 150px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--background);
+    color: inherit;
+    text-decoration: none;
+  }
+  .stat.link:hover {
+    box-shadow: var(--shadow-card);
+  }
+  .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .num {
+    font-family: var(--font-display);
+    font-size: 36px;
+    line-height: 1.1;
+    color: var(--foreground);
+  }
+  .num.warn {
+    color: var(--accent-text);
+  }
+  .sub {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .cols {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .main-col {
+    flex: 999 1 520px;
+  }
+  .side-col {
+    flex: 1 1 300px;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 22px;
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 20px;
+  }
+  .head a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-text);
+    text-decoration: none;
+  }
+  .note {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .empty {
+    margin: 0;
+    padding: 6px 0;
+    color: var(--muted-foreground);
+  }
+  .foot {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin-top: 6px;
+  }
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rows li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .rows.tight li {
+    justify-content: space-between;
+    padding: 8px 0;
+    flex-wrap: nowrap;
+  }
+  .who {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .where {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-text);
+    background: var(--accent-tint);
+    border-radius: 999px;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .acts {
+    display: flex;
+    gap: 8px;
+  }
+  .acts a {
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+    text-decoration: none;
+  }
+  .checked {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--input);
+    background: var(--background);
+    color: var(--foreground);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .big {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .bignum {
+    font-family: var(--font-display);
+    font-size: 36px;
+    line-height: 1.1;
+  }
+  .spark {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 56px;
+    margin: 8px 0 4px;
+  }
+  .spark span {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+  }
+  .msg {
+    padding: 0;
+  }
+  .msg a {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .msg a:hover .title {
+    text-decoration: underline;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .tag {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent-text);
+  }
+  .when {
+    color: var(--muted-foreground);
+  }
+  .title {
+    font-weight: 600;
+  }
+  .cover {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cover li {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--secondary);
+    border-radius: 999px;
+  }
+  .cnum {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    white-space: nowrap;
   }
 </style>
