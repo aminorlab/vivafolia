@@ -56,6 +56,8 @@ interface Props {
   publicPath: string | null;
   /** The yearly series this listing belongs to, and every edition of it (including this one). */
   seriesId?: string | null;
+  /** The dedicated page behind this listing (or its series). */
+  dedicated?: 'none' | 'draft' | 'published';
   editions?: EditionItem[];
   /** For a festival: the events during it, and last edition's events that could be carried over. */
   events?: FestivalEvent[];
@@ -84,6 +86,31 @@ const isDraft = computed(() => props.status === 'draft');
 
 // ───────────────────────── organiser report link ─────────────────────────
 const reportNote = ref('');
+const dedicatedBusy = ref(false);
+const dedicatedError = ref('');
+const pageTitle = computed(() => {
+  const year = form.start_date ? form.start_date.slice(0, 4) : '';
+  return `${form.name}${year ? ` ${year}` : ''}: dates, times & map`;
+});
+async function startDedicated() {
+  dedicatedBusy.value = true;
+  dedicatedError.value = '';
+  try {
+    if ((props.dedicated ?? 'none') === 'none') {
+      const res = await fetch(`/api/admin/listings/${props.id}/dedicated`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create' }),
+      });
+      if (!res.ok)
+        throw new Error((await res.json().catch(() => ({}))).error || 'Something went wrong.');
+    }
+    window.location.href = `/admin/listings/${props.id}/dedicated`;
+  } catch (err) {
+    dedicatedError.value = err instanceof Error ? err.message : 'Something went wrong.';
+    dedicatedBusy.value = false;
+  }
+}
 const reportBusy = ref(false);
 
 /** Ask the server for this listing's private report link (30 days; the same one if it is under a day old). */
@@ -2422,6 +2449,43 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
           <p class="foot">Exactly as visitors see it. Updates as you type.</p>
         </section>
 
+        <section v-if="!isNew && status !== 'archived'" class="card small" data-card="page">
+          <h2>Listing page</h2>
+          <p class="foot">
+            <b data-page-kind>{{
+              dedicated === 'published' ? 'Dedicated page' : 'Automatic page'
+            }}</b>
+            <span v-if="dedicated === 'draft'"> · dedicated page is a draft</span>
+          </p>
+          <p v-if="publicPath" class="foot">vivafolia.com{{ publicPath }}</p>
+          <div class="serp">
+            <span class="serp-t">{{ pageTitle }}</span>
+            <span class="serp-d">{{ form.one_line }}</span>
+          </div>
+          <span class="report-actions">
+            <a
+              v-if="publicPath"
+              class="btn small-btn"
+              :href="publicPath"
+              target="_blank"
+              rel="noopener"
+              >View page</a
+            >
+            <button
+              type="button"
+              class="btn small-btn"
+              :disabled="dedicatedBusy"
+              data-dedicated
+              @click="startDedicated"
+            >
+              {{
+                dedicated === 'none' || !dedicated ? 'Make a dedicated page' : 'Edit dedicated page'
+              }}
+            </button>
+          </span>
+          <p v-if="dedicatedError" class="foot" role="alert">{{ dedicatedError }}</p>
+        </section>
+
         <ListingStatsCards v-if="stats && !isNew" :stats="stats" />
 
         <section v-if="!isNew && status !== 'archived'" class="card small" data-card="report">
@@ -2985,6 +3049,22 @@ h2 {
 }
 .card.small h2 {
   font-size: 18px;
+}
+.serp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.serp-t {
+  font-size: 15px;
+  color: #1a0dab;
+}
+.serp-d {
+  font-size: 12px;
+  color: var(--muted-foreground);
 }
 .report-actions {
   display: flex;

@@ -201,6 +201,12 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     current: e.id === id,
   }));
 
+  const owner = seriesId?.series_id ? ['series_id', seriesId.series_id] : ['listing_id', id];
+  const dedicated = await db
+    .prepare(`SELECT status FROM dedicated_pages WHERE ${owner[0]} = ?`)
+    .bind(owner[1])
+    .first<{ status: 'draft' | 'published' }>();
+
   const isFestival = read.listing.kind === 'festival';
   const [events, carryOver] = isFestival
     ? await Promise.all([listFestivalEvents(db, id), carryOverFor(db, id)])
@@ -229,6 +235,8 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     })),
     activity,
     seriesId: seriesId?.series_id ?? null,
+    /** The dedicated page behind this listing (or its series): none yet, a draft, or live in place of the automatic page. */
+    dedicated: (dedicated?.status ?? 'none') as 'none' | 'draft' | 'published',
     editions,
     events,
     carryOver,

@@ -1,0 +1,27 @@
+---
+// /admin/listings/:id/dedicated: the dedicated page editor (prototype/admin/dedicated-page.html). "Make a dedicated
+// page" in the listing editor starts it; this screen only opens once one exists.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import DedicatedEditor from '../../../../components/admin/DedicatedEditor.vue';
+import AdminLayout from '../../../../layouts/AdminLayout.astro';
+import { loadDedicated } from '../../../../lib/admin/dedicated';
+
+const data = await loadDedicated(env.DB, Astro.params.id ?? '');
+if (!data) Astro.response.status = 404;
+if (data && !data.page) return Astro.redirect(`/admin/listings/${data.listingId}`);
+---
+
+<AdminLayout title="Dedicated page" current="listings">
+  {data ? (
+    <DedicatedEditor client:load data={data} />
+  ) : (
+    <>
+      <h1>Listing not found</h1>
+      <p>
+        <a href="/admin/listings">Back to Listings</a>
+      </p>
+    </>
+  )}
+</AdminLayout>
