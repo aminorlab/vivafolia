@@ -29,6 +29,8 @@ const props = defineProps<{
   feats: string[];
   org: 'yes' | null;
   siteKey: string;
+  /** The organiser-report link this page was opened from, sent along with the form. */
+  report?: string;
   /** Where "Back to …" goes when no listing is picked. */
   from: { href: string; label: string } | null;
 }>();
@@ -311,7 +313,11 @@ async function send(e?: Event) {
     const res = await fetch('/api/submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...toSubmission(type.value, v), token: token.value }),
+      body: JSON.stringify({
+        ...toSubmission(type.value, v),
+        token: token.value,
+        ...(props.report ? { report: props.report } : {}),
+      }),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: number; error?: string };
     if (res.ok && body.id) {

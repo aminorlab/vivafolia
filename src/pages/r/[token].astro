@@ -1,0 +1,803 @@
+---
+// /r/{token}: the organiser report (prototype/report.html). A private link with no login, never indexed, never
+// cached, and a 404 once it has expired (30 days). It shows the last 30 complete days and the same numbers as the
+// admin's Performance and Who's looking cards (src/lib/report.ts → src/stats/listing-stats.ts).
+export const prerender = false;
+
+import '@fontsource/bricolage-grotesque/latin-500.css';
+import '@fontsource/bricolage-grotesque/latin-600.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/latin-700.css';
+import '../../styles/tokens.css';
+import '../../styles/global.css';
+import { env } from 'cloudflare:workers';
+import { formatDateLong, formatDateShort } from '../../lib/format';
+import { loadReport } from '../../lib/report';
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const token = Astro.params.token ?? '';
+const report = await loadReport(env.DB, token);
+if (!report) {
+  Astro.response.status = 404;
+}
+
+const s = report?.stats;
+const n = (v: number) => v.toLocaleString('en-GB');
+const day = (d: string) => formatDateShort(d);
+const period = s ? `${day(s.period.from)} – ${formatDateLong(s.period.to)}` : '';
+const peakN = Math.max(1, ...(s?.daily.map((d) => d.n) ?? [1]));
+const plural = (c: number, one: string, many = `${one}s`) => (c === 1 ? one : many);
+const median = s?.audience?.median;
+const medianText =
+  median === null || median === undefined
+    ? ''
+    : median === 0
+      ? 'Most look while it’s on.'
+      : `Median ${median} ${plural(median, 'day')} before it starts.`;
+const claim = report
+  ? `/contact?type=claim&listing=${encodeURIComponent(report.listingId)}&report=${encodeURIComponent(token)}`
+  : '';
+const correct = report
+  ? `/contact?type=correct&listing=${encodeURIComponent(report.listingId)}&report=${encodeURIComponent(token)}`
+  : '';
+const checked = report?.checkedOn ? formatDateLong(report.checkedOn) : '';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{report ? `Listing report · ${report.name}` : 'Not found'} · Vivafolia</title>
+    <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/logo/favicon.ico" sizes="48x48" />
+  </head>
+  <body>
+    {report && s ? (
+      <main id="main" class="page">
+        <div class="bar">
+          <a href="/" class="logo" aria-label="Vivafolia">
+            <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="114" height="32" />
+          </a>
+          <button type="button" class="print" id="print">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" />
+            </svg>
+            Save as PDF
+          </button>
+        </div>
+
+        <header class="top">
+          <div class="intro">
+            <span class="eyebrow">Listing report · {period}</span>
+            <h1>How travellers found {report.name}</h1>
+            <p>
+              Vivafolia is a free guide to festivals and events for travellers. Your festival is
+              listed from your public website, and every listing links straight to you. Here’s what
+              that did in the last 30 days.
+            </p>
+          </div>
+          <div class="yours">
+            <span class="small-label">Your listing, as travellers see it</span>
+            <div class="yours-row">
+              <span
+                class="tile"
+                role="img"
+                aria-label={`${report.tile.month} ${report.tile.day}`}
+                style={report.category ? `background:${report.category.bg}` : undefined}
+              >
+                {report.category && (
+                  <svg
+                    viewBox="0 0 48 48"
+                    width="74"
+                    height="74"
+                    aria-hidden="true"
+                    set:html={report.category.svg}
+                  />
+                )}
+                <span class="tile-text">
+                  <span class="d">{report.tile.day}</span>
+                  <span class="m">{report.tile.month}</span>
+                </span>
+              </span>
+              <div class="yours-text">
+                <span class="type">{report.typeLabel}</span>
+                <span class="name">{report.name}</span>
+                <span class="line">{report.oneLine}</span>
+                <span class="facts">
+                  {report.facts.map((f, i) => (
+                    <>
+                      {i > 0 && ' · '}
+                      {f.text}
+                      {i === report.facts.length - (report.facts.length > 2 ? 2 : 1) &&
+                        report.mapUrl && (
+                          <>
+                            {' '}
+                            <a
+                              class="map"
+                              href={report.mapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Map ↗
+                            </a>
+                          </>
+                        )}
+                    </>
+                  ))}
+                </span>
+                <span class="official">
+                  <a href={report.officialUrl} target="_blank" rel="noopener noreferrer">
+                    Official site ↗
+                  </a>
+                  {report.checkedDomain && <span class="from"> · From {report.checkedDomain}</span>}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <section class="numbers" aria-label="The last 30 days">
+          <div class="tiles">
+            <div class="tile-num">
+              <span class="label">Seen in lists</span>
+              <span class="big" data-stat="seen">
+                {n(s.seen)}
+              </span>
+              <span class="sub">times shown to travellers</span>
+            </div>
+            <div class="tile-num">
+              <span class="label">Page views</span>
+              <span class="big" data-stat="views">
+                {n(s.views)}
+              </span>
+              <span class="sub">opened your listing</span>
+            </div>
+            <div class="tile-num">
+              <span class="label">Clicks to your site</span>
+              <span class="big" data-stat="clicks">
+                {n(s.clicks)}
+              </span>
+              <span class="sub">went to {s.domain || 'your site'}</span>
+            </div>
+            {s.audience && s.audience.abroad !== null && (
+              <div class="tile-num">
+                <span class="label">From abroad</span>
+                <span class="big" data-stat="abroad">
+                  {s.audience.abroad}%
+                </span>
+                <span class="sub">of page views</span>
+              </div>
+            )}
+          </div>
+          <div class="perday">
+            <span class="label dark">Page views per day</span>
+            <div
+              class="chart"
+              role="img"
+              aria-label={
+                s.peak
+                  ? `Daily page views, ${day(s.period.from)} to ${day(s.period.to)}; peak ${n(s.peak.n)} on ${day(s.peak.day)}`
+                  : `Daily page views, ${day(s.period.from)} to ${day(s.period.to)}; none yet`
+              }
+            >
+              {s.daily.map((d) => (
+                <span
+                  class:list={{ peak: s.peak?.day === d.day }}
+                  title={`${day(d.day)}: ${n(d.n)} page ${plural(d.n, 'view')}`}
+                  style={`height:${d.n === 0 ? 2 : Math.max(4, Math.round((d.n / peakN) * 120))}px`}
+                />
+              ))}
+            </div>
+            <div class="axis" aria-hidden="true">
+              <span>{day(s.period.from)}</span>
+              {s.peak && (
+                <span>
+                  Peak {day(s.peak.day)} · {n(s.peak.n)}
+                </span>
+              )}
+              <span>{day(s.period.to)}</span>
+            </div>
+          </div>
+          {s.rankingReport && (
+            <span class="rank" data-stat="ranking">
+              {s.rankingReport}
+            </span>
+          )}
+        </section>
+
+        <div class="trio">
+          {s.audience ? (
+            <>
+              <section class="card">
+                <h2>Where they come from</h2>
+                {s.audience.countries.length > 0 ? (
+                  <ul class="bars">
+                    {s.audience.countries.map((c) => (
+                      <li>
+                        <span class="bname">
+                          {c.folded > 0
+                            ? `Other · ${c.folded} ${plural(c.folded, 'country', 'countries')}`
+                            : c.name}
+                        </span>
+                        <span class="track">
+                          <span class="fill teal" style={`width:${c.width}%`} />
+                        </span>
+                        <span class="pct">{c.pct}%</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span class="note">Not enough visits from known countries yet.</span>
+                )}
+              </section>
+              <section class="card">
+                <h2>How far ahead they look</h2>
+                {s.audience.buckets.length > 0 ? (
+                  <>
+                    <ul class="bars">
+                      {s.audience.buckets.map((b) => (
+                        <li>
+                          <span class="bname">{b.label}</span>
+                          <span class="track">
+                            <span class="fill orange" style={`width:${b.width}%`} />
+                          </span>
+                          <span class="pct">{b.pct}%</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <span class="note">
+                      {medianText}
+                      {s.audience.planning &&
+                        ' Most travellers find it while planning, not on the day.'}
+                    </span>
+                  </>
+                ) : (
+                  <span class="note">Not enough dated views yet.</span>
+                )}
+              </section>
+            </>
+          ) : (
+            <section class="card" data-stat="not-enough">
+              <h2>Where they come from</h2>
+              <span class="note">Not enough visits yet to show this.</span>
+            </section>
+          )}
+          {s.searches && (
+            <section class="card">
+              <h2>What they searched for</h2>
+              <span class="chips">
+                {s.searches.map((q) => (
+                  <span>{q}</span>
+                ))}
+              </span>
+              <span class="note">
+                Google searches that led to your listing.
+                {s.searchesUpTo && ` Based on Google data up to ${formatDateLong(s.searchesUpTo)}.`}
+              </span>
+            </section>
+          )}
+        </div>
+
+        {report.events.length > 0 && (
+          <section class="card wide">
+            <h2>Events during your festival</h2>
+            <ul class="events">
+              {report.events.map((e) => (
+                <li>
+                  <span class="ev">
+                    <span class="name">{e.name}</span>
+                    <span class="sub dark">
+                      {e.when} · listed in its own right, sorted by date like every listing
+                    </span>
+                  </span>
+                  <span class="evn">
+                    {n(e.views)} page {plural(e.views, 'view')} · {n(e.clicks)}{' '}
+                    {plural(e.clicks, 'click')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <span class="note">
+              Running more events during the festival? Send them to us and each gets its own
+              listing.
+            </span>
+          </section>
+        )}
+
+        <section class="yoursq">
+          <div>
+            <h2>Is this yours?</h2>
+            <p>
+              {report.claimed
+                ? 'This listing’s details are confirmed by the organiser. If something is wrong, tell us and we’ll fix it. You can ask for a fresh report any time. Prefer not to be listed? Tell us and we’ll take it down.'
+                : 'Claim it and your corrections go to the front of the queue, the listing shows “Details confirmed by the organiser”, and you can ask for this report any time. It’s free. Prefer not to be listed? Tell us and we’ll take it down.'}
+            </p>
+          </div>
+          <span class="ctas">
+            {!report.claimed && (
+              <a class="cta main" href={claim}>
+                Claim this listing
+              </a>
+            )}
+            <a class="cta" href={correct}>
+              Suggest a correction
+            </a>
+          </span>
+        </section>
+
+        <p class="how">
+          How we count: “seen in lists” is once per visit when your listing scrolls into view; page
+          views and clicks are counted once per visit. No cookies, and nothing is stored about
+          individual travellers. Countries come from the visitor’s network location. Search terms
+          come from Google Search Console.
+          {report.checkedDomain && checked
+            ? ` Listing last checked against ${report.checkedDomain} on ${checked}.`
+            : ''}
+        </p>
+      </main>
+    ) : (
+      <main class="gone">
+        <h1>This report link isn’t working</h1>
+        <p>
+          Report links last 30 days. If yours has expired, ask for a fresh one by replying to the
+          email it came with, or write to{' '}
+          <a href="mailto:hello@vivafolia.com">hello@vivafolia.com</a>.
+        </p>
+      </main>
+    )}
+    <script>
+      document.getElementById('print')?.addEventListener('click', () => window.print());
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    font-size: 15px;
+  }
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 22px 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .page h1,
+  .page h2 {
+    font-family: var(--font-display);
+    margin: 0;
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    display: flex;
+  }
+  .print {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--input);
+    background: var(--background);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--foreground);
+  }
+  .top {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 8px 0 4px;
+  }
+  .intro {
+    flex: 1 1 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .intro h1 {
+    font-weight: 600;
+    font-size: clamp(30px, 5vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .intro p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+    max-width: 620px;
+  }
+  .yours {
+    flex: 0 1 400px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .small-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .yours-row {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .tile {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex: none;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--inverse);
+    color: #fff;
+  }
+  .tile svg {
+    position: absolute;
+    inset: -5px;
+  }
+  .tile-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile .d {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 600;
+  }
+  .tile .m {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+  .yours-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .yours-text .type {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .yours-text .name {
+    font-family: var(--font-display);
+    font-size: 19px;
+    line-height: 1.2;
+  }
+  .yours-text .line {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+  .yours-text .facts {
+    font-size: 12px;
+  }
+  .yours-text .map {
+    color: var(--secondary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .official {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .official a {
+    color: inherit;
+  }
+  .official .from {
+    font-weight: 400;
+  }
+  .numbers {
+    border-radius: 24px;
+    padding: 24px;
+    background: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .tiles {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .tile-num {
+    flex: 1 1 120px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .label.dark {
+    font-size: 13px;
+    color: var(--foreground);
+  }
+  .big {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1;
+    font-size: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+  .sub {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .sub.dark {
+    font-size: 13px;
+  }
+  .perday {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 120px;
+    border-bottom: 1px solid rgba(56, 50, 56, 0.25);
+  }
+  .chart span {
+    flex: 1 1 0;
+    min-width: 0;
+    background: var(--secondary);
+    border-radius: 4px 4px 0 0;
+  }
+  .chart span.peak {
+    background: var(--accent);
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted-foreground);
+  }
+  .rank {
+    font-size: 14px;
+  }
+  .trio {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .card {
+    flex: 1 1 300px;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 22px;
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card.wide {
+    flex: none;
+  }
+  .card h2 {
+    font-weight: 500;
+    font-size: 22px;
+  }
+  .bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(90px, 140px) 1fr 52px;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .bname {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track {
+    height: 10px;
+    background: var(--muted);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+  .fill.teal {
+    background: var(--muted-foreground);
+  }
+  .fill.orange {
+    background: var(--primary);
+  }
+  .pct {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .note {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chips span {
+    background: var(--muted);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  .events {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .events li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .ev {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ev .name {
+    font-weight: 700;
+  }
+  .evn {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .yoursq {
+    border-radius: 24px;
+    padding: 28px;
+    background: var(--inverse);
+    color: var(--inverse-foreground);
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .yoursq > div {
+    flex: 1 1 480px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .yoursq h2 {
+    font-weight: 500;
+    font-size: 28px;
+  }
+  .yoursq p {
+    margin: 0;
+    line-height: 1.6;
+    font-size: 15px;
+    color: var(--secondary-light);
+  }
+  .ctas {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .cta {
+    border: 1px solid #4f8487;
+    border-radius: 12px;
+    padding: 13px 18px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--inverse-foreground);
+    text-decoration: none;
+  }
+  .cta.main {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #1b3a3e;
+    font-weight: 700;
+    padding: 13px 20px;
+  }
+  .how {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .gone {
+    max-width: 560px;
+    margin: 12vh auto;
+    padding: 0 24px;
+  }
+  .gone h1 {
+    font-family: var(--font-display);
+  }
+  @media print {
+    .print {
+      display: none;
+    }
+    .page {
+      padding: 0;
+    }
+    .numbers,
+    .yoursq,
+    .tile {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .card,
+    .numbers,
+    .yoursq {
+      break-inside: avoid;
+    }
+  }
+</style>

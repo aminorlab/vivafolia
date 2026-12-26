@@ -125,6 +125,8 @@ export interface ListingStats {
   peak: { day: string; n: number } | null;
   /** 'Ranks 6th of 14 Singapore listings in December', or null when it doesn't apply */
   ranking: string | null;
+  /** The report's wording: 'The most viewed of 14 Singapore listings in December.' or 'Ranks 6th of …' */
+  rankingReport: string | null;
   /** festivals only: its own views plus its events' views */
   withEvents: { events: number; views: number } | null;
   /** null when there are fewer than 20 page views */
@@ -134,9 +136,44 @@ export interface ListingStats {
     countries: CountryShare[];
     /** median days before it starts, null when no view had a lead time */
     median: number | null;
+    /** how far ahead they look, in four steps; empty when no view had a lead time */
+    buckets: LeadBucket[];
+    /** true when fewer than half look in the last week before it starts: 'most find it while planning' */
+    planning: boolean;
   } | null;
   /** up to four phrases people searched, or null when fewer than two qualify */
   searches: string[] | null;
+  /** the last day the Google data covers ('2026-11-26'), for "Based on Google data up to …" */
+  searchesUpTo: string | null;
+}
+
+export interface LeadBucket {
+  label: string;
+  pct: number;
+  /** bar length, as a percent of the largest step */
+  width: number;
+}
+
+const BUCKETS: [string, number, number][] = [
+  ['On now / this week', 0, 7],
+  ['1–4 weeks', 8, 28],
+  ['1–3 months', 29, 90],
+  ['3+ months', 91, 365],
+];
+
+/** Page views that had a lead time, in the four steps of METRICS.md 3.6 (shares add to 100). */
+export function leadBuckets(rows: { lead_days: number; n: number }[]): LeadBucket[] {
+  const counts = BUCKETS.map(([, lo, hi]) =>
+    rows.filter((r) => r.lead_days >= lo && r.lead_days <= hi).reduce((a, r) => a + r.n, 0),
+  );
+  if (counts.every((c) => c === 0)) return [];
+  const pct = shares(counts);
+  const widest = Math.max(1, ...pct);
+  return BUCKETS.map(([label], i) => ({
+    label,
+    pct: pct[i]!,
+    width: Math.round((pct[i]! / widest) * 100),
+  }));
 }
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -180,7 +217,7 @@ export async function loadListingStats(
   if (!listing) return null;
   const { current: p } = periods(now);
 
-  const [totals, perDay, countries, leads, terms, events] = await Promise.all([
+  const [totals, perDay, countries, leads, terms, upTo, events] = await Promise.all([
     db
       .prepare(
         `SELECT metric, SUM(n) AS n FROM stats_daily WHERE listing_id = ? AND day BETWEEN ? AND ? GROUP BY metric`,
@@ -215,6 +252,10 @@ export async function loadListingStats(
       )
       .bind(id, id)
       .all<{ query: string; clicks: number }>(),
+    db
+      .prepare("SELECT date(MAX(week), '+6 days') AS day FROM search_terms WHERE listing_id = ?")
+      .bind(id)
+      .first<{ day: string | null }>(),
     listing.kind === 'festival'
       ? db
           .prepare(
@@ -265,6 +306,8 @@ export async function loadListingStats(
         folded: r.folded,
       })),
       median: medianLead(leads.results.map((r) => ({ lead_days: r.lead_days, n: r.n }))),
+      buckets: leadBuckets(leads.results),
+      planning: (leadBuckets(leads.results)[0]?.pct ?? 100) < 50,
     };
   }
 
@@ -277,18 +320,24 @@ export async function loadListingStats(
     clickRate: seen >= MIN_SEEN_FOR_RATE ? `${((clicks / seen) * 100).toFixed(1)}%` : null,
     daily,
     peak,
-    ranking: await rankingLine(db, listing, p),
+    ...(await rankingLines(db, listing, p)),
     withEvents:
       events && events.events > 0 ? { events: events.events, views: views + events.views } : null,
     audience,
     searches: terms.results.length >= 2 ? terms.results.map((t) => t.query) : null,
+    searchesUpTo: terms.results.length >= 2 ? (upTo?.day ?? null) : null,
   };
 }
 
 /** "Ranks 6th of 14 Singapore listings in December" (the admin wording; the report says "most viewed" for 1st). */
-async function rankingLine(db: D1Database, l: ListingRow, p: Period): Promise<string | null> {
+async function rankingLines(
+  db: D1Database,
+  l: ListingRow,
+  p: Period,
+): Promise<{ ranking: string | null; rankingReport: string | null }> {
+  const none = { ranking: null, rankingReport: null };
   const ym = comparisonMonth(l, p.to);
-  if (!ym) return null;
+  if (!ym) return none;
   const [all, views, country] = await Promise.all([
     db
       .prepare(
@@ -313,10 +362,15 @@ async function rankingLine(db: D1Database, l: ListingRow, p: Period): Promise<st
   const to = monthEnd(ym);
   const group = all.results.filter((x) => x.id === l.id || daysOn(x, from, to) > 0);
   if (!group.some((x) => x.id === l.id)) group.push({ ...l });
-  if (group.length < 5) return null;
+  if (group.length < 5) return none;
   const n = new Map(views.results.map((r) => [r.listing_id, r.n]));
   const mine = n.get(l.id) ?? 0;
   const rank = 1 + group.filter((x) => x.id !== l.id && (n.get(x.id) ?? 0) > mine).length;
   const month = monthName(Number(ym.slice(5, 7)));
-  return `Ranks ${ordinal(rank)} of ${group.length} ${country?.name ?? ''} listings in ${month}`;
+  const where = `${group.length} ${country?.name ?? ''} listings in ${month}`;
+  return {
+    ranking: `Ranks ${ordinal(rank)} of ${where}`,
+    rankingReport:
+      rank === 1 ? `The most viewed of ${where}.` : `Ranks ${ordinal(rank)} of ${where}.`,
+  };
 }

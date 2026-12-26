@@ -82,6 +82,54 @@ const recheck = ref(props.freshness ?? null);
 const editable = computed(() => props.status !== 'archived');
 const isDraft = computed(() => props.status === 'draft');
 
+// ───────────────────────── organiser report link ─────────────────────────
+const reportNote = ref('');
+const reportBusy = ref(false);
+
+/** Ask the server for this listing's private report link (30 days; the same one if it is under a day old). */
+async function reportLink(): Promise<{ url: string; path: string } | null> {
+  reportBusy.value = true;
+  reportNote.value = '';
+  try {
+    const res = await fetch(`/api/admin/listings/${props.id}/report-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const body = (await res.json().catch(() => ({}))) as {
+      url?: string;
+      path?: string;
+      error?: string;
+    };
+    if (!res.ok || !body.url || !body.path) {
+      reportNote.value = body.error ?? 'Couldn’t make the link. Try again.';
+      return null;
+    }
+    return { url: body.url, path: body.path };
+  } catch {
+    reportNote.value = 'Couldn’t make the link. Try again.';
+    return null;
+  } finally {
+    reportBusy.value = false;
+  }
+}
+async function copyReport() {
+  const link = await reportLink();
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link.url);
+    reportNote.value = 'Link copied. It works for 30 days.';
+  } catch {
+    reportNote.value = link.url; // the browser blocked copying: show it to copy by hand
+  }
+}
+async function previewReport() {
+  const tab = window.open('', '_blank'); // opened now, so the browser doesn't block it after the wait
+  const link = await reportLink();
+  if (link && tab) tab.location.href = link.path;
+  else tab?.close();
+}
+
 // ───────────────────────── what the form means ─────────────────────────
 
 /** The form as it will be stored: blank dates and times dropped, empty optional text as null. */
@@ -2376,6 +2424,40 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
 
         <ListingStatsCards v-if="stats && !isNew" :stats="stats" />
 
+        <section v-if="!isNew && status !== 'archived'" class="card small" data-card="report">
+          <h2>Organiser report</h2>
+          <p class="foot">
+            A page showing these numbers, made for the organiser. Send it with your “Is this yours?”
+            email.
+          </p>
+          <span class="report-actions">
+            <button
+              type="button"
+              class="btn small-btn"
+              :disabled="isDraft || reportBusy"
+              @click="copyReport"
+            >
+              Copy report link
+            </button>
+            <button
+              type="button"
+              class="linkish"
+              :disabled="isDraft || reportBusy"
+              @click="previewReport"
+            >
+              Preview ↗
+            </button>
+          </span>
+          <p class="foot" aria-live="polite" data-report-note>
+            {{
+              reportNote ||
+              (isDraft
+                ? 'Publish the listing first. The report shows the live listing.'
+                : 'Private link, no login needed. Expires after 30 days.')
+            }}
+          </p>
+        </section>
+
         <section v-if="form.kind === 'festival' && !isNew" class="card small">
           <h2>Events during this festival · {{ eventList.length }}</h2>
           <ul v-if="eventList.length" class="events">
@@ -2903,6 +2985,12 @@ h2 {
 }
 .card.small h2 {
   font-size: 18px;
+}
+.report-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 .field {
   display: flex;

@@ -258,3 +258,58 @@ describe('a listing’s numbers', () => {
     expect(await loadListingStats(env.DB, 'nope', NOW)).toBeNull();
   });
 });
+
+describe('what only the report adds', () => {
+  it('splits how far ahead they look into four steps that add to 100', async () => {
+    await addListing({ id: 'a' });
+    await stat('2026-11-28', 'pageview', 40, 'a', 'JP');
+    await lead('2026-11-28', 'a', 0, 10);
+    await lead('2026-11-28', 'a', 7, 10);
+    await lead('2026-11-28', 'a', 20, 15);
+    await lead('2026-11-28', 'a', 60, 4);
+    await lead('2026-11-28', 'a', 200, 1);
+    const a = (await loadListingStats(env.DB, 'a', NOW))!.audience!;
+    expect(a.buckets.map((b) => b.label)).toEqual([
+      'On now / this week',
+      '1–4 weeks',
+      '1–3 months',
+      '3+ months',
+    ]);
+    expect(a.buckets.map((b) => b.pct)).toEqual([50, 38, 10, 2]);
+    expect(a.buckets.reduce((t, b) => t + b.pct, 0)).toBe(100);
+  });
+
+  it('says most travellers plan ahead only when under half look in the last week', async () => {
+    await addListing({ id: 'a' });
+    await stat('2026-11-28', 'pageview', 40, 'a', 'JP');
+    await lead('2026-11-28', 'a', 3, 10);
+    await lead('2026-11-28', 'a', 20, 30);
+    expect((await loadListingStats(env.DB, 'a', NOW))!.audience!.planning).toBe(true); // 25% in the last week
+    await lead('2026-11-28', 'a', 1, 60);
+    expect((await loadListingStats(env.DB, 'a', NOW))!.audience!.planning).toBe(false); // 70%
+  });
+
+  it('words the ranking for the report: "the most viewed" for first, "Ranks Kth" otherwise', async () => {
+    for (let i = 1; i <= 5; i++) {
+      await addListing({ id: `r${i}`, start_date: '2026-12-10' });
+      await stat('2026-11-28', 'pageview', i * 10, `r${i}`);
+    }
+    const first = (await loadListingStats(env.DB, 'r5', NOW))!;
+    expect(first.rankingReport).toBe('The most viewed of 5 Singapore listings in December.');
+    expect(first.ranking).toBe('Ranks 1st of 5 Singapore listings in December');
+    expect((await loadListingStats(env.DB, 'r2', NOW))!.rankingReport).toBe(
+      'Ranks 4th of 5 Singapore listings in December.',
+    );
+  });
+
+  it('gives the date the Google data runs to', async () => {
+    await addListing({ id: 'a' });
+    const term = (week: string, q: string, c: number) =>
+      env.DB.prepare('INSERT INTO search_terms (listing_id, week, query, clicks) VALUES (?,?,?,?)')
+        .bind('a', week, q, c)
+        .run();
+    await term('2026-11-16', 'one', 3);
+    await term('2026-11-23', 'two', 3);
+    expect((await loadListingStats(env.DB, 'a', NOW))!.searchesUpTo).toBe('2026-11-29');
+  });
+});

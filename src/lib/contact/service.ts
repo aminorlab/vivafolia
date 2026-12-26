@@ -23,6 +23,8 @@ const common = {
   name: text(LIMITS.short).min(1).optional(),
   message: text(LIMITS.long),
   token: z.string().min(1).max(4096),
+  // The private organiser-report link the person came from, if any (set by the report's Claim and Correct buttons).
+  report: z.string().max(64).optional(),
 };
 const forListing = { listing_id: z.string().min(1).max(120) };
 
@@ -130,10 +132,20 @@ export async function saveSubmission(
       };
     }
   }
+  // From an organiser report: only counts if the link is real, belongs to this listing and hasn't expired.
+  const report =
+    listingId && parsed.report
+      ? await db
+          .prepare(
+            'SELECT token FROM report_links WHERE token = ? AND listing_id = ? AND expires_at > ?',
+          )
+          .bind(parsed.report, listingId, now.toISOString())
+          .first<{ token: string }>()
+      : null;
   const { meta } = await db
     .prepare(
-      `INSERT INTO submissions (type, listing_id, name, email, message, url, details, source, status, handled_by, handled_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'site', ?, ?, ?, ?)`,
+      `INSERT INTO submissions (type, listing_id, name, email, message, url, details, source, report_token, status, handled_by, handled_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       parsed.type,
@@ -143,6 +155,8 @@ export async function saveSubmission(
       parsed.message,
       'url' in parsed ? (parsed.url ?? null) : null,
       JSON.stringify(details),
+      report ? 'report' : 'site',
+      report?.token ?? null,
       // Early-access sign-ups need no answer, so they arrive already done and don't fill New.
       parsed.type === 'early' ? 'done' : 'new',
       parsed.type === 'early' ? 'system' : null,

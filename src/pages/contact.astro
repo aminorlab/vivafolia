@@ -23,6 +23,9 @@ const type = isFormType(asked) ? asked : 'suggest';
 const listingId = (q.get('listing') ?? '').slice(0, 120);
 const listing = needsListing(type) && listingId ? await getListingStrip(env.DB, listingId) : null;
 
+// Set by the organiser report's buttons: the Inbox then says the message came from the report.
+const report = (q.get('report') ?? '').slice(0, 64);
+
 const countryId = COUNTRY_BY_SLUG[q.get('country') ?? ''] ?? null;
 const countryName = COUNTRY_PILLS.find(([id]) => id === countryId)?.[1];
 const from =
@@ -48,6 +51,7 @@ const feats = (q.get('want') ?? '')
     country={type === 'suggest' ? countryId : null}
     feats={type === 'early' ? feats : []}
     org={type === 'suggest' && q.get('own') === 'yes' ? 'yes' : null}
+    report={report}
     siteKey={env.TURNSTILE_SITE_KEY ?? ''}
     from={from}
   />
