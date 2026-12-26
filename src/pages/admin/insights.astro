@@ -1,0 +1,672 @@
+---
+// /admin/insights: site-wide stats (prototype/admin/insights.html; ADMIN.md 1a; METRICS.md 3.13 and 4). Everything
+// comes from the nightly rollup, so it trails by a day and never includes today. No data shows "—", never "0%".
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { RANGE_LABEL, isRange, loadInsights, type Range } from '../../lib/admin/insights';
+
+const now = new Date();
+const q = Astro.url.searchParams;
+const range: Range = isRange(q.get('range')) ? (q.get('range') as Range) : '30';
+const d = await loadInsights(env.DB, now, range, q.get('country') || null);
+const days = RANGE_LABEL[range];
+const n = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-GB'));
+const pct = (v: number | null) => (v === null ? '—' : `${v}%`);
+const day = (date: string, year = false) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(year ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+const span = `${day(d.period.from)} – ${day(d.period.to, true)}`;
+const query = (extra: Record<string, string>) => {
+  const u = new URLSearchParams();
+  u.set('range', range);
+  if (d.country) u.set('country', d.country.id);
+  for (const [k, v] of Object.entries(extra)) u.set(k, v);
+  return u.toString();
+};
+const dailyPeak = Math.max(1, ...d.daily.map((x) => x.n));
+const noData = d.pageViews.value === null;
+const perListing = (k: { clicks: number; listings: number }) =>
+  k.listings > 0 ? (k.clicks / k.listings).toFixed(1) : null;
+const kindTotal = d.kinds.festival.clicks + d.kinds.event.clicks;
+---
+
+<AdminLayout title="Insights" current="insights">
+  <div class="titlebar">
+    <div>
+      <h1>Insights</h1>
+      <p class="lede" data-span>
+        Who comes to Vivafolia, where they're going and what they look for · {span}
+      </p>
+    </div>
+    <div class="actions">
+      <a class="ghost" data-csv href={`/api/admin/insights/csv?${query({})}`}>
+        Download CSV
+      </a>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Period">
+      {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
+        <a
+          href={`?${(() => {
+            const u = new URLSearchParams();
+            u.set('range', r);
+            if (d.country) u.set('country', d.country.id);
+            return u.toString();
+          })()}`}
+          role="button"
+          aria-pressed={r === range ? 'true' : 'false'}
+        >
+          {RANGE_LABEL[r]}
+        </a>
+      ))}
+    </div>
+    <form method="get" class="dest">
+      <input type="hidden" name="range" value={range} />
+      <label>
+        <span class="vh">Destination</span>
+        <select name="country" onchange="this.form.submit()">
+          <option value="">All destinations</option>
+          {d.destinations.map((c) => (
+            <option value={c.id} selected={d.country?.id === c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <noscript>
+        <button type="submit">Show</button>
+      </noscript>
+    </form>
+    <p class="note">
+      No cookies and no IDs. Each browser counts once a day; nothing is stored about a person.
+    </p>
+  </div>
+
+  {noData && (
+    <p class="empty" data-empty>
+      No visits have been counted for these {days} yet. Numbers appear the day after the first
+      visit.
+    </p>
+  )}
+
+  <div class="stats">
+    <div class="stat" data-stat="visitors">
+      <span
+        class="label"
+        title="Unique per day, added up. Browsers that block storage may count slightly high."
+      >
+        Visitors
+      </span>
+      <span class="num">{n(d.visitors.value)}</span>
+      <span class="sub">
+        {d.country
+          ? 'Not split by destination'
+          : d.visitors.change
+            ? `${d.visitors.change} vs previous ${days}`
+            : `Last ${days}`}
+      </span>
+    </div>
+    <div class="stat" data-stat="views">
+      <span class="label">Page views</span>
+      <span class="num">{n(d.pageViews.value)}</span>
+      <span class="sub">
+        {d.pageViews.change ? `${d.pageViews.change} vs previous ${days}` : `Last ${days}`}
+      </span>
+    </div>
+    <div class="stat" data-stat="opened">
+      <span class="label">Listings opened</span>
+      <span class="num">{n(d.opened.value)}</span>
+      <span class="sub">
+        {d.opened.pctOfViews === null ? '—' : `${d.opened.pctOfViews}% of page views`}
+      </span>
+    </div>
+    <div class="stat" data-stat="clicks">
+      <span class="label">Clicks to official sites</span>
+      <span class="num">{n(d.clicks.value)}</span>
+      <span class="sub">
+        {[d.clicks.change, d.clicks.oneIn ? `1 in ${d.clicks.oneIn} visitors` : null]
+          .filter(Boolean)
+          .join(' · ') || '—'}
+      </span>
+    </div>
+    <div class="stat" data-stat="abroad">
+      <span class="label">From abroad</span>
+      <span class="num">{pct(d.abroad)}</span>
+      <span class="sub">of listing views</span>
+    </div>
+  </div>
+
+  <section class="card" data-card="daily">
+    <div class="head">
+      <h2>Page views per day</h2>
+      {d.peak && (
+        <span class="sub">
+          Peak: {day(d.peak.day)} · {d.peak.n.toLocaleString('en-GB')}
+        </span>
+      )}
+    </div>
+    {d.peak ? (
+      <div
+        class="spark"
+        role="img"
+        aria-label={`Page views per day, ${day(d.period.from)} to ${day(d.period.to)}`}
+      >
+        {d.daily.map((x) => (
+          <span
+            title={`${day(x.day)}: ${x.n.toLocaleString('en-GB')}`}
+            style={`height: ${x.n === 0 ? 2 : Math.max(4, Math.round((x.n / dailyPeak) * 100))}%`}
+          />
+        ))}
+      </div>
+    ) : (
+      <p class="sub">—</p>
+    )}
+  </section>
+
+  <div class="row three">
+    <section class="card" data-card="from">
+      <h2>Where travellers come from</h2>
+      <p class="sub">Share of {d.from.label}</p>
+      {d.from.shares.length ? (
+        <ul class="bars">
+          {d.from.shares.map((s) => (
+            <li>
+              <span class="name">{s.label}</span>
+              <span class="bar" aria-hidden="true">
+                <span style={`width:${s.width}%`} />
+              </span>
+              <strong>{s.pct}%</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="sub">Shown once there are 20 listing views.</p>
+      )}
+    </section>
+    <section class="card" data-card="looking">
+      <h2>Where they're looking</h2>
+      <p class="sub">Share of listing views, by where the listing is</p>
+      {d.looking.length ? (
+        <ul class="bars">
+          {d.looking.map((s) => (
+            <li>
+              <span class="name">{s.label}</span>
+              <span class="bar" aria-hidden="true">
+                <span style={`width:${s.width}%`} />
+              </span>
+              <strong>{s.pct}%</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="sub">Shown once there are 20 listing views.</p>
+      )}
+    </section>
+    <section class="card" data-card="lead">
+      <h2>How far ahead they plan</h2>
+      <p class="sub">Days between viewing a listing and its start date</p>
+      {d.lead.buckets.length ? (
+        <>
+          <ul class="bars">
+            {d.lead.buckets.map((s) => (
+              <li>
+                <span class="name">{s.label}</span>
+                <span class="bar" aria-hidden="true">
+                  <span style={`width:${s.width}%`} />
+                </span>
+                <strong>{s.pct}%</strong>
+              </li>
+            ))}
+          </ul>
+          {d.lead.median !== null && (
+            <p class="sub">
+              Median {d.lead.median} {d.lead.median === 1 ? 'day' : 'days'} between viewing a
+              listing and its start date.
+            </p>
+          )}
+        </>
+      ) : (
+        <p class="sub">Shown once there are 20 listing views.</p>
+      )}
+    </section>
+  </div>
+
+  {d.search && (
+    <div class="row">
+      <section class="card" data-card="search">
+        <h2>How they use the search</h2>
+        <p class="sub">Share of searches, by the word they open</p>
+        {d.search.words.length ? (
+          <ul class="bars">
+            {d.search.words.map((s) => (
+              <li>
+                <span class="name">{s.label}</span>
+                <span class="bar" aria-hidden="true">
+                  <span style={`width:${s.width}%`} />
+                </span>
+                <strong>{s.pct}%</strong>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="sub">—</p>
+        )}
+        {d.search.locate !== null && (
+          <p class="sub">"Use my location" tapped in {d.search.locate}% of visits.</p>
+        )}
+        {d.search.months.length > 0 && (
+          <p class="sub">Months picked: {d.search.months.join(', ')}</p>
+        )}
+        {d.search.categories.length > 0 && (
+          <p class="sub">Categories picked: {d.search.categories.join(', ')}</p>
+        )}
+      </section>
+      <section class="card" data-card="no-results">
+        <h2>Searches with no results</h2>
+        <p class="sub">Places people looked for that we don't cover yet (5 or more searches)</p>
+        {d.noResults && d.noResults.length > 0 ? (
+          <table>
+            <tbody>
+              {d.noResults.map((r) => (
+                <tr>
+                  <td>{r.value}</td>
+                  <td class="r">
+                    <strong>{r.n.toLocaleString('en-GB')}</strong>
+                  </td>
+                  <td class="r sub">{r.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="sub">None yet.</p>
+        )}
+      </section>
+      <section class="card" data-card="kinds">
+        <h2>Festivals and events</h2>
+        <p class="sub">Clicks to official sites, by kind</p>
+        <table>
+          <tbody>
+            {(['festival', 'event'] as const).map((k) => (
+              <tr data-kind={k}>
+                <td>{k === 'festival' ? 'Festivals' : 'Events'}</td>
+                <td class="r">
+                  <strong>
+                    {kindTotal > 0 ? `${Math.round((d.kinds[k].clicks / kindTotal) * 100)}%` : '—'}
+                  </strong>
+                </td>
+                <td class="r sub">
+                  {d.kinds[k].clicks.toLocaleString('en-GB')} clicks · {d.kinds[k].listings}{' '}
+                  {d.kinds[k].listings === 1 ? 'listing' : 'listings'}
+                  {perListing(d.kinds[k]) ? ` · ${perListing(d.kinds[k])} per listing` : ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )}
+
+  {!d.search && (
+    <section class="card" data-card="kinds">
+      <h2>Festivals and events</h2>
+      <p class="sub">Clicks to official sites, by kind</p>
+      <table>
+        <tbody>
+          {(['festival', 'event'] as const).map((k) => (
+            <tr data-kind={k}>
+              <td>{k === 'festival' ? 'Festivals' : 'Events'}</td>
+              <td class="r">
+                <strong>
+                  {kindTotal > 0 ? `${Math.round((d.kinds[k].clicks / kindTotal) * 100)}%` : '—'}
+                </strong>
+              </td>
+              <td class="r sub">
+                {d.kinds[k].clicks.toLocaleString('en-GB')} clicks · {d.kinds[k].listings}{' '}
+                {d.kinds[k].listings === 1 ? 'listing' : 'listings'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="sub">Searches and sources are for the whole site, so they're hidden here.</p>
+    </section>
+  )}
+
+  {d.sources && (
+    <div class="row">
+      <section class="card" data-card="sources">
+        <h2>How people found Vivafolia</h2>
+        <p class="sub">Share of visits, by where they came from</p>
+        <ul class="bars">
+          {d.sources.groups.map((g) => (
+            <li>
+              <span class="name">{g.group === 'unknown' ? 'Unknown (no referrer)' : g.label}</span>
+              <span class="bar" aria-hidden="true">
+                <span style={`width:${g.pct}%`} />
+              </span>
+              <strong>{g.pct}%</strong>
+            </li>
+          ))}
+        </ul>
+        {d.sources.top.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th>Top sources</th>
+                <th>Group</th>
+                <th class="r">Share</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.sources.top.map((s) => (
+                <tr>
+                  <td>{s.source}</td>
+                  <td class="sub">{s.groupLabel}</td>
+                  <td class="r">{s.pct}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      <section class="card" data-card="source-use">
+        <h2>What each source does</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th class="r">Click rate</th>
+              <th class="r">Plan ahead</th>
+              <th>Land on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.sources.groups.map((g) => (
+              <tr>
+                <td>{g.label}</td>
+                <td class="r">{g.clickRate ?? '—'}</td>
+                <td class="r">—</td>
+                <td>{g.landsOn ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="sub">
+          Click rate is clicks to official sites per listing seen (shown from 100 listings seen).
+          Plan ahead isn't split by source yet.
+        </p>
+      </section>
+    </div>
+  )}
+
+  <section class="card" data-card="top">
+    <div class="head">
+      <h2>Top listings</h2>
+      <a class="more" href="/admin/listings">
+        All listings
+      </a>
+    </div>
+    {d.top.length ? (
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Listing</th>
+            <th class="r">Page views</th>
+            <th class="r">Clicks out</th>
+            <th class="r">Seen → click</th>
+            <th class="r">Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {d.top.map((t, i) => (
+            <tr>
+              <td class="sub">{i + 1}</td>
+              <td>
+                <a href={`/admin/listings/${t.id}`}>{t.name}</a>{' '}
+                <span class="tag">{t.kind === 'festival' ? 'Festival' : 'Event'}</span>
+              </td>
+              <td class="r">{t.views.toLocaleString('en-GB')}</td>
+              <td class="r">{t.clicks.toLocaleString('en-GB')}</td>
+              <td class="r">{t.rate ?? '—'}</td>
+              <td class="r">
+                <a href={`/admin/listings/${t.id}`}>Report</a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : (
+      <p class="sub">—</p>
+    )}
+  </section>
+</AdminLayout>
+
+<style>
+  :global(main) {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+  }
+  .lede {
+    margin: 4px 0 0;
+    color: var(--muted-foreground);
+    font-size: 15px;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+  }
+  .ghost {
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-weight: 600;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .controls {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .seg a {
+    padding: 9px 16px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .seg a[aria-pressed='true'] {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  select {
+    font: inherit;
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .empty {
+    margin: 0;
+    padding: 14px 18px;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    color: var(--muted-foreground);
+  }
+  .stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .stat {
+    flex: 1 1 170px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .num {
+    font-family: var(--font-display);
+    font-size: 36px;
+    line-height: 1.1;
+  }
+  .sub {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin: 0;
+  }
+  .row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .row > .card {
+    flex: 1 1 300px;
+    min-width: 0;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .more {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .spark {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 120px;
+    margin: 8px 0 4px;
+  }
+  .spark span {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+  }
+  .bars {
+    list-style: none;
+    margin: 4px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(80px, 1.2fr) 2fr auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--secondary);
+    border-radius: 999px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    padding: 6px 8px 6px 0;
+  }
+  td {
+    padding: 8px 8px 8px 0;
+    border-top: 1px solid var(--border);
+  }
+  .r {
+    text-align: right;
+  }
+  .tag {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+</style>

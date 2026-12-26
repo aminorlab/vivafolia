@@ -70,7 +70,7 @@ const dayName = (date: string) =>
   </div>
 
   <div class="stats">
-    <div class="stat">
+    <a class="stat link" href="/admin/insights">
       <span class="label">Page views · 30 days</span>
       <span class="num" data-stat="views">
         {n(d.views.total)}
@@ -80,7 +80,7 @@ const dayName = (date: string) =>
           ? 'Counted from the day after the first visit'
           : (d.views.change ?? 'Last 30 complete days')}
       </span>
-    </div>
+    </a>
     <div class="stat">
       <span class="label">Published</span>
       <span class="num" data-stat="published">
