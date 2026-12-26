@@ -1,0 +1,242 @@
+---
+// /admin/pitch-pack (prototype/admin/pitch-pack.html; ADMIN.md 10a): pick the options, see the one page, then Copy link
+// or Download PDF. The page is the same component the promoter sees at /p/{token}.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import PitchSheet from '../../components/PitchSheet.astro';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { RANGE_LABEL, type Range } from '../../lib/admin/insights';
+import { loadPitch, optionsFromQuery } from '../../lib/pitch';
+
+const options = optionsFromQuery(Astro.url.searchParams);
+const pitch = await loadPitch(env.DB, new Date(), options);
+const d = pitch.insights;
+const destinations = d.destinations;
+const backQuery = new URLSearchParams({ range: options.range });
+if (options.country) backQuery.set('country', options.country);
+---
+
+<AdminLayout title="Pitch pack" current="insights">
+  <div class="titlebar">
+    <div>
+      <h1>Pitch pack</h1>
+      <p class="lede">
+        A one-page summary for promoters, organisers and tourism boards. Pick the destination and
+        period, then download it as a PDF or share a link.
+      </p>
+    </div>
+    <a class="ghost" href={`/admin/insights?${backQuery}`}>
+      Back to Insights
+    </a>
+  </div>
+
+  <form class="options" method="get" data-options>
+    <input type="hidden" name="form" value="1" />
+    <label>
+      <span>For</span>
+      <select name="country">
+        <option value="">All destinations</option>
+        {destinations.map((c) => (
+          <option value={c.id} selected={options.country === c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label>
+      <span>Prepared for</span>
+      <input
+        type="text"
+        name="preparedFor"
+        maxlength="60"
+        value={options.preparedFor}
+        placeholder="A promoter (no name)"
+      />
+    </label>
+    <label>
+      <span>Period</span>
+      <select name="range">
+        {(Object.keys(RANGE_LABEL) as Range[]).map((r) => (
+          <option value={r} selected={options.range === r}>
+            {RANGE_LABEL[r]}
+          </option>
+        ))}
+      </select>
+    </label>
+    <div class="checks">
+      <label>
+        <input type="checkbox" name="top" value="1" checked={options.top} /> Top listings
+      </label>
+      <label>
+        <input type="checkbox" name="noResults" value="1" checked={options.noResults} /> Searches
+        with no results
+      </label>
+      <label>
+        <input type="checkbox" name="kinds" value="1" checked={options.kinds} /> Festivals vs events
+      </label>
+    </div>
+    <button type="submit" class="ghost">
+      Update preview
+    </button>
+  </form>
+
+  <div class="actions">
+    <button type="button" class="go" data-copy>
+      Copy link
+    </button>
+    <button type="button" class="ghost" data-pdf>
+      Download PDF
+    </button>
+    <span class="note" role="status" data-note></span>
+  </div>
+
+  <PitchSheet pitch={pitch} />
+
+  <p class="foot">
+    Numbers come from the same tables as Insights, so the pack never shows anything the admin can’t.
+    For a tourism board, pick their country: the pack then shows that country’s listings and views.
+    The link shows live numbers and stops working after 30 days.
+  </p>
+</AdminLayout>
+
+<script is:inline define:vars={{ options }}>
+  const note = document.querySelector('[data-note]');
+  document.querySelector('[data-copy]')?.addEventListener('click', async () => {
+    note.textContent = 'Making the link…';
+    try {
+      const res = await fetch('/api/admin/pitch-links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ options }),
+      });
+      const link = await res.json();
+      if (!res.ok) throw new Error(link.error || 'Something went wrong.');
+      try {
+        await navigator.clipboard.writeText(link.url);
+        note.textContent = 'Link copied. It works for 30 days.';
+      } catch {
+        note.textContent = link.url; // the browser blocked copying: show it to copy by hand
+      }
+    } catch (err) {
+      note.textContent = err.message;
+    }
+  });
+  document.querySelector('[data-pdf]')?.addEventListener('click', () => window.print());
+  document
+    .querySelectorAll('[data-options] select')
+    .forEach((s) => s.addEventListener('change', () => s.form.submit()));
+</script>
+
+<style>
+  :global(main) {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+    letter-spacing: -0.02em;
+  }
+  .lede {
+    margin: 4px 0 0;
+    color: var(--muted-foreground);
+    max-width: 640px;
+  }
+  .ghost,
+  .go {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 12px;
+    padding: 11px 16px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .ghost {
+    border: 1px solid var(--input);
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .go {
+    border: 0;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .options {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 20px;
+  }
+  .options label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .options select,
+  .options input[type='text'] {
+    font: inherit;
+    font-size: 14px;
+    padding: 9px 12px;
+    border: 1px solid var(--input);
+    border-radius: 12px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .checks {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+  }
+  .checks label {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: var(--foreground);
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .note,
+  .foot {
+    font-size: 13px;
+    color: var(--muted-foreground);
+    margin: 0;
+  }
+  @media print {
+    :global(.side),
+    .titlebar,
+    .options,
+    .actions,
+    .foot {
+      display: none !important;
+    }
+    :global(.shell) {
+      display: block !important;
+    }
+    :global(main) {
+      padding: 0 !important;
+    }
+  }
+</style>

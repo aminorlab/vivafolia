@@ -1,0 +1,92 @@
+---
+// /p/{token}: a shared Pitch pack. A private link with no login, never indexed, never cached, a 404 once it has
+// expired (30 days). It shows live numbers for the options chosen when the link was made.
+export const prerender = false;
+
+import '@fontsource/bricolage-grotesque/latin-500.css';
+import '@fontsource/bricolage-grotesque/latin-600.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
+import '@fontsource/manrope/latin-600.css';
+import '@fontsource/manrope/latin-700.css';
+import '../../styles/tokens.css';
+import '../../styles/global.css';
+import { env } from 'cloudflare:workers';
+import PitchSheet from '../../components/PitchSheet.astro';
+import { loadPitch, pitchLinkOptions } from '../../lib/pitch';
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+const now = new Date();
+const options = await pitchLinkOptions(env.DB, Astro.params.token ?? '', now);
+const pitch = options ? await loadPitch(env.DB, now, options) : null;
+if (!pitch) Astro.response.status = 404;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{pitch ? 'Vivafolia · Pitch pack' : 'Link not working · Vivafolia'}</title>
+    <link rel="icon" href="/logo/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    {pitch ? (
+      <main>
+        <PitchSheet pitch={pitch} />
+        <p class="save">
+          <button type="button" onclick="window.print()">
+            Download PDF
+          </button>
+        </p>
+      </main>
+    ) : (
+      <main class="gone">
+        <h1>This link isn’t working</h1>
+        <p>It may have expired. Ask whoever sent it for a fresh one.</p>
+      </main>
+    )}
+  </body>
+</html>
+
+<style>
+  body {
+    background: var(--muted);
+    margin: 0;
+  }
+  main {
+    padding: 24px 16px 48px;
+  }
+  .save {
+    text-align: center;
+    margin: 18px 0 0;
+  }
+  .save button {
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid var(--input);
+    background: var(--background);
+    border-radius: 12px;
+    padding: 11px 18px;
+    cursor: pointer;
+  }
+  .gone {
+    max-width: 520px;
+    margin: 12vh auto;
+    text-align: center;
+  }
+  @media print {
+    body {
+      background: #fff;
+    }
+    main {
+      padding: 0;
+    }
+    .save {
+      display: none;
+    }
+  }
+</style>

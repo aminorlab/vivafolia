@@ -1,0 +1,387 @@
+---
+// The one-page summary (prototype/admin/pitch-pack.html). Used by the admin preview and the public /p/{token} page, so
+// what Angie sees is what the promoter gets. Prints as a single A4 page (the "Download PDF" button uses the browser's
+// Save as PDF).
+import { RANGE_LABEL } from '../lib/admin/insights';
+import { joinNames, type Pitch } from '../lib/pitch';
+
+interface Props {
+  pitch: Pitch;
+}
+const { pitch } = Astro.props;
+const { options: o, insights: d } = pitch;
+const n = (v: number | null) => (v === null ? '—' : v.toLocaleString('en-GB'));
+const day = (date: string, year = false) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(year ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
+const where = d.country?.name ?? 'all destinations';
+const first = d.country
+  ? { value: d.opened.value, label: 'listing views', sub: `in ${RANGE_LABEL[o.range]}` }
+  : {
+      value: d.visitors.value,
+      label: 'visitors',
+      sub: `in ${RANGE_LABEL[o.range]}${d.visitors.change ? ` · ${d.visitors.change}` : ''}`,
+    };
+const perListing = (k: { clicks: number; listings: number }) =>
+  k.listings > 0 ? Number((k.clicks / k.listings).toFixed(1)) : null;
+const f = perListing(d.kinds.festival);
+const e = perListing(d.kinds.event);
+const plural = (c: number, one: string) => (c === 1 ? one : `${one}s`);
+---
+
+<article class="sheet" data-pitch>
+  <header class="top">
+    <img src="/logo/vivafolia-logo.svg" alt="Vivafolia" width="103" height="29" />
+    <span class="when">
+      {day(d.period.from)} – {day(d.period.to, true)} · {where}
+      {o.preparedFor && <> · Prepared for {o.preparedFor}</>}
+    </span>
+  </header>
+
+  <div class="hero">
+    <h1>
+      Travellers use Vivafolia to plan their trip{d.country ? ` to ${d.country.name}` : ''} around
+      what’s on.
+    </h1>
+    <p>
+      A free guide to festivals and events at travel destinations, gathered from official sources.
+      Every listing links straight to the organiser, and festivals and events are listed side by
+      side, by date.
+    </p>
+  </div>
+
+  <div class="big">
+    <div data-big="first">
+      <span class="v">{n(first.value)}</span>
+      <span class="l">{first.label}</span>
+      <span class="s">{first.sub}</span>
+    </div>
+    <div data-big="abroad">
+      <span class="v">{d.abroad === null ? '—' : `${d.abroad}%`}</span>
+      <span class="l">from abroad</span>
+      <span class="s">of listing views</span>
+    </div>
+    <div data-big="lead">
+      <span class="v">
+        {d.lead.median === null ? '—' : `${d.lead.median} ${d.lead.median === 1 ? 'day' : 'days'}`}
+      </span>
+      <span class="l">planning ahead</span>
+      <span class="s">median, view to start</span>
+    </div>
+    <div data-big="clicks">
+      <span class="v">{n(d.clicks.value)}</span>
+      <span class="l">clicks to organisers</span>
+      <span class="s">
+        {d.clicks.change ? `${d.clicks.change} vs before` : `in ${RANGE_LABEL[o.range]}`}
+      </span>
+    </div>
+  </div>
+
+  {(d.from.shares.length > 0 || d.lead.buckets.length > 0) && (
+    <div class="two">
+      {d.from.shares.length > 0 && (
+        <div class="block" data-block="from">
+          <h2>Where travellers come from</h2>
+          <ul class="bars">
+            {d.from.shares.map((s) => (
+              <li>
+                <span>{s.label}</span>
+                <span class="bar">
+                  <span style={`width:${s.width}%`} />
+                </span>
+                <b>{s.pct}%</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {d.lead.buckets.length > 0 && (
+        <div class="block" data-block="lead">
+          <h2>How far ahead they plan</h2>
+          <ul class="bars">
+            {d.lead.buckets.map((s) => (
+              <li>
+                <span>{s.label}</span>
+                <span class="bar">
+                  <span style={`width:${s.width}%`} />
+                </span>
+                <b>{s.pct}%</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )}
+
+  {(pitch.looksFor.length > 0 || (o.kinds && (f !== null || e !== null))) && (
+    <div class="two">
+      {pitch.looksFor.length > 0 && (
+        <div class="block" data-block="looks-for">
+          <h2>What they look for</h2>
+          <p class="chips">
+            {pitch.looksFor.map((l) => (
+              <span>
+                {l.label} {l.pct}%
+              </span>
+            ))}
+          </p>
+          <p class="note">Share of category picks in search.</p>
+        </div>
+      )}
+      {o.kinds && f !== null && e !== null && (
+        <div class="block" data-block="kinds">
+          <h2>Festivals and events, equally</h2>
+          <p>
+            Events got <b>{e}</b> {plural(e, 'click')} per listing and festivals <b>{f}</b>.
+            Standalone events sit in the same list as festivals, by date, so they aren’t lost behind
+            the big names.
+          </p>
+        </div>
+      )}
+    </div>
+  )}
+
+  {o.top && d.top.length > 0 && (
+    <div class="block" data-block="top">
+      <h2>Most viewed listings</h2>
+      <ul class="rows">
+        {d.top.slice(0, 5).map((t) => (
+          <li>
+            <span>
+              <b>{t.name}</b>{' '}
+              <span class="tag">{t.kind === 'festival' ? 'Festival' : 'Event'}</span>
+            </span>
+            <span>{t.views.toLocaleString('en-GB')} views</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  {o.noResults && d.noResults && d.noResults.length > 0 && (
+    <div class="block" data-block="no-results">
+      <h2>Searched for, not yet listed</h2>
+      <ul class="rows">
+        {d.noResults.slice(0, 5).map((r) => (
+          <li>
+            <span>{r.value}</span>
+            <span>{r.n.toLocaleString('en-GB')} searches</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <footer class="foot">
+    <p data-coverage>
+      {pitch.coverage.countries.length > 0 ? (
+        <>
+          <b>
+            Live in {pitch.coverage.countries.length}{' '}
+            {pitch.coverage.countries.length === 1 ? 'country' : 'countries'}:
+          </b>{' '}
+          {joinNames(pitch.coverage.countries)}. {pitch.coverage.listings}{' '}
+          {pitch.coverage.listings === 1 ? 'listing' : 'listings'}, every one checked against its
+          official source.
+        </>
+      ) : (
+        <>
+          <b>Every listing is checked against its official source.</b>
+        </>
+      )}
+    </p>
+    <p>
+      <b>Get listed, free.</b> {pitch.contact} · vivafolia.com/organisers
+    </p>
+  </footer>
+  <p class="how">
+    Counted without cookies; nothing is stored about individual visitors. Visitors are unique per
+    day, added up. Definitions: vivafolia.com/how-we-count.
+  </p>
+</article>
+
+<style>
+  .sheet {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    color: var(--foreground);
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .when {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .big {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .big > div {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .v {
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1.1;
+  }
+  .l {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .s {
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .block h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: 17px;
+  }
+  .block p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .note {
+    margin-top: 6px !important;
+    font-size: 12px !important;
+    color: var(--muted-foreground);
+  }
+  .bars,
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .bars li {
+    display: grid;
+    grid-template-columns: 1.2fr 2fr auto;
+    gap: 10px;
+    align-items: center;
+  }
+  .bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--secondary);
+    border-radius: 999px;
+  }
+  .rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chips span,
+  .tag {
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+    color: var(--muted-foreground);
+  }
+  .foot {
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+  .foot p {
+    margin: 0;
+    max-width: 380px;
+  }
+  .how {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  @media (max-width: 640px) {
+    .sheet {
+      padding: 22px 18px;
+    }
+    .big {
+      grid-template-columns: 1fr 1fr;
+    }
+    .two {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media print {
+    .sheet {
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      max-width: none;
+      gap: 16px;
+    }
+    .big {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .two {
+      grid-template-columns: 1fr 1fr;
+    }
+    .big > div,
+    .block {
+      break-inside: avoid;
+    }
+  }
+</style>

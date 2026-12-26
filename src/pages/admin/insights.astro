@@ -48,6 +48,9 @@ const kindTotal = d.kinds.festival.clicks + d.kinds.event.clicks;
       <a class="ghost" data-csv href={`/api/admin/insights/csv?${query({})}`}>
         Download CSV
       </a>
+      <a class="go" data-pitch href={`/admin/pitch-pack?${query({})}`}>
+        Make pitch pack
+      </a>
     </div>
   </div>
 
@@ -450,6 +453,18 @@ const kindTotal = d.kinds.festival.clicks + d.kinds.event.clicks;
       <p class="sub">—</p>
     )}
   </section>
+  <section class="card pitch" data-card="pitch">
+    <h2>Pitch pack</h2>
+    <p class="sub">
+      A one-page summary of these numbers for a promoter, an organiser or a tourism board. Pick a
+      destination, then download it as a PDF or share a link.
+    </p>
+    <p>
+      <a class="go" href={`/admin/pitch-pack?${query({})}`}>
+        Make pitch pack
+      </a>
+    </p>
+  </section>
 </AdminLayout>
 
 <style>
@@ -488,6 +503,15 @@ const kindTotal = d.kinds.festival.clicks + d.kinds.event.clicks;
     font-weight: 600;
     color: var(--foreground);
     text-decoration: none;
+  }
+  .go {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-block;
   }
   .controls {
     display: flex;
