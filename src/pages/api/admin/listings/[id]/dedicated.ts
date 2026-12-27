@@ -4,6 +4,7 @@
 //   PUT  the whole page (style, search text, written blocks in order, "I've read it")
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { purgeAfterChange } from '../../../../../lib/admin/purge-route';
 import {
   createDedicated,
   loadDedicated,
@@ -40,7 +41,10 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
           ? await setPageStatus(env.DB, admin.email, id, 'draft')
           : null;
   if (!result) return Response.json({ error: 'Unknown action.' }, { status: 400 });
-  return result.ok ? Response.json(await loadDedicated(env.DB, id)) : fail(result);
+  if (!result.ok) return fail(result);
+  // The public address now shows (or stops showing) the dedicated page, so its cached copy is cleared.
+  if (body?.action !== 'create') await purgeAfterChange(request, id);
+  return Response.json(await loadDedicated(env.DB, id));
 };
 
 export const PUT: APIRoute = async ({ params, request, locals }) => {
@@ -54,5 +58,8 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     );
   const id = params.id ?? '';
   const result = await saveDedicated(env.DB, admin.email, id, parsed.data);
-  return result.ok ? Response.json(await loadDedicated(env.DB, id)) : fail(result);
+  if (!result.ok) return fail(result);
+  const data = await loadDedicated(env.DB, id);
+  if (data?.page?.status === 'published') await purgeAfterChange(request, id);
+  return Response.json(data);
 };

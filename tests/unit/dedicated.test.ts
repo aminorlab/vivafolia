@@ -222,3 +222,53 @@ describe('publishing', () => {
     });
   });
 });
+
+describe('what the public site reads', () => {
+  const sec = (kind: string, title: string, visible: boolean, body: unknown) => ({
+    kind,
+    title,
+    visible,
+    body,
+  });
+
+  it('shows nothing until the page is published, then only the visible blocks, in order', async () => {
+    const { getPublishedDedicated } = await import('../../src/lib/db/dedicated-public');
+    await addListing({ id: 'a' });
+    await source('a', '2026-11-20');
+    await createDedicated(env.DB, ME, 'a', NOW);
+    await saveDedicated(
+      env.DB,
+      ME,
+      'a',
+      page({
+        style: 'cinematic',
+        seo_title: 'My title',
+        reviewed: true,
+        sections: [
+          sec('plan', '', true, { items: [{ lead: 'Go early.', text: 'Fewer crowds.' }] }),
+          sec('intro', 'Hidden one', false, { paragraphs: ['Not shown.'] }),
+          sec('intro', 'About', true, { paragraphs: ['Shown.'] }),
+        ] as never,
+      }),
+      NOW,
+    );
+    const listing = { id: 'a', series_id: null };
+    expect(await getPublishedDedicated(env.DB, listing)).toBeNull(); // still a draft
+    await setPageStatus(env.DB, ME, 'a', 'published', NOW);
+    const live = await getPublishedDedicated(env.DB, listing);
+    expect(live).toMatchObject({ style: 'cinematic', seoTitle: 'My title' });
+    expect(live?.blocks.map((b) => [b.kind, b.heading])).toEqual([
+      ['plan', 'Good to know'],
+      ['intro', 'About'],
+    ]);
+    // the public listings view now says dedicated
+    const row = await env.DB.prepare(
+      "SELECT page_kind FROM v_public_listings WHERE id = 'a'",
+    ).first<{
+      page_kind: string;
+    }>();
+    expect(row?.page_kind).toBe('dedicated');
+    await setPageStatus(env.DB, ME, 'a', 'draft', NOW);
+    expect(await getPublishedDedicated(env.DB, listing)).toBeNull();
+  });
+});

@@ -6,9 +6,11 @@ export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import CategoryBadge from '../../components/CategoryBadge.astro';
+import DedicatedPage from '../../components/DedicatedPage.astro';
 import ListingRow from '../../components/ListingRow.astro';
 import PublicLayout from '../../layouts/PublicLayout.astro';
 import { getLiveCountryBySlug } from '../../lib/db/countries';
+import { getPublishedDedicated } from '../../lib/db/dedicated-public';
 import {
   getCategory,
   getCategoryMap,
@@ -68,6 +70,8 @@ const nearby = isPast(l, today)
   ? null
   : await getNearby(env.DB, l, today, [...events.map((e) => e.id), ...(parent ? [parent.id] : [])]);
 
+// A published dedicated page replaces the automatic one at this address (same URL, so rankings carry over).
+const dedicated = l.page_kind === 'dedicated' ? await getPublishedDedicated(env.DB, l) : null;
 const name = displayName(l);
 const canonical = canonicalUrl(l.path, Astro.site?.toString());
 const structuredData = listingJsonLd(l, canonical); // null unless the dates are confirmed
@@ -96,286 +100,312 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 
 <PublicLayout
   destination={{ known: true, type: 'country', slug: l.country_slug, label: l.country_name }}
-  title={listingTitle(l)}
+  title={dedicated?.seoTitle || listingTitle(l)}
   listingId={l.id}
-  description={listingDescription(l)}
+  description={dedicated?.seoDescription || listingDescription(l)}
   canonical={canonical}
   jsonLd={structuredData ? [structuredData] : []}
 >
-  <nav aria-label="Breadcrumb" class="container crumbs">
-    <ol>
-      <li>
-        <a href={`/${l.country_slug}`}>{l.country_name}</a> ›
-      </li>
-      {crumbs.map((c) => (
-        <li>{c} ›</li>
-      ))}
-      <li aria-current="page">{displayName({ name: l.name, edition_year: null })}</li>
-    </ol>
-  </nav>
-
-  <section class="container hero">
-    <div class="intro">
-      <div class="tags">
-        <span class="tag">
-          {l.kind === 'festival' ? 'Festival' : 'Event'}
-          {l.type_label && ` · ${l.type_label}`}
-        </span>
-        {category && (
-          <span class="tag">
-            <CategoryBadge category={category} size={22} />
-            {category.label}
-          </span>
-        )}
-        {parent && (
-          <a class="tag tag-link" href={parent.path}>
-            During {displayName(parent)} ›
-          </a>
-        )}
-        {l.series_id && l.usually_text && (
-          <span class="tag tag-teal">Every year · {usuallyShort(l.usually_text)}</span>
-        )}
-        {l.change_status === 'postponed' && <span class="tag tag-warn">Postponed</span>}
-        {l.change_status === 'cancelled' && <span class="tag tag-warn">Cancelled</span>}
-      </div>
-      <h1>{name}</h1>
-      <p class="one-line">{l.one_line}</p>
-      <p class="status">
-        <span class={`status-label ${status.tone}`}>{status.label}</span>
-        <span>{status.source}</span>
-      </p>
-      {l.change_status !== 'none' && (
-        <p class="notice" role="note">
-          {l.change_status === 'postponed'
-            ? `This has been postponed${l.rescheduled_from ? ` from ${formatDateLong(l.rescheduled_from)}` : ''}. Check the official site for the latest.`
-            : 'This has been cancelled. Check the official site for the latest.'}
-        </p>
-      )}
-    </div>
-    <figure class="picture">
-      {l.image_key ? (
-        <div class="photo">
-          <div class="photo-box">
-            <img
-              src={`/img/${l.image_key}`}
-              alt={l.image_alt}
-              width={l.image_w ?? undefined}
-              height={l.image_h ?? undefined}
-              style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
-              fetchpriority="high"
-            />
-          </div>
-          <figcaption>{l.image_credit}</figcaption>
-        </div>
-      ) : (
-        <div
-          class="art"
-          style={`background:${category?.bg ?? 'var(--muted-foreground)'}`}
-          role="img"
-          aria-label={category ? `${category.label} drawing` : 'Vivafolia'}
-        >
-          {category && (
-            <svg
-              viewBox="0 0 48 48"
-              width="150"
-              height="150"
-              aria-hidden="true"
-              set:html={category.svg}
-            />
-          )}
-        </div>
-      )}
-    </figure>
-  </section>
-
-  <section class="container body">
-    <aside class="facts" aria-label="Key facts">
-      <div class="card">
-        <dl>
-          <div>
-            <dt>When</dt>
-            <dd>
-              <b>{when.main}</b>
-              {when.sub && (
-                <>
-                  <br />
-                  <span class="sub">{when.sub}</span>
-                </>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Times</dt>
-            <dd>
-              {timeRows.map((t) => (
-                <div>
-                  {t.label && <b>{t.label}: </b>}
-                  {t.text}
-                </div>
-              ))}
-              {l.times_mode !== 'tba' && <span class="sub">{timeZoneNote}</span>}
-            </dd>
-          </div>
-          <div>
-            <dt>Where</dt>
-            <dd>
-              {l.location_scope === 'country' ? (
-                <>Across {l.country_name}</>
-              ) : (
-                <>
-                  {l.venue_name}
-                  <br />
-                  <span class="sub">{place}</span>
-                </>
-              )}
-              {map && (
-                <>
-                  <br />
-                  <a
-                    class="maplink"
-                    href={map}
-                    data-apple-href={appleMap}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" />
-                      <circle cx="12" cy="9" r="2.5" />
-                    </svg>
-                    Map ↗
-                  </a>
-                </>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Cost</dt>
-            <dd>{l.cost_text || 'Not listed yet'}</dd>
-          </div>
-          {l.organiser_name && (
-            <div>
-              <dt>Organiser</dt>
-              <dd>{l.organiser_name}</dd>
-            </div>
-          )}
-        </dl>
-        {l.claimed === 1 && (
-          <span class="confirmed">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.6"
-              aria-hidden="true"
-            >
-              <path d="M5 12l5 5L20 7" />
-            </svg>
-            Details confirmed by the organiser
-          </span>
-        )}
-        <a
-          class="official"
-          href={l.official_url}
-          data-official={l.id}
-          target="_blank"
-          rel="noopener"
-        >
-          Official site ↗
-        </a>
-        <span class="caution">
-          Dates and prices can change. Check the official site before you plan around it.
-        </span>
-      </div>
-    </aside>
-
-    <div class="main">
-      <section>
-        <h2>Quick answers</h2>
-        <div class="answers">
-          {answers.map((a) => (
-            <div class="answer">
-              <h3>{a.question}</h3>
-              <p>{a.answer}</p>
-            </div>
+  {dedicated ? (
+    <DedicatedPage
+      l={l}
+      page={dedicated}
+      category={category}
+      categories={categories}
+      today={today}
+      crumbs={crumbs as string[]}
+      status={status}
+      when={when}
+      timeRows={timeRows}
+      timeZoneNote={timeZoneNote}
+      place={place}
+      map={map}
+      appleMap={appleMap}
+      answers={answers}
+      usuallyLine={usuallyLine}
+      yearly={yearly}
+      nearby={nearby}
+      nearbyMonth={nearbyMonth}
+    />
+  ) : (
+    <>
+      <nav aria-label="Breadcrumb" class="container crumbs">
+        <ol>
+          <li>
+            <a href={`/${l.country_slug}`}>{l.country_name}</a> ›
+          </li>
+          {crumbs.map((c) => (
+            <li>{c} ›</li>
           ))}
+          <li aria-current="page">{displayName({ name: l.name, edition_year: null })}</li>
+        </ol>
+      </nav>
+
+      <section class="container hero">
+        <div class="intro">
+          <div class="tags">
+            <span class="tag">
+              {l.kind === 'festival' ? 'Festival' : 'Event'}
+              {l.type_label && ` · ${l.type_label}`}
+            </span>
+            {category && (
+              <span class="tag">
+                <CategoryBadge category={category} size={22} />
+                {category.label}
+              </span>
+            )}
+            {parent && (
+              <a class="tag tag-link" href={parent.path}>
+                During {displayName(parent)} ›
+              </a>
+            )}
+            {l.series_id && l.usually_text && (
+              <span class="tag tag-teal">Every year · {usuallyShort(l.usually_text)}</span>
+            )}
+            {l.change_status === 'postponed' && <span class="tag tag-warn">Postponed</span>}
+            {l.change_status === 'cancelled' && <span class="tag tag-warn">Cancelled</span>}
+          </div>
+          <h1>{name}</h1>
+          <p class="one-line">{l.one_line}</p>
+          <p class="status">
+            <span class={`status-label ${status.tone}`}>{status.label}</span>
+            <span>{status.source}</span>
+          </p>
+          {l.change_status !== 'none' && (
+            <p class="notice" role="note">
+              {l.change_status === 'postponed'
+                ? `This has been postponed${l.rescheduled_from ? ` from ${formatDateLong(l.rescheduled_from)}` : ''}. Check the official site for the latest.`
+                : 'This has been cancelled. Check the official site for the latest.'}
+            </p>
+          )}
         </div>
+        <figure class="picture">
+          {l.image_key ? (
+            <div class="photo">
+              <div class="photo-box">
+                <img
+                  src={`/img/${l.image_key}`}
+                  alt={l.image_alt}
+                  width={l.image_w ?? undefined}
+                  height={l.image_h ?? undefined}
+                  style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
+                  fetchpriority="high"
+                />
+              </div>
+              <figcaption>{l.image_credit}</figcaption>
+            </div>
+          ) : (
+            <div
+              class="art"
+              style={`background:${category?.bg ?? 'var(--muted-foreground)'}`}
+              role="img"
+              aria-label={category ? `${category.label} drawing` : 'Vivafolia'}
+            >
+              {category && (
+                <svg
+                  viewBox="0 0 48 48"
+                  width="150"
+                  height="150"
+                  aria-hidden="true"
+                  set:html={category.svg}
+                />
+              )}
+            </div>
+          )}
+        </figure>
       </section>
 
-      {l.series_id && (
-        <section>
-          <h2>Every year</h2>
-          <p>{usuallyLine}This page always shows the next one.</p>
-          {yearly.length > 0 && (
-            <table>
-              <caption>Past and upcoming dates</caption>
-              <tbody>
-                {yearly.map((y) => (
-                  <tr class:list={{ now: y.tag === 'Next' || y.tag === 'Now' }}>
-                    <th scope="row">{y.year}</th>
-                    <td>{y.dates}</td>
-                    <td class="tag-cell">{y.tag}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <section class="container body">
+        <aside class="facts" aria-label="Key facts">
+          <div class="card">
+            <dl>
+              <div>
+                <dt>When</dt>
+                <dd>
+                  <b>{when.main}</b>
+                  {when.sub && (
+                    <>
+                      <br />
+                      <span class="sub">{when.sub}</span>
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Times</dt>
+                <dd>
+                  {timeRows.map((t) => (
+                    <div>
+                      {t.label && <b>{t.label}: </b>}
+                      {t.text}
+                    </div>
+                  ))}
+                  {l.times_mode !== 'tba' && <span class="sub">{timeZoneNote}</span>}
+                </dd>
+              </div>
+              <div>
+                <dt>Where</dt>
+                <dd>
+                  {l.location_scope === 'country' ? (
+                    <>Across {l.country_name}</>
+                  ) : (
+                    <>
+                      {l.venue_name}
+                      <br />
+                      <span class="sub">{place}</span>
+                    </>
+                  )}
+                  {map && (
+                    <>
+                      <br />
+                      <a
+                        class="maplink"
+                        href={map}
+                        data-apple-href={appleMap}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" />
+                          <circle cx="12" cy="9" r="2.5" />
+                        </svg>
+                        Map ↗
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Cost</dt>
+                <dd>{l.cost_text || 'Not listed yet'}</dd>
+              </div>
+              {l.organiser_name && (
+                <div>
+                  <dt>Organiser</dt>
+                  <dd>{l.organiser_name}</dd>
+                </div>
+              )}
+            </dl>
+            {l.claimed === 1 && (
+              <span class="confirmed">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12l5 5L20 7" />
+                </svg>
+                Details confirmed by the organiser
+              </span>
+            )}
+            <a
+              class="official"
+              href={l.official_url}
+              data-official={l.id}
+              target="_blank"
+              rel="noopener"
+            >
+              Official site ↗
+            </a>
+            <span class="caution">
+              Dates and prices can change. Check the official site before you plan around it.
+            </span>
+          </div>
+        </aside>
+
+        <div class="main">
+          <section>
+            <h2>Quick answers</h2>
+            <div class="answers">
+              {answers.map((a) => (
+                <div class="answer">
+                  <h3>{a.question}</h3>
+                  <p>{a.answer}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {l.series_id && (
+            <section>
+              <h2>Every year</h2>
+              <p>{usuallyLine}This page always shows the next one.</p>
+              {yearly.length > 0 && (
+                <table>
+                  <caption>Past and upcoming dates</caption>
+                  <tbody>
+                    {yearly.map((y) => (
+                      <tr class:list={{ now: y.tag === 'Next' || y.tag === 'Now' }}>
+                        <th scope="row">{y.year}</th>
+                        <td>{y.dates}</td>
+                        <td class="tag-cell">{y.tag}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {events.length > 0 && (
-        <section>
-          <h2>Events during this festival</h2>
-          <div class="rows">
-            {events.map((e) => (
-              <ListingRow listing={e} category={categories.get(e.category_id ?? '') ?? null} />
-            ))}
+          {events.length > 0 && (
+            <section>
+              <h2>Events during this festival</h2>
+              <div class="rows">
+                {events.map((e) => (
+                  <ListingRow listing={e} category={categories.get(e.category_id ?? '') ?? null} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {nearby && nearbyMonth && (
+            <section>
+              <h2>
+                Also on in {nearby.label} in {monthName(nearbyMonth)}
+              </h2>
+              <div class="rows">
+                {nearby.listings.map((n) => (
+                  <ListingRow
+                    listing={n}
+                    category={categories.get(n.category_id ?? '') ?? null}
+                    withYear={false}
+                  />
+                ))}
+              </div>
+              <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
+                Everything in {l.country_name} in {monthName(nearbyMonth)} ›
+              </a>
+            </section>
+          )}
+
+          <div class="yours">
+            <span>
+              Is this {l.kind === 'festival' ? 'festival' : 'event'} yours, or is something out of
+              date?
+            </span>
+            <span class="yours-links">
+              <a href={`/contact?type=correct&listing=${l.id}`}>Suggest a correction</a>
+              <a href={`/contact?type=claim&listing=${l.id}`}>Claim this listing</a>
+            </span>
           </div>
-        </section>
-      )}
-
-      {nearby && nearbyMonth && (
-        <section>
-          <h2>
-            Also on in {nearby.label} in {monthName(nearbyMonth)}
-          </h2>
-          <div class="rows">
-            {nearby.listings.map((n) => (
-              <ListingRow
-                listing={n}
-                category={categories.get(n.category_id ?? '') ?? null}
-                withYear={false}
-              />
-            ))}
-          </div>
-          <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
-            Everything in {l.country_name} in {monthName(nearbyMonth)} ›
-          </a>
-        </section>
-      )}
-
-      <div class="yours">
-        <span>
-          Is this {l.kind === 'festival' ? 'festival' : 'event'} yours, or is something out of date?
-        </span>
-        <span class="yours-links">
-          <a href={`/contact?type=correct&listing=${l.id}`}>Suggest a correction</a>
-          <a href={`/contact?type=claim&listing=${l.id}`}>Claim this listing</a>
-        </span>
-      </div>
-    </div>
-  </section>
+        </div>
+      </section>
+    </>
+  )}
 
   <script is:inline>
     // On Apple devices, open Apple Maps instead of Google Maps (DATABASE.md, Map link).
