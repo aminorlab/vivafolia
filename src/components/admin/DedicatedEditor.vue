@@ -11,6 +11,7 @@ import {
   type WrittenKind,
 } from '../../lib/admin/dedicated-kinds';
 import type { DedicatedData, DedicatedSection } from '../../lib/admin/dedicated';
+import PhotoField, { type PhotoValue } from './PhotoField.vue';
 
 const props = defineProps<{ data: DedicatedData }>();
 
@@ -32,7 +33,9 @@ const form = reactive({
   reviewed: !props.data.reviewDue,
 });
 const blocks = ref<Block[]>(props.data.sections.map(withKey));
+const images = ref<PhotoValue[]>(JSON.parse(JSON.stringify(props.data.images ?? [])));
 const open = ref<number | null>(null);
+const hasGallery = computed(() => blocks.value.some((b) => b.kind === 'gallery'));
 const note = ref('');
 const error = ref('');
 const busy = ref(false);
@@ -92,6 +95,7 @@ async function save() {
       visible,
       body,
     })),
+    images: images.value.map((p) => ({ ...p, caption: p.caption ?? '' })),
   });
   saving.value = false;
   if (next) {
@@ -119,6 +123,14 @@ async function action(name: 'publish' | 'unpublish') {
     apply(next);
     note.value = name === 'publish' ? 'Published.' : 'Back to the automatic page.';
   }
+}
+
+function addPhoto(value: PhotoValue | null) {
+  if (value) images.value.push({ ...value, caption: value.caption ?? '' });
+}
+function setPhoto(i: number, value: PhotoValue | null) {
+  if (value) images.value[i] = value;
+  else images.value.splice(i, 1);
 }
 
 function add(kind: WrittenKind) {
@@ -160,12 +172,27 @@ function summary(b: Block): string {
       return `${x.items.length} numbers${x.source_url ? '' : ' · source needed'}`;
     case 'places':
       return `${x.items.length} sites`;
+    case 'gallery':
+      return `Mosaic of ${Math.min(5, images.value.length)} · ${images.value.length} photos in total`;
     case 'plan':
       return `${x.items.length} tips`;
     default:
       return `${x.include_auto ? '1 automatic (when) + ' : ''}${x.items.length} written by you`;
   }
 }
+const spots = computed(() => {
+  const out: { label: string; filled: boolean }[] = [];
+  for (const b of blocks.value) {
+    if (b.kind === 'intro') out.push({ label: 'About photo', filled: Boolean(body(b).image) });
+    if (b.kind === 'places')
+      for (const [i, it] of (body(b).items as { name: string; image: unknown }[]).entries())
+        out.push({
+          label: `Site ${i + 1}${it.name ? `: ${it.name}` : ''}`,
+          filled: Boolean(it.image),
+        });
+  }
+  return out;
+});
 const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
 </script>
 
@@ -324,6 +351,15 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                     </button>
                   </div>
                   <p class="sub">{{ total(b) }} / 800 characters, up to 3 paragraphs</p>
+                  <div class="field">
+                    <span>Photo beside the text <i>optional · tall works best</i></span>
+                    <PhotoField
+                      v-model="body(b).image"
+                      :owner="data.listingId"
+                      hint="About photo"
+                      @change="touch()"
+                    />
+                  </div>
                   <button
                     v-if="body(b).paragraphs.length < 3"
                     type="button"
@@ -421,6 +457,12 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                           "
                       /></label>
                     </div>
+                    <PhotoField
+                      v-model="it.image"
+                      :owner="data.listingId"
+                      hint="Photo of this site"
+                      @change="touch()"
+                    />
                   </div>
                   <button
                     v-if="body(b).items.length < 8"
@@ -434,6 +476,7 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                         best: '',
                         hours: null,
                         map_url: null,
+                        image: null,
                       })
                     "
                   >
@@ -473,6 +516,34 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                   >
                     Add a tip
                   </button>
+                </template>
+
+                <template v-else-if="b.kind === 'gallery'">
+                  <p class="sub">
+                    The first 5 photos make the mosaic and the first 3 also show beside the title.
+                    All of them open in “See all photos”.
+                  </p>
+                  <div v-for="(p, n) in images" :key="p.r2_key" class="item">
+                    <p class="item-head">
+                      <b>Photo {{ n + 1 }}</b>
+                    </p>
+                    <PhotoField
+                      :model-value="p"
+                      :owner="data.listingId"
+                      with-caption
+                      @update:model-value="setPhoto(n, $event)"
+                      @change="touch()"
+                    />
+                  </div>
+                  <PhotoField
+                    v-if="images.length < 24"
+                    :model-value="null"
+                    :owner="data.listingId"
+                    with-caption
+                    hint="Add a photo to the gallery"
+                    @update:model-value="addPhoto"
+                    @change="touch()"
+                  />
                 </template>
 
                 <template v-else>
@@ -535,7 +606,7 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
           <p class="add">
             Add a block:
             <button
-              v-for="k in WRITTEN_KINDS"
+              v-for="k in WRITTEN_KINDS.filter((x) => x !== 'gallery' || !hasGallery)"
               :key="k"
               type="button"
               class="btn small"
@@ -545,7 +616,6 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
               {{ KIND_LABEL[k] }}
             </button>
           </p>
-          <p class="sub">Photos for the blocks and the gallery come in the next update.</p>
         </section>
 
         <section class="card">
@@ -601,6 +671,24 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
             ><input v-model="form.reviewed" type="checkbox" name="reviewed" /> I’ve read the whole
             page</label
           >
+        </section>
+        <section class="card" data-card="photos">
+          <h2>Photos on this page</h2>
+          <ul class="spots">
+            <li>
+              <span :class="['dot', { on: data.heroPhoto }]"></span>Main photo (hero)
+              <i>{{ data.heroPhoto ? 'From the listing' : 'Uses the category drawing' }}</i>
+            </li>
+            <li v-for="(s, i) in spots" :key="i">
+              <span :class="['dot', { on: s.filled }]"></span>{{ s.label }}
+              <i>{{ s.filled ? 'Added' : 'Empty' }}</i>
+            </li>
+            <li>
+              <span :class="['dot', { on: images.length > 0 }]"></span>Gallery
+              <i>{{ images.length }} {{ images.length === 1 ? 'photo' : 'photos' }}</i>
+            </li>
+          </ul>
+          <p class="sub">Empty spots show the category drawing on the live page.</p>
         </section>
         <section class="card">
           <h2>Sources for this page</h2>
@@ -946,6 +1034,30 @@ i {
 }
 .serp .d {
   font-size: 13px;
+}
+.spots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.spots li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.dot.on {
+  background: var(--secondary);
 }
 .sources {
   list-style: none;

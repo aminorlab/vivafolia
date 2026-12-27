@@ -1,4 +1,4 @@
-// POST /api/admin/images?scope=listings|countries&owner=<id>: stores one picture the browser has already resized and
+// POST /api/admin/images?scope=listings|countries|pages&owner=<id>: stores one picture the browser has already resized and
 // converted to WebP. The body is the file itself. Returns the key and size to put on the listing or country.
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -9,7 +9,7 @@ export const prerender = false;
 export const POST: APIRoute = async ({ request, locals, url }) => {
   if (!locals.admin) return Response.json({ error: 'Sign in required.' }, { status: 401 });
   const scope = url.searchParams.get('scope');
-  if (scope !== 'listings' && scope !== 'countries') {
+  if (scope !== 'listings' && scope !== 'countries' && scope !== 'pages') {
     return Response.json({ error: 'Say where the picture goes.' }, { status: 400 });
   }
   const declared = Number(request.headers.get('content-length') ?? 0);

@@ -9,11 +9,21 @@ export interface PublicBlock {
   heading: string;
   body: Record<string, unknown>;
 }
+export interface PublicPhoto {
+  r2_key: string;
+  w: number;
+  h: number;
+  alt: string;
+  credit: string;
+  caption: string;
+}
 export interface PublicDedicated {
   style: 'feature' | 'cinematic';
   seoTitle: string;
   seoDescription: string;
   blocks: PublicBlock[];
+  /** the gallery's photos, in order (the first 5 make the mosaic, the first 3 show in the hero) */
+  images: PublicPhoto[];
 }
 
 export async function getPublishedDedicated(
@@ -41,7 +51,16 @@ export async function getPublishedDedicated(
       .bind(page.id)
       .all<{ kind: WrittenKind; title: string; body: string }>()
   ).results.filter((r) => (WRITTEN_KINDS as readonly string[]).includes(r.kind));
+  const images = (
+    await db
+      .prepare(
+        'SELECT r2_key, w, h, alt, credit, caption FROM page_images WHERE page_id = ? ORDER BY position',
+      )
+      .bind(page.id)
+      .all<PublicPhoto>()
+  ).results;
   return {
+    images,
     style: page.style,
     seoTitle: page.seo_title,
     seoDescription: page.seo_description,

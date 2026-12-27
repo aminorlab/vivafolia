@@ -94,22 +94,46 @@ const domain = (u: string) => {
 const siteMap = (p: { name: string; where: string }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name, p.where, l.locality, l.country_name].filter(Boolean).join(' '))}`;
 const pad = (n: number) => String(n).padStart(2, '0');
+const pics = page.images;
+type Pic = { r2_key: string; alt: string; credit: string };
+// The hero uses the listing's own photo; failing that, the page's first gallery photo.
+const hero = l.image_key
+  ? {
+      key: l.image_key,
+      alt: l.image_alt,
+      w: l.image_w,
+      h: l.image_h,
+      credit: l.image_credit,
+      fx: l.image_focus_x,
+      fy: l.image_focus_y,
+    }
+  : pics[0]
+    ? {
+        key: pics[0].r2_key,
+        alt: pics[0].alt,
+        w: pics[0].w,
+        h: pics[0].h,
+        credit: pics[0].credit,
+        fx: 50,
+        fy: 50,
+      }
+    : null;
 ---
 
 <div class="dp" data-dedicated data-style={page.style}>
   <section class="hero">
-    {l.image_key && (
+    {hero && (
       <img
         class="bg"
-        src={`/img/${l.image_key}`}
-        alt={l.image_alt}
-        width={l.image_w ?? undefined}
-        height={l.image_h ?? undefined}
-        style={`object-position:${l.image_focus_x}% ${l.image_focus_y}%`}
+        src={`/img/${hero.key}`}
+        alt={hero.alt}
+        width={hero.w ?? undefined}
+        height={hero.h ?? undefined}
+        style={`object-position:${hero.fx}% ${hero.fy}%`}
         fetchpriority="high"
       />
     )}
-    <div class="veil" style={l.image_key ? '' : `background:${category?.bg ?? '#244B50'}`}></div>
+    <div class="veil" style={hero ? '' : `background:${category?.bg ?? '#244B50'}`}></div>
     <div class="container hero-in">
       <nav aria-label="Breadcrumb" class="crumbs">
         <a href={`/${l.country_slug}`}>{l.country_name}</a>
@@ -150,7 +174,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
           <span>{countdown.small}</span>
         </div>
       )}
-      {l.image_key && <p class="credit">Photo: {l.image_credit}</p>}
+      {hero && <p class="credit">Photo: {hero.credit}</p>}
+      {pics.length > 0 && (
+        <div class="thumbs" data-thumbs>
+          {pics.slice(0, 3).map((p) => (
+            <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+          ))}
+          <button type="button" class="see-all" data-open-photos>
+            See all {pics.length} {pics.length === 1 ? 'photo' : 'photos'}
+          </button>
+        </div>
+      )}
     </div>
   </section>
 
@@ -259,12 +293,24 @@ const pad = (n: number) => String(n).padStart(2, '0');
         {b.kind === 'intro' && (
           <>
             <h2>{b.heading}</h2>
-            <div class="prose">
-              {(body(b).paragraphs as string[])
-                .filter((p) => p.trim())
-                .map((p) => (
-                  <p>{p}</p>
-                ))}
+            <div class={`about ${body(b).image ? 'with-photo' : ''}`}>
+              <div class="prose">
+                {(body(b).paragraphs as string[])
+                  .filter((p) => p.trim())
+                  .map((p) => (
+                    <p>{p}</p>
+                  ))}
+              </div>
+              {body(b).image && (
+                <figure class="tall">
+                  <img
+                    src={`/img/${body(b).image.r2_key}`}
+                    alt={body(b).image.alt}
+                    loading="lazy"
+                  />
+                  <figcaption>Photo: {body(b).image.credit}</figcaption>
+                </figure>
+              )}
             </div>
           </>
         )}
@@ -280,6 +326,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
                   best: string;
                   hours: string | null;
                   map_url: string | null;
+                  image?: Pic | null;
                 }[]
               )
                 .filter((p) => p.name)
@@ -288,6 +335,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
                     <span class="num" aria-hidden="true">
                       {pad(i + 1)}
                     </span>
+                    {p.image && (
+                      <figure class="site-photo">
+                        <img src={`/img/${p.image.r2_key}`} alt={p.image.alt} loading="lazy" />
+                        <figcaption>Photo: {p.image.credit}</figcaption>
+                      </figure>
+                    )}
                     <div>
                       <h3>{p.name}</h3>
                       {p.best && <span class="best">Best: {p.best}</span>}
@@ -322,6 +375,24 @@ const pad = (n: number) => String(n).padStart(2, '0');
                   </li>
                 ))}
             </ol>
+          </>
+        )}
+        {b.kind === 'gallery' && pics.length > 0 && (
+          <>
+            <h2>{b.heading}</h2>
+            <div class="mosaic" data-mosaic>
+              {pics.slice(0, 5).map((p, i) => (
+                <figure class={i === 0 ? 'big' : ''}>
+                  <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+                  <figcaption>{[p.caption, p.credit].filter(Boolean).join(' · ')}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <p>
+              <button type="button" class="see-all dark" data-open-photos>
+                See all {pics.length} {pics.length === 1 ? 'photo' : 'photos'}
+              </button>
+            </p>
           </>
         )}
         {b.kind === 'faq' && (
@@ -465,6 +536,35 @@ const pad = (n: number) => String(n).padStart(2, '0');
       </ul>
     </div>
   </section>
+  {pics.length > 0 && (
+    <dialog class="lightbox" data-lightbox aria-label="All photos">
+      <button type="button" class="close" data-close-photos>
+        Close
+      </button>
+      <div class="all">
+        {pics.map((p) => (
+          <figure>
+            <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+            <figcaption>{[p.caption, p.credit].filter(Boolean).join(' · ')}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </dialog>
+  )}
+  <script is:inline>
+    document.querySelectorAll('[data-open-photos]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const d = document.querySelector('[data-lightbox]');
+        if (d && d.showModal) d.showModal();
+      });
+    });
+    document.querySelectorAll('[data-close-photos]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const d = document.querySelector('[data-lightbox]');
+        if (d) d.close();
+      });
+    });
+  </script>
 </div>
 
 <style>
@@ -729,6 +829,122 @@ const pad = (n: number) => String(n).padStart(2, '0');
     margin: 6px 0;
     max-width: 640px;
   }
+  .thumbs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .thumbs img {
+    width: 84px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 254, 252, 0.6);
+  }
+  .see-all {
+    font: inherit;
+    font-weight: 600;
+    background: rgba(255, 254, 252, 0.2);
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .see-all.dark {
+    background: none;
+  }
+  .about.with-photo {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .about .prose {
+    flex: 1 1 360px;
+  }
+  .tall {
+    flex: 0 1 340px;
+    margin: 0;
+  }
+  .tall img {
+    max-height: 560px;
+  }
+  .tall img,
+  .site-photo img {
+    width: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 28px;
+  }
+  .site-photo {
+    flex: 0 0 280px;
+    margin: 0;
+  }
+  figcaption {
+    font-size: 12px;
+    color: var(--muted-foreground);
+    margin-top: 4px;
+  }
+  .mosaic {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 200px;
+    gap: 10px;
+  }
+  .mosaic figure {
+    margin: 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+  }
+  .mosaic figure.big {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  .mosaic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .mosaic figcaption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 18px 10px 6px;
+    color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+  }
+  .lightbox {
+    max-width: min(1000px, 94vw);
+    width: 100%;
+    border: 0;
+    border-radius: 20px;
+    padding: 18px;
+  }
+  .lightbox .all {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .lightbox figure {
+    margin: 0;
+  }
+  .lightbox img {
+    width: 100%;
+    border-radius: 12px;
+    display: block;
+  }
+  .lightbox .close {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
   .num {
     font-family: var(--font-display);
     font-size: 44px;
@@ -864,6 +1080,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
     color: inherit;
   }
   @media (max-width: 640px) {
+    .mosaic {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .site-photo {
+      flex-basis: auto;
+    }
     .places li {
       flex-direction: column;
       gap: 8px;

@@ -172,3 +172,16 @@ describe('a picture on a listing', () => {
     expect(results.length).toBe(2);
   });
 });
+
+describe('photos for dedicated pages', () => {
+  it('accepts portrait photos from 800 px wide, and stores them under pages/', async () => {
+    const { checkPagePicture, PAGE_KEY_PATTERN } = await import('../../src/lib/admin/images');
+    expect(checkPagePicture(webp(1600, 2000))).toEqual({ ok: true, w: 1600, h: 2000 });
+    expect(checkPagePicture(webp(800, 600)).ok).toBe(true);
+    expect(checkPagePicture(webp(799, 600)).ok).toBe(false);
+    expect(checkPagePicture(webp(1000, 2100)).ok).toBe(false); // taller than twice its width
+    expect(checkPicture(webp(1600, 2000)).ok).toBe(false); // a listing photo still has to be landscape
+    const stored = await storePicture(env.IMAGES, 'pages', 'a-listing', webp(1600, 2000));
+    expect(stored.ok && PAGE_KEY_PATTERN.test(stored.key)).toBe(true);
+  });
+});

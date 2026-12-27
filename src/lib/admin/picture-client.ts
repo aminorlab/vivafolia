@@ -29,7 +29,7 @@ async function toWebp(file: File): Promise<Blob> {
 /** Uploads a picture; returns where it is stored, or the message to show when it can't be. */
 export async function uploadPicture(
   file: File,
-  scope: 'listings' | 'countries',
+  scope: 'listings' | 'countries' | 'pages',
   owner: string,
 ): Promise<{ ok: true; picture: Uploaded } | { ok: false; message: string }> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {

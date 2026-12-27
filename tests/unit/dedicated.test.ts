@@ -272,3 +272,108 @@ describe('what the public site reads', () => {
     expect(await getPublishedDedicated(env.DB, listing)).toBeNull();
   });
 });
+
+describe('photos on a dedicated page', () => {
+  const pic = (over: Record<string, unknown> = {}) => ({
+    r2_key: 'pages/a/0123456789ab.webp',
+    w: 1600,
+    h: 2000,
+    alt: 'Lanterns over the river',
+    credit: 'Angie',
+    source: 'own',
+    source_note: '',
+    ...over,
+  });
+  const withImage = (image: unknown) => ({
+    kind: 'intro',
+    title: '',
+    visible: true,
+    body: { paragraphs: ['Hello.'], image },
+  });
+  const parse = (sections: unknown[], images: unknown[] = []) =>
+    pageInput.safeParse({
+      style: 'feature',
+      seo_title: '',
+      seo_description: '',
+      reviewed: false,
+      sections,
+      images,
+    });
+
+  it('needs alt text, a credit and where it is from, and only our own pictures', () => {
+    expect(parse([withImage(pic())]).success).toBe(true);
+    expect(parse([withImage(pic({ alt: '' }))]).success).toBe(false);
+    expect(parse([withImage(pic({ credit: '' }))]).success).toBe(false);
+    expect(parse([withImage(pic({ source: 'permission', source_note: '' }))]).success).toBe(false);
+    expect(
+      parse([withImage(pic({ source: 'licence', source_note: 'CC BY 4.0, https://x.org' }))])
+        .success,
+    ).toBe(true);
+    expect(parse([withImage(pic({ r2_key: 'https://elsewhere.example/a.webp' }))]).success).toBe(
+      false,
+    );
+    expect(parse([withImage(pic({ r2_key: 'listings/a/0123456789ab.webp' }))]).success).toBe(false);
+    expect(parse([withImage(pic({ w: 700 }))]).success).toBe(false);
+  });
+
+  it('allows only one Photos block, and up to 24 gallery photos', () => {
+    const g = { kind: 'gallery', title: '', visible: true, body: { layout: 'mosaic' } };
+    expect(parse([g]).success).toBe(true);
+    expect(parse([g, g]).success).toBe(false);
+    expect(
+      parse(
+        [g],
+        Array.from({ length: 25 }, () => ({ ...pic(), caption: '' })),
+      ).success,
+    ).toBe(false);
+  });
+
+  it('saves and reloads the gallery in order, and a Photos block with no photos blocks publishing', async () => {
+    await addListing({ id: 'a' });
+    await source('a', '2026-11-20');
+    await createDedicated(env.DB, ME, 'a', NOW);
+    const g = { kind: 'gallery', title: '', visible: true, body: { layout: 'mosaic' } };
+    const empty = pageInput.parse({
+      style: 'feature',
+      seo_title: '',
+      seo_description: '',
+      reviewed: true,
+      sections: [withImage(pic()), g],
+      images: [],
+    });
+    await saveDedicated(env.DB, ME, 'a', empty, NOW);
+    let data = await loadDedicated(env.DB, 'a', NOW);
+    expect(data?.checklist[1]?.ok).toBe(false);
+    expect(await setPageStatus(env.DB, ME, 'a', 'published', NOW)).toMatchObject({
+      ok: false,
+      status: 422,
+    });
+
+    const full = pageInput.parse({
+      style: 'feature',
+      seo_title: '',
+      seo_description: '',
+      reviewed: true,
+      sections: [withImage(pic()), g],
+      images: [
+        { ...pic({ r2_key: 'pages/a/aaaaaaaaaaaa.webp', w: 1600, h: 1000 }), caption: 'First' },
+        { ...pic({ r2_key: 'pages/a/bbbbbbbbbbbb.webp', w: 1600, h: 1000 }), caption: '' },
+      ],
+    });
+    await saveDedicated(env.DB, ME, 'a', full, NOW);
+    data = await loadDedicated(env.DB, 'a', NOW);
+    expect(data?.images.map((i) => [i.r2_key, i.caption])).toEqual([
+      ['pages/a/aaaaaaaaaaaa.webp', 'First'],
+      ['pages/a/bbbbbbbbbbbb.webp', ''],
+    ]);
+    expect(data?.checklist.every((c) => c.ok)).toBe(true);
+    expect(await setPageStatus(env.DB, ME, 'a', 'published', NOW)).toEqual({ ok: true });
+    const { getPublishedDedicated } = await import('../../src/lib/db/dedicated-public');
+    const live = await getPublishedDedicated(env.DB, { id: 'a', series_id: null });
+    expect(live?.images).toHaveLength(2);
+    // the About photo travels inside its block
+    expect((live?.blocks[0]?.body as { image: { alt: string } }).image.alt).toBe(
+      'Lanterns over the river',
+    );
+  });
+});

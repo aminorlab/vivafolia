@@ -3,6 +3,7 @@
 // and the "Before you publish" checklist. Photos (in blocks and the gallery) come with the next story.
 import { z } from 'zod';
 import { auditStatement } from './audit';
+import { PAGE_KEY_PATTERN } from './images';
 import { WRITTEN_KINDS, type WrittenKind } from './dedicated-kinds';
 
 export {
@@ -24,6 +25,24 @@ const url = z
   .max(300)
   .refine((v) => v === '' || v.startsWith('https://'), 'Use a link that starts with https://');
 
+/** A photo on the page. Alt text, a credit and where it is from are required (ADMIN.md 3a). */
+export const photo = z
+  .object({
+    r2_key: z.string().regex(PAGE_KEY_PATTERN, 'That picture isn’t one we stored.'),
+    w: z.number().int().min(800).max(4000),
+    h: z.number().int().min(1).max(8000),
+    alt: short(160).min(1, 'Every photo needs alt text: say what it shows.'),
+    credit: short(120).min(1, 'Every photo needs a credit.'),
+    source: z.enum(['own', 'licence', 'permission']),
+    source_note: short(200),
+  })
+  .refine((p) => p.source === 'own' || p.source_note !== '', {
+    message: 'Say where the licence or permission is from.',
+  });
+export type Photo = z.infer<typeof photo>;
+export const galleryPhoto = photo.and(z.object({ caption: short(120) }));
+export type GalleryPhoto = z.infer<typeof galleryPhoto>;
+
 export const bodies = {
   stats: z.object({
     items: z.array(z.object({ value: short(6), label: short(40) })).max(5),
@@ -31,6 +50,7 @@ export const bodies = {
   }),
   intro: z.object({
     paragraphs: z.array(short(800)).max(3),
+    image: photo.nullable().default(null),
   }),
   places: z.object({
     items: z
@@ -42,6 +62,7 @@ export const bodies = {
           best: short(30),
           hours: short(80).nullable(),
           map_url: url.nullable(),
+          image: photo.nullable().default(null),
         }),
       )
       .max(8),
@@ -51,6 +72,7 @@ export const bodies = {
     include_auto: z.boolean(),
     items: z.array(z.object({ q: short(120), a: short(400) })).max(8),
   }),
+  gallery: z.object({ layout: z.literal('mosaic').default('mosaic') }),
 } satisfies Record<WrittenKind, z.ZodType>;
 
 const section = z.object({
@@ -77,7 +99,14 @@ export const pageInput = z.object({
   /** true = "I've read the whole page" ticked in this save */
   reviewed: z.boolean(),
   /** the written blocks in order; the automatic blocks aren't stored */
-  sections: z.array(sectionInput).max(20),
+  sections: z
+    .array(sectionInput)
+    .max(20)
+    .refine((all) => all.filter((x) => x.kind === 'gallery').length <= 1, {
+      message: 'A page has one Photos block.',
+    }),
+  /** the gallery's photos in order (shown by the Photos block) */
+  images: z.array(galleryPhoto).max(24).default([]),
 });
 export type PageInput = z.infer<typeof pageInput>;
 
@@ -117,6 +146,9 @@ export interface DedicatedData {
     published_at: string | null;
   } | null;
   sections: DedicatedSection[];
+  images: GalleryPhoto[];
+  /** the listing has its own photo for the hero */
+  heroPhoto: boolean;
   sources: { url: string; domain: string; note: string | null; last_checked: string | null }[];
   /** the automatic title and description (what "empty" means for the search overrides) */
   auto: { title: string; description: string };
@@ -134,6 +166,7 @@ interface ListingFacts {
   country_id: string;
   one_line: string;
   start_date: string | null;
+  image_key: string | null;
 }
 
 const today = (now: Date) => now.toISOString().slice(0, 10);
@@ -147,7 +180,7 @@ export async function loadDedicated(
 ): Promise<DedicatedData | null> {
   const l = await db
     .prepare(
-      `SELECT id, name, kind, status, series_id, edition_year, country_id, one_line, start_date
+      `SELECT id, name, kind, status, series_id, edition_year, country_id, one_line, start_date, image_key
        FROM listings WHERE id = ?`,
     )
     .bind(listingId)
@@ -185,6 +218,16 @@ export async function loadDedicated(
       visible: r.visible === 1,
       body: JSON.parse(r.body) as Record<string, unknown>,
     }));
+  const images: GalleryPhoto[] = page
+    ? (
+        await db
+          .prepare(
+            'SELECT r2_key, w, h, alt, credit, source, source_note, caption FROM page_images WHERE page_id = ? ORDER BY position',
+          )
+          .bind(page.id)
+          .all<GalleryPhoto>()
+      ).results
+    : [];
   const sources = (
     await db
       .prepare(
@@ -212,7 +255,11 @@ export async function loadDedicated(
           ? 'Publish the listing first.'
           : 'Open the listing and press “Checked today” on its source.',
     },
-    { ok: true, text: 'Every photo has alt text, credit and source' },
+    {
+      ok: !sections.some((x) => x.kind === 'gallery' && x.visible) || images.length > 0,
+      text: 'Every photo has alt text, credit and source',
+      hint: 'The Photos block has no photos yet. Add some, or hide the block.',
+    },
     {
       ok: sections.some((s) => s.visible),
       text: 'Written in your own words (nothing pasted from the official site)',
@@ -235,6 +282,8 @@ export async function loadDedicated(
     year,
     page,
     sections,
+    images,
+    heroPhoto: Boolean(l.image_key),
     sources,
     auto: {
       title: `${l.name}${year ? ` ${year}` : ''}: dates, times & map`,
@@ -285,10 +334,11 @@ export async function saveDedicated(
   if (!data?.page) return { ok: false, status: 404, error: 'There is no dedicated page yet.' };
   const stamp = now.toISOString();
   const pageId = data.page.id;
-  const before = JSON.stringify(data.sections);
-  const after = JSON.stringify(
+  const before = JSON.stringify([data.sections, data.images]);
+  const after = JSON.stringify([
     input.sections.map((s) => ({ kind: s.kind, title: s.title, visible: s.visible, body: s.body })),
-  );
+    input.images,
+  ]);
   const contentChanged =
     before !== after ||
     data.page.style !== input.style ||
@@ -304,9 +354,30 @@ export async function saveDedicated(
   if (data.page.seo_description !== input.seo_description)
     diff.seo_description = [data.page.seo_description, input.seo_description];
   if (before !== after) diff.blocks = [data.sections.length, input.sections.length];
+  if (data.images.length !== input.images.length)
+    diff.photos = [data.images.length, input.images.length];
 
   const statements = [
     db.prepare('DELETE FROM page_sections WHERE page_id = ?').bind(pageId),
+    db.prepare('DELETE FROM page_images WHERE page_id = ?').bind(pageId),
+    ...input.images.map((p, i) =>
+      db
+        .prepare(
+          'INSERT INTO page_images (page_id, position, r2_key, w, h, alt, credit, source, source_note, caption) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        )
+        .bind(
+          pageId,
+          i + 1,
+          p.r2_key,
+          p.w,
+          p.h,
+          p.alt,
+          p.credit,
+          p.source,
+          p.source_note,
+          p.caption,
+        ),
+    ),
     ...input.sections.map((s, i) =>
       db
         .prepare(
