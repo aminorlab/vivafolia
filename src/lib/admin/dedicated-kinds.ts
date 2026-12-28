@@ -22,10 +22,10 @@ export const DEFAULT_TITLE: Record<WrittenKind, string> = {
 };
 export const emptyBody = (kind: WrittenKind): Record<string, unknown> =>
   ({
-    intro: { paragraphs: [''], image: null },
+    intro: { paragraphs: [''], image: null, highlight: '' },
     stats: { items: [], source_url: '' },
     places: { items: [] },
     plan: { items: [] },
     faq: { include_auto: true, items: [] },
-    gallery: { layout: 'mosaic' },
+    gallery: { layout: 'mosaic', statement_heading: '', statement_text: '' },
   })[kind];

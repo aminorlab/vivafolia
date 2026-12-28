@@ -1,0 +1,1284 @@
+---
+// The Cinematic style of a dedicated page (prototype/japan/sapporo-snow-festival-cinematic.html): dark, centred and
+// big. It reads the same written blocks as the Feature style (DedicatedPage.astro) and lays them out differently:
+// text becomes a statement, numbers become giant numbers, places become the "Which site is for you?" comparison,
+// the photos become the Highlights carousel, and the tips join the automatic facts in "Plan the trip".
+import CategoryBadge from './CategoryBadge.astro';
+import DedicatedScript from './DedicatedScript.astro';
+import type { PublicDedicated } from '../lib/db/dedicated-public';
+import { dayCount, formatDateSpan, monthName } from '../lib/format';
+import { displayName, placeShort, whenShort } from '../lib/listing-view';
+import type { Category, PublicListing } from '../lib/types';
+
+interface Props {
+  l: PublicListing;
+  page: PublicDedicated;
+  category: Category | null;
+  categories: Map<string, Category>;
+  today: string;
+  crumbs: string[];
+  status: { label: string; source: string; tone: string };
+  when: { main: string; sub: string };
+  timeRows: { label: string; text: string }[];
+  timeZoneNote: string;
+  place: string;
+  map: string | null;
+  appleMap: string | null;
+  answers: { question: string; answer: string }[];
+  usuallyLine: string;
+  yearly: { year: number | string; dates: string; tag: string }[];
+  nearby: { label: string; listings: PublicListing[] } | null;
+  nearbyMonth: number | null;
+}
+const {
+  l,
+  page,
+  category,
+  categories,
+  today,
+  status,
+  when,
+  timeRows,
+  timeZoneNote,
+  place,
+  answers,
+  usuallyLine,
+  yearly,
+  nearby,
+  nearbyMonth,
+} = Astro.props;
+const name = displayName(l);
+const yearOf = l.edition_year ?? (l.start_date ? Number(l.start_date.slice(0, 4)) : null);
+const full = name.trim();
+const words = full.split(/\s+/);
+const lastWord = words.length > 1 ? (words[words.length - 1] ?? '') : '';
+const firstWords = words.length > 1 ? words.slice(0, -1).join(' ') : full;
+const ymd = (d: string) => d.replaceAll('-', '');
+const day = (d: string) => Date.parse(`${d}T00:00:00Z`);
+const calendar = l.start_date
+  ? {
+      title: name,
+      start: ymd(l.start_date),
+      end: ymd(new Date(day(l.end_date ?? l.start_date) + 86_400_000).toISOString().slice(0, 10)),
+      where: [l.venue_name, place].filter(Boolean).join(', '),
+      url: `${Astro.url.origin}${l.path}`,
+    }
+  : null;
+let countdown: { big: string; small: string } | null = null;
+if (l.start_date) {
+  const end = l.end_date ?? l.start_date;
+  const until = Math.round((day(l.start_date) - day(today)) / 86_400_000);
+  if (until > 0)
+    countdown = { big: String(until), small: until === 1 ? 'day to go.' : 'days to go.' };
+  else if (day(end) >= day(today)) countdown = { big: 'On now', small: 'happening today.' };
+}
+const length = l.start_date ? dayCount(l.start_date, l.end_date) : 0;
+const week =
+  l.start_date && length >= 1 && length <= 14
+    ? {
+        days: Array.from({ length }, (_, i) => new Date(day(l.start_date!) + i * 86_400_000)),
+        others: (nearby?.listings ?? []).filter(
+          (n) =>
+            n.start_date &&
+            n.id !== l.id &&
+            n.start_date <= (l.end_date ?? l.start_date!) &&
+            (n.end_date ?? n.start_date) >= l.start_date!,
+        ),
+      }
+    : null;
+const other = week?.others[0] ?? null;
+const overlap = (() => {
+  if (!other || !l.start_date) return null;
+  const from = other.start_date! > l.start_date ? other.start_date! : l.start_date;
+  const a = other.end_date ?? other.start_date!;
+  const b = l.end_date ?? l.start_date;
+  return { from, to: a < b ? a : b };
+})();
+const inOverlap = (d: Date) => {
+  if (!overlap) return false;
+  const t = d.getTime();
+  return t >= day(overlap.from) && t <= day(overlap.to);
+};
+const dayNum = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' }).format(d);
+const dayName = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(d);
+const body = (b: { body: Record<string, unknown> }) => b.body as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Pic = { r2_key: string; alt: string; credit: string };
+const siteMap = (p: { name: string; where: string }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name, p.where, l.locality, l.country_name].filter(Boolean).join(' '))}`;
+const pics = page.images;
+const hero = l.image_key
+  ? {
+      key: l.image_key,
+      alt: l.image_alt,
+      w: l.image_w,
+      h: l.image_h,
+      credit: l.image_credit,
+      fx: l.image_focus_x,
+      fy: l.image_focus_y,
+    }
+  : pics[0]
+    ? {
+        key: pics[0].r2_key,
+        alt: pics[0].alt,
+        w: pics[0].w,
+        h: pics[0].h,
+        credit: pics[0].credit,
+        fx: 50,
+        fy: 50,
+      }
+    : null;
+const places = page.blocks.find((b) => b.kind === 'places');
+const gallery = page.blocks.find((b) => b.kind === 'gallery');
+const faqBlock = page.blocks.find((b) => b.kind === 'faq');
+const tips = page.blocks
+  .filter((b) => b.kind === 'plan')
+  .flatMap((b) => body(b).items as { lead: string; text: string }[])
+  .filter((t) => t.lead || t.text);
+const questions = [
+  ...answers.map((a) => ({ q: a.question, a: a.answer })),
+  ...(faqBlock
+    ? (body(faqBlock).items as { q: string; a: string }[]).filter((f) => f.q && f.a)
+    : []),
+];
+const statsSource = page.blocks
+  .filter((b) => b.kind === 'stats')
+  .map((b) => body(b).source_url as string)
+  .find(Boolean);
+const domain = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '');
+  } catch {
+    return u;
+  }
+};
+const statement =
+  gallery && (body(gallery).statement_text || body(gallery).statement_heading) && pics.length > 0
+    ? {
+        pic: pics[pics.length - 1]!,
+        heading: (body(gallery).statement_heading ?? '') as string,
+        text: (body(gallery).statement_text ?? '') as string,
+      }
+    : null;
+const links: [string, string][] = [
+  ['#overview', 'Overview'] as [string, string],
+  ...(places ? [['#sites', 'Sites'] as [string, string]] : []),
+  ...(gallery && pics.length > 0 ? [['#highlights', 'Highlights'] as [string, string]] : []),
+  ['#plan', 'Plan'] as [string, string],
+  ...(questions.length > 0 ? [['#questions', 'Questions'] as [string, string]] : []),
+];
+const split = (text: string, phrase: string) => {
+  const i = phrase ? text.indexOf(phrase) : -1;
+  return i < 0 ? null : [text.slice(0, i), phrase, text.slice(i + phrase.length)];
+};
+---
+
+<div
+  class="dp"
+  data-dedicated
+  data-style="cinematic"
+  data-cal={calendar ? JSON.stringify(calendar) : undefined}
+>
+  <nav class="bar" aria-label="On this page">
+    <div class="container bar-in">
+      <span class="bar-name">{name}</span>
+      <span class="bar-links">
+        {links.map(([href, label]) => (
+          <a href={href} class="hide-s">
+            {label}
+          </a>
+        ))}
+        <a href={l.official_url} data-official={l.id} target="_blank" rel="noopener" class="go">
+          Official site ↗
+        </a>
+      </span>
+    </div>
+  </nav>
+
+  <section class="hero" id="overview">
+    <div class="container hero-in">
+      <p class="eyebrow">
+        {l.kind === 'festival' ? 'Festival' : 'Event'}
+        {l.type_label && ` · ${l.type_label}`}
+        {l.change_status === 'postponed' && ' · Postponed'}
+        {l.change_status === 'cancelled' && ' · Cancelled'}
+      </p>
+      <h1>
+        {firstWords}
+        {lastWord && (
+          <>
+            {' '}
+            <span class="grad">{lastWord}</span>
+          </>
+        )}
+        {!lastWord && yearOf && !full.includes(String(yearOf)) && (
+          <>
+            {' '}
+            <span class="grad">{yearOf}</span>
+          </>
+        )}
+      </h1>
+      <p class="lede">{l.one_line}</p>
+      <p class="when">
+        {[when.main, place].filter(Boolean).join(' · ')}
+        {countdown &&
+          ` · ${countdown.big === 'On now' ? 'On now' : `${countdown.big} ${countdown.small.replace('.', '')}`}`}
+      </p>
+      <p class="actions">
+        <a
+          class="primary"
+          href={l.official_url}
+          data-official={l.id}
+          target="_blank"
+          rel="noopener"
+        >
+          Official site ↗
+        </a>
+        {l.start_date && (
+          <button type="button" class="ghost" data-calendar>
+            Add to calendar ›
+          </button>
+        )}
+        <button type="button" class="ghost" data-share>
+          Share ›
+        </button>
+      </p>
+      {hero && (
+        <figure class="hero-photo">
+          <img
+            src={`/img/${hero.key}`}
+            alt={hero.alt}
+            width={hero.w ?? undefined}
+            height={hero.h ?? undefined}
+            style={`object-position:${hero.fx}% ${hero.fy}%`}
+            fetchpriority="high"
+          />
+          <figcaption>Photo: {hero.credit}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+
+  {page.blocks.map((b) => (
+    <>
+      {b.kind === 'intro' && (
+        <section class="statement" data-block="intro">
+          <div class="container narrow">
+            {b.title && <p class="eyebrow center">{b.title}</p>}
+            {(() => {
+              const paras = (body(b).paragraphs as string[]).filter((p) => p.trim());
+              const parts = split(paras[0] ?? '', (body(b).highlight ?? '') as string);
+              return (
+                <>
+                  <p class="big">
+                    {parts ? (
+                      <>
+                        {parts[0]}
+                        <span class="grad">{parts[1]}</span>
+                        {parts[2]}
+                      </>
+                    ) : (
+                      paras[0]
+                    )}
+                  </p>
+                  {paras.slice(1).map((p) => (
+                    <p class="more-p">{p}</p>
+                  ))}
+                </>
+              );
+            })()}
+            {body(b).image && (
+              <figure class="wide">
+                <img src={`/img/${body(b).image.r2_key}`} alt={body(b).image.alt} loading="lazy" />
+                <figcaption>Photo: {body(b).image.credit}</figcaption>
+              </figure>
+            )}
+          </div>
+        </section>
+      )}
+      {b.kind === 'stats' && (
+        <section class="numbers" data-block="stats">
+          <div class="container">
+            <ul>
+              {(body(b).items as { value: string; label: string }[])
+                .filter((i) => i.value && i.label)
+                .map((i) => (
+                  <li>
+                    <b>{i.value}</b>
+                    <span>{i.label}</span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </section>
+      )}
+      {b.kind === 'places' && (
+        <section class="sites" id="sites" data-block="places">
+          <div class="container">
+            <h2>{b.heading}</h2>
+            <div class="cols">
+              {(
+                body(b).items as {
+                  name: string;
+                  where: string;
+                  what: string;
+                  best: string;
+                  tagline?: string;
+                  getting_there?: string;
+                  hours: string | null;
+                  map_url: string | null;
+                  image?: Pic | null;
+                }[]
+              )
+                .filter((p) => p.name)
+                .map((p) => (
+                  <article class="site">
+                    {p.image ? (
+                      <figure>
+                        <img src={`/img/${p.image.r2_key}`} alt={p.image.alt} loading="lazy" />
+                        <figcaption>Photo: {p.image.credit}</figcaption>
+                      </figure>
+                    ) : (
+                      <div class="ph" style={`background:${category?.bg ?? '#7ea7a8'}`} />
+                    )}
+                    {category && <CategoryBadge category={category} size={48} />}
+                    <h3>{p.name}</h3>
+                    {p.tagline && <p class="tag-line">{p.tagline}</p>}
+                    <dl>
+                      {p.best && (
+                        <div>
+                          <dt>Best for</dt>
+                          <dd>{p.best}</dd>
+                        </div>
+                      )}
+                      {p.what && (
+                        <div>
+                          <dt>What you’ll see</dt>
+                          <dd>{p.what}</dd>
+                        </div>
+                      )}
+                      {p.where && (
+                        <div>
+                          <dt>Where</dt>
+                          <dd>{p.where}</dd>
+                        </div>
+                      )}
+                      {p.getting_there && (
+                        <div>
+                          <dt>Getting there</dt>
+                          <dd>{p.getting_there}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>Hours</dt>
+                        <dd>{p.hours || 'See the times in Plan the trip'}</dd>
+                      </div>
+                    </dl>
+                    {(p.map_url || p.where) && (
+                      <a
+                        class="maplink"
+                        href={p.map_url || siteMap(p)}
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        Map ›
+                      </a>
+                    )}
+                  </article>
+                ))}
+            </div>
+          </div>
+        </section>
+      )}
+      {b.kind === 'gallery' && pics.length > 0 && (
+        <>
+          <section class="highlights" id="highlights" data-block="gallery">
+            <div class="container">
+              <div class="head-row">
+                <h2>{b.heading}</h2>
+                <span class="arrows">
+                  <button type="button" data-rail-prev aria-label="Previous">
+                    ‹
+                  </button>
+                  <button type="button" data-rail-next aria-label="Next">
+                    ›
+                  </button>
+                </span>
+              </div>
+            </div>
+            <div class="rail" data-rail>
+              {pics.map((p) => (
+                <figure>
+                  <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+                  {p.caption && <figcaption class="cap">{p.caption}</figcaption>}
+                  <span class="credit">Photo: {p.credit}</span>
+                </figure>
+              ))}
+            </div>
+            <div class="container">
+              <p>
+                <button type="button" class="ghost" data-open-photos>
+                  See all {pics.length} {pics.length === 1 ? 'photo' : 'photos'}
+                </button>
+              </p>
+            </div>
+          </section>
+          {statement && (
+            <section class="full" data-statement>
+              <img src={`/img/${statement.pic.r2_key}`} alt={statement.pic.alt} loading="lazy" />
+              <div class="veil" />
+              <div class="container full-in">
+                {statement.heading && <h2>{statement.heading}</h2>}
+                {statement.text && <p>{statement.text}</p>}
+              </div>
+              <span class="credit">Photo: {statement.pic.credit}</span>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  ))}
+
+  <section class="trip" id="plan" data-block="plan">
+    <div class="container">
+      <h2>Plan the trip.</h2>
+      <div class="bento">
+        {countdown && (
+          <div class="tile" data-countdown>
+            <span class="lab">Countdown</span>
+            <b class="huge">{countdown.big}</b>
+            <span class="t">{countdown.small}</span>
+            {l.start_date && <span class="s">{when.main}.</span>}
+          </div>
+        )}
+        {week && (
+          <div class="tile wide">
+            <span class="lab">{other ? 'Two festivals, one trip' : 'The week'}</span>
+            <div class="days" style={`--days:${length}`}>
+              {week.days.map((d) => (
+                <span class:list={['day', { both: inOverlap(d) }]}>
+                  <i>{dayName(d)}</i>
+                  <b>{dayNum(d)}</b>
+                </span>
+              ))}
+            </div>
+            <span class="s">
+              {other && overlap ? (
+                <>
+                  The <a href={other.path}>{displayName(other)}</a> runs {whenShort(other)}
+                  {placeShort(other) && `, ${placeShort(other)}`}. Both are on{' '}
+                  {formatDateSpan(overlap.from, overlap.to)}.
+                </>
+              ) : (
+                'Nothing else is listed nearby that week yet.'
+              )}
+            </span>
+          </div>
+        )}
+        {l.cost_text && (
+          <div class="tile">
+            <span class="lab">Entry</span>
+            <span class="t">{l.cost_text}</span>
+          </div>
+        )}
+        <div class="tile">
+          <span class="lab">Opening hours</span>
+          {timeRows.map((t) => (
+            <span class="t small">
+              {t.label && <b>{t.label}: </b>}
+              {t.text}
+            </span>
+          ))}
+          {l.times_mode !== 'tba' && <span class="s">{timeZoneNote}</span>}
+        </div>
+        {tips.map((t) => (
+          <div class="tile">
+            <span class="lab">Good to know</span>
+            <span class="t">{t.lead}</span>
+            <span class="s">{t.text}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {questions.length > 0 && (
+    <section class="questions" id="questions" data-block="answers">
+      <div class="container narrow">
+        <h2>{faqBlock && faqBlock.title ? faqBlock.heading : 'Questions? Answers.'}</h2>
+        <div class="faq">
+          {questions.map((f, i) => (
+            <details open={i === 0}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="org" data-block="organisers">
+    <div class="container">
+      <div class="panel">
+        <p class="eyebrow">For organisers</p>
+        <h2>
+          Your {l.kind === 'festival' ? 'festival' : 'event'}.<br />
+          <span class="grad">Their trip.</span>
+        </h2>
+        <p class="lede">
+          Travellers plan around pages like this one, then go straight to your official site.
+        </p>
+        <ul class="three">
+          <li>
+            <b>Listed by date.</b> Festivals and events side by side, soonest first, in every list.
+          </li>
+          <li>
+            <b>Always right.</b> Claim your listing to confirm the details, or send a correction.
+          </li>
+          <li>
+            <b>See the interest.</b> Ask for an organiser report any time.
+          </li>
+        </ul>
+        <p class="actions">
+          <a class="primary" href={`/contact?type=claim&listing=${l.id}`}>
+            Claim this listing
+          </a>
+          <a class="ghost" href="/list-your-event">
+            List another event ›
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {((nearby && nearbyMonth) || l.series_id) && (
+    <section class="also" data-block="nearby">
+      <div class="container">
+        <div class="head-row">
+          <h2>{nearby ? `Also in ${nearby.label}.` : 'Every year.'}</h2>
+          {nearby && nearbyMonth && (
+            <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
+              Everything in {l.country_name} in {monthName(nearbyMonth)} ›
+            </a>
+          )}
+        </div>
+        <div class="photo-cards">
+          {nearby?.listings.map((n) => (
+            <a class="pcard" href={n.path} data-impression={n.id}>
+              {n.image_key ? (
+                <img src={`/img/${n.image_key}`} alt="" loading="lazy" />
+              ) : (
+                <span
+                  class="ph"
+                  style={`background:${categories.get(n.category_id ?? '')?.bg ?? '#7ea7a8'}`}
+                />
+              )}
+              <span class="cap">
+                <b>{n.name}</b>
+                <span>{[whenShort(n), placeShort(n)].filter(Boolean).join(' · ')}</span>
+              </span>
+            </a>
+          ))}
+          {l.series_id && (
+            <div class="every">
+              <span class="lab">Every year</span>
+              <p>{usuallyLine}This page always shows the next one.</p>
+              {yearly.length > 0 && (
+                <table>
+                  <caption>Past and upcoming dates</caption>
+                  <tbody>
+                    {yearly.map((y) => (
+                      <tr>
+                        <th scope="row">{y.year}</th>
+                        <td>{y.dates}</td>
+                        <td>{y.tag}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="foot" data-block="notes">
+    <div class="container">
+      {statsSource && (
+        <p>
+          Numbers from{' '}
+          <a href={statsSource} target="_blank" rel="noopener">
+            {domain(statsSource)}
+          </a>
+          .
+        </p>
+      )}
+      <p>
+        <span class={`status-label ${status.tone}`}>{status.label}</span>
+        {status.source}.{l.organiser_name && ` Organised by ${l.organiser_name}.`}
+        Vivafolia isn’t affiliated with the organiser; always check the{' '}
+        <a href={l.official_url} target="_blank" rel="noopener">
+          official site
+        </a>{' '}
+        before you travel.{' '}
+        <a href={`/contact?type=correct&listing=${l.id}`}>Suggest a correction</a>. Dates and prices
+        can change.
+      </p>
+    </div>
+  </section>
+
+  {pics.length > 0 && (
+    <dialog class="lightbox" data-lightbox aria-label="All photos">
+      <button type="button" class="close" data-close-photos>
+        Close
+      </button>
+      <div class="all">
+        {pics.map((p) => (
+          <figure>
+            <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+            <figcaption>{[p.caption, p.credit].filter(Boolean).join(' · ')}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </dialog>
+  )}
+  <DedicatedScript />
+</div>
+
+<style>
+  .dp {
+    --ink: #fffefc;
+    --bg: #1b3a3e;
+    --panel: #244b50;
+    --soft: rgba(255, 254, 252, 0.72);
+    --line: rgba(255, 254, 252, 0.2);
+    --grad: linear-gradient(90deg, #f3ba96, #d95d45);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .narrow {
+    max-width: 880px;
+  }
+  a {
+    color: inherit;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    font-size: clamp(36px, 6vw, 72px);
+    line-height: 1.02;
+  }
+  .grad {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .eyebrow,
+  .lab {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #f3ba96;
+  }
+  .eyebrow.center {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(27, 58, 62, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar-in {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .bar-name {
+    font-weight: 700;
+  }
+  .bar-links {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .bar-links a {
+    text-decoration: none;
+    opacity: 0.85;
+  }
+  .bar-links .go {
+    opacity: 1;
+    font-weight: 700;
+    color: #f3ba96;
+  }
+  .hero {
+    padding: 72px 0 56px;
+    text-align: center;
+  }
+  .hero-in {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  h1 {
+    font-size: clamp(52px, 11vw, 140px);
+    line-height: 0.98;
+    max-width: 14ch;
+    overflow-wrap: anywhere;
+  }
+  .lede {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 22px);
+    max-width: 640px;
+    color: var(--soft);
+  }
+  .when {
+    margin: 0;
+    font-weight: 600;
+  }
+  .actions {
+    margin: 0;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .primary {
+    background: #fffefc;
+    color: #1b3a3e;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 13px 24px;
+    text-decoration: none;
+  }
+  .ghost {
+    font: inherit;
+    font-weight: 600;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+    border: 1px solid rgba(255, 254, 252, 0.5);
+    border-radius: 999px;
+    padding: 13px 22px;
+    text-decoration: none;
+  }
+  .hero-photo,
+  .wide {
+    margin: 24px 0 0;
+    width: 100%;
+  }
+  .hero-photo img,
+  .wide img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 32px;
+    display: block;
+  }
+  figcaption,
+  .credit {
+    font-size: 12px;
+    color: var(--soft);
+    margin-top: 6px;
+  }
+  .statement {
+    padding: 48px 0;
+  }
+  .big {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 4vw, 48px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: center;
+  }
+  .more-p {
+    font-size: 19px;
+    line-height: 1.6;
+    color: var(--soft);
+    max-width: 700px;
+    margin: 20px auto 0;
+  }
+  .numbers {
+    padding: 40px 0;
+  }
+  .numbers ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .numbers li {
+    padding: 36px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .numbers b {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 5.2vw, 84px);
+    line-height: 1;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .numbers span {
+    color: var(--soft);
+  }
+  .sites {
+    background: #f8ebdd;
+    color: #244b50;
+    padding: 72px 0;
+  }
+  .sites .container > h2 {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 28px;
+  }
+  .site {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .site figure,
+  .site .ph {
+    margin: 0;
+    height: 240px;
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  .site img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .site figcaption {
+    color: #244b50;
+  }
+  .site h3 {
+    font-size: 30px;
+  }
+  .tag-line {
+    margin: 0;
+    font-size: 18px;
+    color: #b95442;
+    font-weight: 600;
+  }
+  .site dl {
+    margin: 6px 0 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .site dl div {
+    border-top: 1px solid rgba(36, 75, 80, 0.2);
+    padding: 10px 0;
+  }
+  .site dt {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #b95442;
+  }
+  .site dd {
+    margin: 2px 0 0;
+  }
+  .maplink {
+    font-weight: 700;
+    color: #286c70;
+  }
+  .highlights {
+    padding: 72px 0 48px;
+  }
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .arrows button {
+    font: inherit;
+    font-size: 22px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 254, 252, 0.5);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  .rail {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0 max(24px, calc((100vw - 1072px) / 2));
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+  .rail figure {
+    flex: 0 0 min(300px, 78vw);
+    margin: 0;
+    scroll-snap-align: start;
+  }
+  .rail img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 24px;
+    display: block;
+  }
+  .rail .cap {
+    font-size: 16px;
+    color: var(--ink);
+    margin: 10px 0 0;
+  }
+  .rail .credit {
+    display: block;
+  }
+  .full {
+    position: relative;
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .full img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .full .veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(27, 58, 62, 0.85), rgba(27, 58, 62, 0.2));
+  }
+  .full-in {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+  .full-in p {
+    margin: 0;
+    max-width: 480px;
+    font-size: 20px;
+    line-height: 1.5;
+  }
+  .full .credit {
+    position: absolute;
+    right: 16px;
+    bottom: 8px;
+    color: #fffefc;
+  }
+  .trip {
+    padding: 72px 0;
+  }
+  .trip h2 {
+    margin-bottom: 32px;
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .tile {
+    background: var(--panel);
+    border-radius: 28px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .tile.wide {
+    grid-column: span 2;
+  }
+  .tile .huge {
+    font-family: var(--font-display);
+    font-size: clamp(64px, 9vw, 120px);
+    line-height: 1;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tile .t {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.2;
+  }
+  .tile .t.small {
+    font-size: 18px;
+    font-family: inherit;
+  }
+  .tile .s {
+    color: var(--soft);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(34px, 1fr));
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    border-radius: 14px;
+    background: rgba(255, 254, 252, 0.08);
+  }
+  .day i {
+    font-style: normal;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+  .day b {
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .day.both {
+    background: var(--grad);
+    color: #1b3a3e;
+  }
+  .day.both i {
+    color: #1b3a3e;
+  }
+  .questions {
+    padding: 48px 0 72px;
+  }
+  .questions h2 {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .faq details {
+    border-top: 1px solid var(--line);
+    padding: 18px 0;
+  }
+  .faq details:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .faq summary {
+    font-family: var(--font-display);
+    font-size: 22px;
+    cursor: pointer;
+  }
+  .faq p {
+    margin: 10px 0 0;
+    color: var(--soft);
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  .org {
+    padding: 24px 0 72px;
+  }
+  .panel {
+    background: var(--panel);
+    border-radius: 36px;
+    padding: clamp(32px, 6vw, 72px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+  }
+  .three {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    text-align: left;
+    width: 100%;
+  }
+  .three li {
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 18px;
+    color: var(--soft);
+  }
+  .three b {
+    display: block;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 20px;
+    margin-bottom: 4px;
+  }
+  .also {
+    padding: 24px 0 72px;
+  }
+  .more {
+    font-weight: 700;
+    color: #f3ba96;
+  }
+  .photo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .pcard {
+    position: relative;
+    display: block;
+    min-height: 280px;
+    border-radius: 28px;
+    overflow: hidden;
+    text-decoration: none;
+  }
+  .pcard img,
+  .pcard .ph {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pcard .cap {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 48px 18px 18px;
+    background: linear-gradient(transparent, rgba(27, 58, 62, 0.95));
+    font-size: 14px;
+  }
+  .pcard .cap b {
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+  .every {
+    background: var(--panel);
+    border-radius: 28px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .every p {
+    margin: 0;
+    color: var(--soft);
+  }
+  .every table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .every th,
+  .every td {
+    text-align: left;
+    padding: 4px 8px 4px 0;
+  }
+  .every caption {
+    position: absolute;
+    left: -9999px;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    padding: 28px 0 40px;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .foot p {
+    margin: 0 0 8px;
+    max-width: 860px;
+  }
+  .status-label {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .lightbox {
+    max-width: min(1000px, 94vw);
+    width: 100%;
+    border: 0;
+    border-radius: 20px;
+    padding: 18px;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .lightbox .all {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .lightbox figure {
+    margin: 0;
+  }
+  .lightbox img {
+    width: 100%;
+    border-radius: 12px;
+    display: block;
+  }
+  .lightbox .close {
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  @media (max-width: 760px) {
+    .bento {
+      grid-template-columns: 1fr;
+    }
+    .tile.wide {
+      grid-column: auto;
+    }
+    .hide-s {
+      display: none;
+    }
+    .hero {
+      padding-top: 40px;
+    }
+  }
+</style>

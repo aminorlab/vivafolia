@@ -55,6 +55,8 @@ test.describe('Dedicated page on the public site (local sign-in)', () => {
                     where: 'Orchard Road',
                     what: 'Where the music is.',
                     best: 'Evening',
+                    tagline: 'Music all night.',
+                    getting_there: 'Orchard MRT, 2 minutes.',
                     hours: null,
                     map_url: null,
                   },
@@ -104,10 +106,21 @@ test.describe('Dedicated page on the public site (local sign-in)', () => {
           'E2E dedicated description.',
         );
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        for (const k of ['stats', 'intro', 'places', 'plan', 'faq', 'answers', 'organisers'])
+        // Cinematic folds the written Tips and Questions into "Plan the trip" and "Questions? Answers."
+        const kinds =
+          style === 'cinematic'
+            ? ['stats', 'intro', 'places', 'plan', 'answers', 'organisers']
+            : ['stats', 'intro', 'places', 'plan', 'faq', 'answers', 'organisers'];
+        for (const k of kinds)
           await expect(page.locator(`[data-block="${k}"]`).first()).toBeVisible();
+        if (style === 'cinematic') {
+          await expect(page.getByText('Music all night.')).toBeVisible();
+          await expect(page.getByText('Orchard MRT, 2 minutes.')).toBeVisible();
+          await expect(page.getByText('Go early.')).toBeVisible();
+          await expect(page.getByText('Is it busy?')).toBeVisible();
+        }
         await expect(page.getByText('2M+')).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'About it' })).toBeVisible();
+        await expect(page.getByText('About it', { exact: true })).toBeVisible();
         await expect(page.getByText('Main stage')).toBeVisible();
         expect(await page.content()).not.toContain('SECRET');
         // the official link keeps its click counter, and the facts are still there

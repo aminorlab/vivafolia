@@ -351,6 +351,15 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                     </button>
                   </div>
                   <p class="sub">{{ total(b) }} / 800 characters, up to 3 paragraphs</p>
+                  <label class="field"
+                    ><span
+                      >Words to colour <i>Cinematic only · copy a phrase from paragraph 1</i></span
+                    ><input
+                      v-model="body(b).highlight"
+                      type="text"
+                      maxlength="120"
+                      @input="touch()"
+                  /></label>
                   <div class="field">
                     <span>Photo beside the text <i>optional · tall works best</i></span>
                     <PhotoField
@@ -442,6 +451,20 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                     >
                     <div class="pair">
                       <label class="field"
+                        ><span>One-line tagline <i>Cinematic only · “Ice, after dark.”</i></span
+                        ><input v-model="it.tagline" type="text" maxlength="40" @input="touch()"
+                      /></label>
+                      <label class="field"
+                        ><span>Getting there <i>Cinematic only · short</i></span
+                        ><input
+                          v-model="it.getting_there"
+                          type="text"
+                          maxlength="120"
+                          @input="touch()"
+                      /></label>
+                    </div>
+                    <div class="pair">
+                      <label class="field"
                         ><span>Best time <i>optional tag</i></span
                         ><input v-model="it.best" type="text" maxlength="30" @input="touch()"
                       /></label>
@@ -474,6 +497,8 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                         where: '',
                         what: '',
                         best: '',
+                        tagline: '',
+                        getting_there: '',
                         hours: null,
                         map_url: null,
                         image: null,
@@ -523,6 +548,29 @@ const heading = (b: Block) => b.title || DEFAULT_TITLE[b.kind];
                     The first 5 photos make the mosaic and the first 3 also show beside the title.
                     All of them open in “See all photos”.
                   </p>
+                  <div class="item">
+                    <p class="item-head">
+                      <b>Words over a full-width photo</b>
+                      <i>Cinematic only · uses your last photo</i>
+                    </p>
+                    <label class="field"
+                      ><span>Heading <i>optional</i></span
+                      ><input
+                        v-model="body(b).statement_heading"
+                        type="text"
+                        maxlength="40"
+                        @input="touch()"
+                    /></label>
+                    <label class="field"
+                      ><span>Text</span
+                      ><textarea
+                        v-model="body(b).statement_text"
+                        rows="2"
+                        maxlength="240"
+                        @input="touch()"
+                      ></textarea>
+                    </label>
+                  </div>
                   <div v-for="(p, n) in images" :key="p.r2_key" class="item">
                     <p class="item-head">
                       <b>Photo {{ n + 1 }}</b>

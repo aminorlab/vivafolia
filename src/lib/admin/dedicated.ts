@@ -50,6 +50,8 @@ export const bodies = {
   }),
   intro: z.object({
     paragraphs: z.array(short(800)).max(3),
+    /** Cinematic: a phrase from the first paragraph, shown in colour */
+    highlight: short(120).default(''),
     image: photo.nullable().default(null),
   }),
   places: z.object({
@@ -60,6 +62,9 @@ export const bodies = {
           where: short(80),
           what: short(320),
           best: short(30),
+          /** Cinematic, "Which site is for you?" */
+          tagline: short(40).default(''),
+          getting_there: short(120).default(''),
           hours: short(80).nullable(),
           map_url: url.nullable(),
           image: photo.nullable().default(null),
@@ -72,7 +77,12 @@ export const bodies = {
     include_auto: z.boolean(),
     items: z.array(z.object({ q: short(120), a: short(400) })).max(8),
   }),
-  gallery: z.object({ layout: z.literal('mosaic').default('mosaic') }),
+  gallery: z.object({
+    layout: z.literal('mosaic').default('mosaic'),
+    /** Cinematic: the full-width photo with a few words over it */
+    statement_heading: short(40).default(''),
+    statement_text: short(240).default(''),
+  }),
 } satisfies Record<WrittenKind, z.ZodType>;
 
 const section = z.object({

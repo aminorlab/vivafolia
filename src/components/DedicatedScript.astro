@@ -1,0 +1,85 @@
+---
+// Add to calendar, Share and the photo lightbox, shared by both dedicated page styles. Looks for [data-dedicated].
+---
+
+<script is:inline>
+  const root = document.querySelector('[data-dedicated]');
+  document.querySelectorAll('[data-calendar]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const c = JSON.parse(root.getAttribute('data-cal') || '{}');
+      if (!c.start) return;
+      // .ics text: a comma, semicolon or backslash gets a backslash before it
+      const BS = String.fromCharCode(92);
+      const esc = (t) =>
+        String(t)
+          .split(BS)
+          .join(BS + BS)
+          .split(',')
+          .join(BS + ',')
+          .split(';')
+          .join(BS + ';')
+          .split(String.fromCharCode(10))
+          .join(BS + 'n');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Vivafolia//EN',
+        'BEGIN:VEVENT',
+        'UID:' + c.start + '-' + encodeURIComponent(c.title) + '@vivafolia.com',
+        'DTSTAMP:' +
+          new Date().toISOString().slice(0, 19).split('-').join('').split(':').join('') +
+          'Z',
+        'DTSTART;VALUE=DATE:' + c.start,
+        'DTEND;VALUE=DATE:' + c.end,
+        'SUMMARY:' + esc(c.title),
+        c.where ? 'LOCATION:' + esc(c.where) : '',
+        'URL:' + c.url,
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ]
+        .filter(Boolean)
+        .join(String.fromCharCode(13, 10));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      a.download = 'vivafolia-event.ics';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  });
+  document.querySelectorAll('[data-share]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      const url = location.href.split('#')[0];
+      try {
+        if (navigator.share) await navigator.share({ title: document.title, url });
+        else {
+          await navigator.clipboard.writeText(url);
+          b.textContent = 'Link copied';
+        }
+      } catch {
+        /* cancelled */
+      }
+    });
+  });
+  document.querySelectorAll('[data-rail-prev],[data-rail-next]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const rail = document.querySelector('[data-rail]');
+      if (rail)
+        rail.scrollBy({
+          left: (b.hasAttribute('data-rail-next') ? 1 : -1) * 318,
+          behavior: 'smooth',
+        });
+    });
+  });
+  document.querySelectorAll('[data-open-photos]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const d = document.querySelector('[data-lightbox]');
+      if (d && d.showModal) d.showModal();
+    });
+  });
+  document.querySelectorAll('[data-close-photos]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const d = document.querySelector('[data-lightbox]');
+      if (d) d.close();
+    });
+  });
+</script>

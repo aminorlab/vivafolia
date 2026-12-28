@@ -377,3 +377,61 @@ describe('photos on a dedicated page', () => {
     );
   });
 });
+
+describe('Cinematic-only fields', () => {
+  it('are optional, and kept when given', () => {
+    const p = pageInput.parse({
+      style: 'cinematic',
+      seo_title: '',
+      seo_description: '',
+      reviewed: false,
+      sections: [
+        {
+          kind: 'intro',
+          title: '',
+          visible: true,
+          body: { paragraphs: ['Giants and more.'], highlight: 'Giants' },
+        },
+        {
+          kind: 'places',
+          title: '',
+          visible: true,
+          body: {
+            items: [
+              {
+                name: 'A',
+                where: '',
+                what: '',
+                best: '',
+                hours: null,
+                map_url: null,
+                tagline: 'Ice, after dark.',
+                getting_there: 'One stop south',
+              },
+            ],
+          },
+        },
+        {
+          kind: 'places',
+          title: '',
+          visible: true,
+          body: {
+            items: [{ name: 'B', where: '', what: '', best: '', hours: null, map_url: null }],
+          },
+        },
+        {
+          kind: 'gallery',
+          title: '',
+          visible: true,
+          body: { statement_heading: 'The night shift.', statement_text: 'Lights up.' },
+        },
+      ],
+    });
+    const [intro, a, b, gallery] = p.sections.map((s) => s.body as Record<string, any>); // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(intro!.highlight).toBe('Giants');
+    expect(a!.items[0].tagline).toBe('Ice, after dark.');
+    expect(b!.items[0].tagline).toBe('');
+    expect(b!.items[0].getting_there).toBe('');
+    expect(gallery!.statement_heading).toBe('The night shift.');
+  });
+});
