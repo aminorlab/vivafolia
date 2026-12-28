@@ -5,6 +5,7 @@
 //   anything else Nothing is sent, and the caller is told so, so nobody thinks a reply went out.
 import { env } from 'cloudflare:workers';
 import { wrapReply } from './layout';
+import { EMAIL_DEFAULTS, fromLine, loadEmailIdentity } from '../admin/settings-email';
 
 export interface OutgoingEmail {
   to: string;
@@ -47,7 +48,7 @@ function explain(status: number, name: string | undefined): string {
   return FAILED;
 }
 
-type MailEnv = { EMAIL_DRIVER?: string; RESEND_API_KEY?: string };
+type MailEnv = { EMAIL_DRIVER?: string; RESEND_API_KEY?: string; DB?: D1Database };
 
 /** Builds the sender for one environment. Tests pass their own `fetcher`; the site uses `sendEmail` below. */
 export function makeSender(e: MailEnv, fetcher: typeof fetch = fetch): Sender {
@@ -60,6 +61,8 @@ export function makeSender(e: MailEnv, fetcher: typeof fetch = fetch): Sender {
       return { ok: true };
     }
     if (e.EMAIL_DRIVER !== 'resend' || !e.RESEND_API_KEY) return { ok: false, reason: OFF };
+    // Who it is sent as is a setting (Settings, Email sender); without a database the built-in names are used.
+    const who = e.DB ? await loadEmailIdentity(e.DB) : EMAIL_DEFAULTS;
     try {
       const res = await fetcher(API, {
         method: 'POST',
@@ -68,9 +71,9 @@ export function makeSender(e: MailEnv, fetcher: typeof fetch = fetch): Sender {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: FROM,
+          from: fromLine(who),
           to: [email.to],
-          reply_to: REPLY_TO,
+          reply_to: who.replyTo,
           subject: email.subject,
           html: built.html,
           text: built.text,

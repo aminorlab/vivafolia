@@ -4,7 +4,7 @@ import { auditStatement } from './audit';
 
 export interface Spec {
   key: string;
-  section: 'recheck' | 'publishing';
+  section: 'recheck' | 'publishing' | 'inbox' | 'reports';
   kind: 'int' | 'bool';
   min?: number;
   max?: number;
@@ -12,7 +12,7 @@ export interface Spec {
   label: string;
 }
 
-/** Everything this story lets the owner change. (Inbox, reports and email settings come in the next story.) */
+/** The numbers and switches the owner can change. (Email sender and saved replies are text, handled below.) */
 export const SPECS: Spec[] = [
   {
     key: 'recheck_source_days',
@@ -82,11 +82,40 @@ export const SPECS: Spec[] = [
     default: 1,
     label: 'Publish same-date yearly listings automatically',
   },
+  {
+    key: 'removal_reply_working_days',
+    section: 'inbox',
+    kind: 'int',
+    min: 1,
+    max: 10,
+    default: 2,
+    label: 'Reply to removal requests within (working days)',
+  },
+  {
+    key: 'report_link_days',
+    section: 'reports',
+    kind: 'int',
+    min: 1,
+    max: 365,
+    default: 30,
+    label: 'Report links expire after (days)',
+  },
+  {
+    key: 'report_ranking_line',
+    section: 'reports',
+    kind: 'bool',
+    default: 1,
+    label: 'Show the ranking line in reports',
+  },
 ];
 export const SPEC_BY_KEY = new Map(SPECS.map((s) => [s.key, s]));
 export const SECTION_LABEL: Record<string, string> = {
   recheck: 'Re-check rules',
   publishing: 'Publishing',
+  inbox: 'Inbox and replies',
+  reports: 'Organiser reports',
+  email: 'Email sender',
+  replies: 'Saved replies',
   categories: 'Categories',
 };
 

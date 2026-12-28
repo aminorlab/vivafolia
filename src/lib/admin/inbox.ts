@@ -16,6 +16,8 @@ import {
   type MessageType,
 } from './inbox-rules';
 import { fillReply, SAVED_REPLIES, type SavedReply } from './saved-replies';
+import { loadSettings } from './settings';
+import { loadReplyOverrides } from './settings-email';
 import { findPageUser, saveListing, similarity, startListing } from './listing-service';
 import { domainOf } from '../contact/strip';
 import { sendEmail, type Sender } from '../email/send';
@@ -85,6 +87,8 @@ export interface Tally {
 }
 
 export interface InboxList {
+  /** The working-day reply deadline for removal requests (Settings, Inbox and replies). */
+  removalDays: number;
   messages: ListItem[];
   counts: Record<MessageStatus, number>;
   tally: Tally;
@@ -92,9 +96,9 @@ export interface InboxList {
 
 const LIMIT = 200;
 
-function dueOf(r: Pick<Row, 'type' | 'status' | 'created_at'>, now: Date) {
+function dueOf(r: Pick<Row, 'type' | 'status' | 'created_at'>, now: Date, days = 2) {
   if (r.type !== 'remove' || (r.status !== 'new' && r.status !== 'in_progress')) return null;
-  const date = dueDate(r.created_at);
+  const date = dueDate(r.created_at, days);
   return { date, overdue: date < sgDate(now.toISOString()) };
 }
 
@@ -116,6 +120,7 @@ export async function listMessages(
     );
     args.push(like, like, like, like, like);
   }
+  const days = (await loadSettings(db)).removal_reply_working_days;
   const [rows, countRows, tally] = await Promise.all([
     db
       .prepare(
@@ -131,6 +136,7 @@ export async function listMessages(
   const counts: Record<MessageStatus, number> = { new: 0, in_progress: 0, done: 0, rejected: 0 };
   for (const c of countRows.results) counts[c.status] = c.n;
   return {
+    removalDays: days,
     messages: rows.results.map((r) => ({
       id: r.id,
       type: r.type,
@@ -144,7 +150,7 @@ export async function listMessages(
       }),
       who: whoOf(r),
       created_at: r.created_at,
-      due: dueOf(r, now),
+      due: dueOf(r, now, days),
       priority: !!r.priority,
     })),
     counts,
@@ -604,10 +610,12 @@ export async function getMessage(
     change: r.type === 'correct' ? r.message : null,
     domain: domainOf(listing?.official ?? ''),
   };
+  const edits = await loadReplyOverrides(db);
   const saved = SAVED_REPLIES[r.type].map((s) => ({
     ...s,
-    subject: fillReply(s.subject, ctx),
-    body: fillReply(s.body, ctx),
+    ...edits.get(s.id),
+    subject: fillReply(edits.get(s.id)?.subject ?? s.subject, ctx),
+    body: fillReply(edits.get(s.id)?.body ?? s.body, ctx),
   }));
 
   return {
@@ -636,7 +644,7 @@ export async function getMessage(
     unsubscribed: !!r.unsubscribed_at,
     listing,
     checks,
-    due: dueOf(r, now),
+    due: dueOf(r, now, (await loadSettings(db)).removal_reply_working_days),
     replies,
     saved,
     timeline: await timelineOf(db, r, replies),

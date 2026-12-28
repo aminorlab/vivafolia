@@ -3,6 +3,8 @@
 // saved together with "Save changes"; the team has its own buttons. Everything the owner changes is logged.
 import { computed, reactive, ref } from 'vue';
 import type { Spec } from '../../lib/admin/settings';
+import SettingsEmail from './SettingsEmail.vue';
+import SettingsReplies from './SettingsReplies.vue';
 
 interface Member {
   email: string;
@@ -142,6 +144,10 @@ function lastSeen(iso: string | null, email: string) {
         <a href="#categories">Categories</a>
         <a href="#recheck">Re-check rules</a>
         <a href="#publishing">Publishing</a>
+        <a href="#inbox">Inbox and replies</a>
+        <a href="#reports">Organiser reports</a>
+        <a href="#email">Email sender</a>
+        <a href="#search">Search Console</a>
       </nav>
       <div class="sections">
         <section id="team" class="card">
@@ -396,6 +402,104 @@ function lastSeen(iso: string | null, email: string) {
             >
           </label>
         </section>
+
+        <section id="inbox" class="card">
+          <header>
+            <h2>Inbox and replies</h2>
+          </header>
+          <div class="rule">
+            <label
+              >Reply to removal requests within
+              <input
+                v-model.number="vals.removal_reply_working_days"
+                type="number"
+                min="1"
+                max="10"
+                data-s="removal_reply_working_days"
+              />
+              working days</label
+            >
+            <span v-if="errors.removal_reply_working_days" class="bad">{{
+              errors.removal_reply_working_days
+            }}</span>
+          </div>
+          <p class="sub">
+            This sets the due date the Inbox shows on removal requests. The “2 working days” on the
+            public pages and in emails is worded separately.
+          </p>
+          <SettingsReplies />
+        </section>
+
+        <section id="reports" class="card">
+          <header>
+            <h2>Organiser reports</h2>
+          </header>
+          <div class="rule">
+            <label
+              >Report links expire after
+              <input
+                v-model.number="vals.report_link_days"
+                type="number"
+                min="1"
+                max="365"
+                data-s="report_link_days"
+              />
+              days</label
+            >
+            <span v-if="errors.report_link_days" class="bad">{{ errors.report_link_days }}</span>
+          </div>
+          <p class="sub">
+            A new number applies to links made from now on; links already sent keep their date.
+          </p>
+          <label class="check">
+            <input type="checkbox" disabled data-monthly />
+            <span
+              ><b>Email claimed organisers their report every month</b><br /><span class="sub"
+                >Later (roadmap #2). Until then, send a report link when they ask</span
+              ></span
+            >
+          </label>
+          <label class="check">
+            <input
+              v-model="vals.report_ranking_line"
+              type="checkbox"
+              :true-value="1"
+              :false-value="0"
+              data-s="report_ranking_line"
+            />
+            <span
+              ><b>Show the ranking line in reports</b><br /><span class="sub"
+                >“The most viewed of 14 Singapore listings in December”</span
+              ></span
+            >
+          </label>
+        </section>
+
+        <section id="email" class="card">
+          <header>
+            <h2>Email sender</h2>
+            <span>for form and Inbox replies</span>
+          </header>
+          <SettingsEmail />
+        </section>
+
+        <section id="search" class="card">
+          <header>
+            <h2>Google Search Console</h2>
+            <span>search terms in reports and on listing pages</span>
+          </header>
+          <div class="rule split">
+            <span
+              ><b>Not connected</b><br /><span class="sub"
+                >Connect the vivafolia.com property. Queries are imported weekly.</span
+              ></span
+            >
+            <button type="button" class="ghost" disabled data-connect>Connect</button>
+          </div>
+          <p class="sub">
+            Connecting comes after launch, once the site has been added to Search Console.
+          </p>
+        </section>
       </div>
     </div>
   </div>
@@ -558,6 +662,9 @@ input[type='number'] {
   gap: 22px;
   flex-wrap: wrap;
   align-items: center;
+}
+.split {
+  justify-content: space-between;
 }
 .invite {
   display: flex;

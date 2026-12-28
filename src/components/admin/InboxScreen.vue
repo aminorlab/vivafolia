@@ -318,7 +318,7 @@ const wrongRows = computed(() => {
         <h1>Inbox</h1>
         <span class="sub"
           >Suggestions, corrections, removal requests and claims from the site and organiser
-          reports. Removals: reply within 2 working days.</span
+          reports. Removals: reply within {{ list?.removalDays ?? 2 }} working days.</span
         >
       </div>
       <div role="tablist" class="tabs" aria-label="Status">

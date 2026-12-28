@@ -3,8 +3,10 @@
 // admin's Performance and Who's looking cards, so the report and the card can never disagree.
 import { formatDateLong, formatDateShort, formatTimeRange } from './format';
 import { mapLink } from './maps';
+import { loadSettings } from './admin/settings';
 import { loadListingStats, type ListingStats } from '../stats/listing-stats';
 
+/** How long a new report link lasts when Settings has no number saved. */
 export const REPORT_DAYS = 30;
 /** A link made in the last day is handed out again, so pressing Copy twice doesn't pile up links. */
 const REUSE_MS = 24 * 3_600_000;
@@ -24,7 +26,7 @@ export interface ReportLink {
   expires_at: string;
 }
 
-/** A link for this listing that lasts 30 days: the latest one if it is under a day old, else a new one. */
+/** A link for this listing that lasts the number of days in Settings (30 to start with): the latest one if it is under a day old, else a new one. */
 export async function reportLinkFor(
   db: D1Database,
   listingId: string,
@@ -49,9 +51,11 @@ export async function reportLinkFor(
     .first<ReportLink>();
   if (recent) return recent;
 
+  const days = (await loadSettings(db)).report_link_days;
+
   const link = {
     token: newToken(),
-    expires_at: new Date(now.getTime() + REPORT_DAYS * 86_400_000).toISOString(),
+    expires_at: new Date(now.getTime() + days * 86_400_000).toISOString(),
   };
   await db
     .prepare(

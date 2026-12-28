@@ -64,4 +64,41 @@ test.describe('Settings (local sign-in)', () => {
       expect(r.status()).toBe(200);
     }
   });
+
+  test('Inbox, reports, email sender and Search Console show; a saved reply can be edited and put back', async ({
+    page,
+  }, info) => {
+    const phone = info.project.name.startsWith('phone');
+    const id = phone ? 'unchanged' : 'fixed'; // different replies, so the two runs never collide
+    await page.goto('/admin/settings');
+    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
+    for (const h of [
+      'Inbox and replies',
+      'Organiser reports',
+      'Email sender',
+      'Google Search Console',
+    ])
+      await expect(page.getByRole('heading', { name: h, level: 2 })).toBeVisible();
+    await expect(page.locator('[data-s="removal_reply_working_days"]')).toBeVisible();
+    await expect(page.locator('[data-s="report_link_days"]')).toBeVisible();
+    await expect(page.locator('[data-monthly]')).toBeDisabled();
+    await expect(page.locator('[data-email-address]')).toHaveValue(/@/);
+    await expect(page.locator('[data-dns]')).toContainText('SPF');
+    await expect(page.locator('[data-connect]')).toBeDisabled();
+
+    await expect(page.locator('[data-reply]').first()).toBeVisible();
+    await page.locator(`[data-edit="${id}"]`).click();
+    const body = page.locator('[data-reply-body]');
+    const original = await body.inputValue();
+    try {
+      await body.fill(original + ' P.S. checked by the e2e test');
+      await page.locator('[data-reply-save]').click();
+      await expect(page.locator('[data-reply-saved]')).toBeVisible();
+      await expect(page.locator(`[data-reply="${id}"]`, { hasText: 'edited' })).toHaveCount(1);
+    } finally {
+      await page.locator(`[data-edit="${id}"]`).click();
+      await page.getByRole('button', { name: 'Back to the original' }).click();
+      await expect(page.locator(`[data-reply="${id}"]`, { hasText: 'edited' })).toHaveCount(0);
+    }
+  });
 });

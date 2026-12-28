@@ -15,12 +15,14 @@ import '../../styles/global.css';
 import { env } from 'cloudflare:workers';
 import { formatDateLong, formatDateShort } from '../../lib/format';
 import { loadReport } from '../../lib/report';
+import { loadSettings } from '../../lib/admin/settings';
 
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const token = Astro.params.token ?? '';
 const report = await loadReport(env.DB, token);
+const showRanking = (await loadSettings(env.DB)).report_ranking_line === 1;
 if (!report) {
   Astro.response.status = 404;
 }
@@ -214,7 +216,7 @@ const checked = report?.checkedOn ? formatDateLong(report.checkedOn) : '';
               <span>{day(s.period.to)}</span>
             </div>
           </div>
-          {s.rankingReport && (
+          {showRanking && s.rankingReport && (
             <span class="rank" data-stat="ranking">
               {s.rankingReport}
             </span>
