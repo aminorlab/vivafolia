@@ -58,6 +58,8 @@ interface Props {
   seriesId?: string | null;
   /** The dedicated page behind this listing (or its series). */
   dedicated?: 'none' | 'draft' | 'published';
+  /** Settings › Publishing: days a checked source stays good for. */
+  publishSourceDays?: number;
   editions?: EditionItem[];
   /** For a festival: the events during it, and last edition's events that could be carried over. */
   events?: FestivalEvent[];
@@ -194,7 +196,9 @@ const shape = computed<Record<string, string>>(() => {
   const r = parseListingInput(clean.value, props.id);
   return r.ok ? {} : r.errors;
 });
-const checks = computed(() => publishChecks(clean.value, todayLocal));
+const checks = computed(() =>
+  publishChecks(clean.value, todayLocal, props.publishSourceDays ?? 60),
+);
 const checkErrors = computed(() => checksToErrors(checks.value));
 const toFix = computed(() => checks.value.filter((c) => !c.ok).length);
 

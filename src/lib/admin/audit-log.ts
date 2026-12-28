@@ -3,6 +3,8 @@
 import type { Failure } from './listing-service';
 import { loadListing, saveListing } from './listing-service';
 import { toCsv } from './csv';
+import { SECTION_LABEL, SPEC_BY_KEY, loadSettings } from './settings';
+import { auditStatement } from './audit';
 
 export const SYSTEM_EMAIL = 'system';
 export const TYPES = [
@@ -289,7 +291,7 @@ export async function loadAuditLog(
         : `Submission ${r.entity_id}`;
       href = '/admin/inbox';
     } else if (r.entity === 'setting') {
-      label = humanField(r.entity_id);
+      label = SECTION_LABEL[r.entity_id] ?? humanField(r.entity_id);
     }
     if (r.action === 'check' && !note) note = 'Source re-checked';
     if (r.action === 'undo' && !note) note = 'Put an earlier change back';
@@ -311,7 +313,12 @@ export async function loadAuditLog(
       note,
       href,
       changes,
-      canUndo: r.entity === 'listing' && r.action === 'update' && changes.length > 0,
+      canUndo:
+        changes.length > 0 &&
+        ((r.entity === 'listing' && r.action === 'update') ||
+          (r.entity === 'setting' &&
+            r.action === 'setting' &&
+            Object.keys(diff).every((k) => SPEC_BY_KEY.has(k)))),
     };
   });
   return { rows, total, people, query: q };
@@ -342,7 +349,7 @@ export async function auditCsv(
   return toCsv(rows);
 }
 
-export type UndoResult = { ok: true; id: string } | Failure;
+export type UndoResult = { ok: true; id: string; listing: boolean } | Failure;
 
 /**
  * Puts one listing change back. It only goes ahead if each changed field still has the value that change gave it,
@@ -359,6 +366,9 @@ export async function undoChange(
     .bind(auditId)
     .first<{ action: string; entity: string; entity_id: string; diff: string | null }>();
   if (!row) return { ok: false, status: 404, message: 'That entry doesn’t exist.' };
+  if (row.entity === 'setting' && row.action === 'setting' && row.diff) {
+    return undoSetting(db, email, row.diff, row.entity_id, now);
+  }
   if (row.entity !== 'listing' || row.action !== 'update' || !row.diff) {
     return { ok: false, status: 409, message: 'This kind of change can’t be undone here.' };
   }
@@ -379,5 +389,49 @@ export async function undoChange(
   const patch = Object.fromEntries(Object.entries(diff).map(([k, [from]]) => [k, from]));
   const saved = await saveListing(db, email, row.entity_id, patch, { now, action: 'undo' });
   if (!('ok' in saved) || saved.ok === false) return saved as Failure;
-  return { ok: true, id: row.entity_id };
+  return { ok: true, id: row.entity_id, listing: true };
+}
+
+/** Puts a Settings section's numbers back, if they still have the values that change gave them. */
+async function undoSetting(
+  db: D1Database,
+  email: string,
+  rawDiff: string,
+  section: string,
+  now: Date,
+): Promise<UndoResult> {
+  const diff = JSON.parse(rawDiff) as Record<string, [number, number]>;
+  if (!Object.keys(diff).every((k) => SPEC_BY_KEY.has(k))) {
+    return { ok: false, status: 409, message: 'This kind of change can’t be undone here.' };
+  }
+  const current = await loadSettings(db);
+  if (Object.entries(diff).some(([k, [, to]]) => current[k] !== to)) {
+    return {
+      ok: false,
+      status: 409,
+      message:
+        'This has changed again since, so it can’t be undone safely. Undo the newer change first, or change it in Settings.',
+    };
+  }
+  const back: Record<string, [unknown, unknown]> = {};
+  const statements: D1PreparedStatement[] = [];
+  for (const [k, [from, to]] of Object.entries(diff)) {
+    back[k] = [to, from];
+    statements.push(
+      db
+        .prepare(
+          'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        )
+        .bind(k, String(from)),
+    );
+  }
+  statements.push(
+    auditStatement(
+      db,
+      { email, action: 'undo', entity: 'setting', entityId: section, diff: back },
+      now,
+    ),
+  );
+  await db.batch(statements);
+  return { ok: true, id: section, listing: false };
 }

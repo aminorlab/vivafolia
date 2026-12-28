@@ -3,6 +3,7 @@ import { tzOffsetLabel } from '../format';
 import { todayUtc } from '../months';
 import { carryOverFor, listFestivalEvents } from './festival-events';
 import { readListing } from './listing-service';
+import { loadSettings } from './settings';
 
 export interface CategoryOption {
   id: string;
@@ -237,6 +238,8 @@ export async function loadEditorData(db: D1Database, id: string, me: string) {
     seriesId: seriesId?.series_id ?? null,
     /** The dedicated page behind this listing (or its series): none yet, a draft, or live in place of the automatic page. */
     dedicated: (dedicated?.status ?? 'none') as 'none' | 'draft' | 'published',
+    /** Settings › Publishing: how recent a checked source has to be. */
+    publishSourceDays: (await loadSettings(db)).publish_source_max_days!,
     editions,
     events,
     carryOver,

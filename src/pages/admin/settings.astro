@@ -1,0 +1,54 @@
+---
+// /admin/settings (prototype/admin/settings.html; ADMIN.md 10): owner only. Team, Categories, Re-check rules and
+// Publishing live here; the other sections arrive in the next story.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import SettingsForm from '../../components/admin/SettingsForm.vue';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { dueCount } from '../../lib/admin/freshness';
+import { loadCategories, loadSettings, loadTeam, SPECS } from '../../lib/admin/settings';
+
+const admin = Astro.locals.admin;
+const owner = admin?.role === 'owner';
+if (!owner) Astro.response.status = 403;
+const values = owner ? await loadSettings(env.DB) : {};
+const categories = owner
+  ? (await loadCategories(env.DB)).map((c) => ({
+      id: c.id,
+      label: c.label,
+      listings: c.listings,
+      bg: c.bg,
+    }))
+  : [];
+const team = owner ? await loadTeam(env.DB) : [];
+const due = owner ? await dueCount(env.DB) : 0;
+---
+
+<AdminLayout title="Settings" current="settings">
+  {owner ? (
+    <SettingsForm
+      client:load
+      values={values}
+      categories={categories}
+      team={team}
+      due={due}
+      me={admin!.email}
+      specs={SPECS}
+    />
+  ) : (
+    <div class="denied">
+      <h1>Settings</h1>
+      <p>Only the owner can change Settings. Ask an owner if something needs changing.</p>
+    </div>
+  )}
+</AdminLayout>
+
+<style>
+  .denied h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 34px;
+  }
+</style>

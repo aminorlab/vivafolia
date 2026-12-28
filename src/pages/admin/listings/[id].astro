@@ -28,6 +28,7 @@ const freshness = fresh?.reason
   {data ? (
     <ListingEditor
       client:load
+      publishSourceDays={data.publishSourceDays}
       id={data.id}
       status={data.status}
       updatedAt={data.updated_at}

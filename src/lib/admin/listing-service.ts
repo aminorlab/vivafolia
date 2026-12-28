@@ -3,6 +3,7 @@
 // its log entry (and the other way round). Rules live in listing-input.ts; this file applies them and talks to D1.
 import { todayUtc } from '../months';
 import { auditStatement, diffOf, type AuditEntry } from './audit';
+import { loadSettings } from './settings';
 import {
   PLACEHOLDER_NAME,
   checksToErrors,
@@ -460,6 +461,12 @@ export type Saved = {
   checklist: Check[];
 };
 
+/** The owner's publishing rules (Settings › Publishing). */
+async function publishRules(db: D1Database) {
+  const s = await loadSettings(db);
+  return { sourceDays: s.publish_source_max_days!, duplicates: s.duplicate_warning === 1 };
+}
+
 async function savedInfo(
   db: D1Database,
   id: string,
@@ -467,12 +474,13 @@ async function savedInfo(
   updated_at: string,
   today: string,
 ): Promise<Saved> {
+  const rules = await publishRules(db);
   return {
     ok: true,
     id,
     updated_at,
-    duplicates: await findDuplicates(db, id, input),
-    checklist: publishChecks(input, today),
+    duplicates: rules.duplicates ? await findDuplicates(db, id, input) : [],
+    checklist: publishChecks(input, today, rules.sourceDays),
   };
 }
 
@@ -573,7 +581,7 @@ export async function saveListing(
   const today = todayUtc(now);
 
   if (stored.status === 'published') {
-    const checks = publishChecks(input, today);
+    const checks = publishChecks(input, today, (await publishRules(db)).sourceDays);
     if (checks.some((c) => !c.ok)) {
       return fail(422, 'A published listing has to stay complete.', {
         errors: checksToErrors(checks),
@@ -712,7 +720,7 @@ export async function publishListing(
   }
   const input = stored.input;
   const today = todayUtc(now);
-  const checks = publishChecks(input, today);
+  const checks = publishChecks(input, today, (await publishRules(db)).sourceDays);
   const errors = { ...(await referenceErrors(db, input)), ...checksToErrors(checks) };
   if (Object.keys(errors).length) {
     return fail(422, `Publish · ${checks.filter((c) => !c.ok).length} to fix`, {
@@ -883,6 +891,7 @@ export async function readListing(
 > {
   const stored = await loadListing(db, id);
   if (!stored) return fail(404, 'That listing doesn’t exist.');
+  const rules = await publishRules(db);
   return {
     ok: true,
     id,
@@ -890,8 +899,8 @@ export async function readListing(
     updated_at: stored.updated_at,
     published_at: stored.published_at,
     listing: stored.input,
-    checklist: publishChecks(stored.input, todayUtc(now)),
-    duplicates: await findDuplicates(db, id, stored.input),
+    checklist: publishChecks(stored.input, todayUtc(now), rules.sourceDays),
+    duplicates: rules.duplicates ? await findDuplicates(db, id, stored.input) : [],
   };
 }
 

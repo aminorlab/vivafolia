@@ -16,6 +16,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
   if (!Number.isInteger(id)) return Response.json({ error: 'Unknown entry.' }, { status: 400 });
   const result = await undoChange(env.DB, admin.email, id);
   if (!result.ok) return Response.json({ error: result.message }, { status: result.status });
-  await purgeAfterChange(request, result.id);
+  if (result.listing) await purgeAfterChange(request, result.id);
   return Response.json({ ok: true, listing: result.id });
 };

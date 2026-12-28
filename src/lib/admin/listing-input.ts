@@ -373,7 +373,7 @@ function daysBetween(a: string, b: string): number {
  * The completeness rules for a listing that is public (ADMIN.md, Validation: "Publishing also requires"). `today` is
  * a parameter so tests don't depend on the clock. `input` should already have passed `parseListingInput`.
  */
-export function publishChecks(input: ListingInput, today: string): Check[] {
+export function publishChecks(input: ListingInput, today: string, sourceDays = 60): Check[] {
   const checks: Check[] = [];
   const add = (c: Check) => checks.push(c);
   const bad = (id: Check['id'], label: string, field: string, message: string) =>
@@ -475,7 +475,7 @@ export function publishChecks(input: ListingInput, today: string): Check[] {
     );
   } else good('official_link', 'Official link (https)');
 
-  // A source checked in the last 60 days
+  // A source checked within the owner's limit (Settings › Publishing, 60 days to start with)
   const checked = input.sources
     .map((s) => s.last_checked)
     .filter((d): d is string => d !== null)
@@ -483,12 +483,12 @@ export function publishChecks(input: ListingInput, today: string): Check[] {
   const latest = checked[checked.length - 1];
   if (input.sources.length === 0) {
     bad('source', 'Source checked today', 'sources', 'Add at least one source.');
-  } else if (!latest || daysBetween(latest, today) > 60) {
+  } else if (!latest || daysBetween(latest, today) > sourceDays) {
     bad(
       'source',
       'Source checked today',
       'sources',
-      'Check a source and mark it as checked. It needs to be within the last 60 days.',
+      `Check a source and mark it as checked. It needs to be within the last ${sourceDays} days.`,
     );
   } else good('source', 'Source checked today');
 
