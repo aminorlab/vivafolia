@@ -551,7 +551,7 @@ export async function saveListing(
   email: string,
   id: string,
   patch: Record<string, unknown>,
-  opts: { ifUpdatedAt?: string; now?: Date } = {},
+  opts: { ifUpdatedAt?: string; now?: Date; action?: 'update' | 'undo' } = {},
 ): Promise<Saved | Failure> {
   const now = opts.now ?? new Date();
   const stored = await loadListing(db, id);
@@ -629,7 +629,7 @@ export async function saveListing(
         .bind(orphanedSeries, orphanedSeries),
     );
   }
-  statements.push(auditStatement(db, auditOf(email, 'update', id, diff), now));
+  statements.push(auditStatement(db, auditOf(email, opts.action ?? 'update', id, diff), now));
   await db.batch(statements);
   return savedInfo(db, id, input, stamp, today);
 }
