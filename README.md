@@ -126,6 +126,10 @@ npx wrangler secret put CF_ZONE_ID
 
 It only acts on addresses under vivafolia.com, so it does nothing locally.
 
+### IndexNow (search engines)
+
+When a listing or country is published, changed or taken down, the live site tells Bing, Naver, Yandex and other IndexNow search engines about the changed pages, so they don't wait to come back. Google doesn't use IndexNow; it reads the sitemap. Nothing to set up: the key is in `wrangler.toml` (`INDEXNOW_KEY`, public by design) and is served at `/indexnow.txt` so the engines can check it. It only sends from vivafolia.com, only after launch (`PRELAUNCH` false), never for drafts, and a failure never stops a save.
+
 ### Visit counts (nightly rollup)
 
 Visits are written to Cloudflare Analytics Engine as they happen. Every night at 00:30 UTC the Worker reads yesterday (and the day before, in case a night was missed) and writes the totals to the database; the report and the admin read only those totals. Running a day twice never doubles a number. Without the two settings below nothing is rolled up, and the site works as normal.

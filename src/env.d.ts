@@ -21,6 +21,8 @@ declare namespace Cloudflare {
     /** Optional. Lets publishing clear the cache by URL straight away. See README, "Cache purge". */
     CF_PURGE_TOKEN?: string;
     CF_ZONE_ID?: string;
+    /** IndexNow key (public, set in wrangler.toml for production only). Unset means no pings. */
+    INDEXNOW_KEY?: string;
     /** The nightly stats rollup reads Analytics Engine with these two (README, "Visit counts"). Unset means no rollup. */
     CF_ACCOUNT_ID?: string;
     CF_STATS_TOKEN?: string;

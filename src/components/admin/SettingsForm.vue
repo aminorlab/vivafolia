@@ -131,12 +131,15 @@ function lastSeen(iso: string | null, email: string) {
           Only the owner can change these. Every change is recorded in the Audit log.
         </p>
       </div>
+    </div>
+    <!-- Stays in view while scrolling, so Save is always in reach. -->
+    <div class="floating">
+      <p v-if="message" class="ok" role="status" data-saved>{{ message }}</p>
+      <p v-if="problem" class="bad" role="alert">{{ problem }}</p>
       <button type="button" class="go" :disabled="busy || !dirty" data-save @click="save">
         {{ busy ? 'Saving…' : 'Save changes' }}
       </button>
     </div>
-    <p v-if="message" class="ok" role="status" data-saved>{{ message }}</p>
-    <p v-if="problem" class="bad" role="alert">{{ problem }}</p>
 
     <div class="layout">
       <nav aria-label="Settings sections" class="menu">
@@ -510,6 +513,7 @@ function lastSeen(iso: string | null, email: string) {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  padding-bottom: 84px; /* room for the floating Save bar */
 }
 .titlebar {
   display: flex;
@@ -528,6 +532,36 @@ h1 {
 .lede {
   margin: 4px 0 0;
   color: var(--muted-foreground);
+}
+.floating {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+  box-shadow: 0 6px 24px rgb(56 50 56 / 0.18);
+}
+.floating .ok,
+.floating .bad {
+  font-size: 14px;
+}
+.floating:not(:has(p)) {
+  padding: 8px;
+}
+@media (max-width: 600px) {
+  .floating {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    justify-content: space-between;
+  }
 }
 .go,
 .ghost {
@@ -565,6 +599,22 @@ h1 {
   flex-direction: column;
   gap: 4px;
   min-width: 170px;
+}
+@media (max-width: 800px) {
+  .layout {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sections {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+  .menu {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 }
 .menu a {
   padding: 8px 12px;
