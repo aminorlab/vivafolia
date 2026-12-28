@@ -13,6 +13,7 @@
   --muted: #f8ebdd; /* Warm Sand: chips, inputs, footer */
   --muted-foreground: #244b50; /* Deep Teal: body copy, dark panels */
   --accent: #d95d45; /* Terracotta: selected chips, fills */
+  --accent-strong: #c04630; /* terracotta fill behind white text, 4.5:1 */
   --accent-foreground: #fffefc;
   --inverse: #244b50;
   --inverse-foreground: #fffefc;
@@ -21,7 +22,7 @@
   --ring: #e98243; /* visible focus ring is Festival Orange (DESIGN.md, Accessibility) */
 
   /* Mixes of the tokens */
-  --accent-text: #b95442; /* terracotta text on light backgrounds, 4.5:1 */
+  --accent-text: #a84b3a; /* terracotta text on light backgrounds, 4.5:1 */
   --accent-tint: #fae8e2;
   --accent-ink: #a95041;
   --secondary-tint: #e5eceb;

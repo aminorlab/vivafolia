@@ -74,7 +74,7 @@ function photo(c: { image_key: string | null; live: boolean }): string {
     <a
       class:list={['wanted', { on: query.wanted }]}
       href={href({ wanted: !query.wanted, page: 1 })}
-      aria-pressed={query.wanted ? 'true' : 'false'}
+      aria-current={query.wanted ? 'true' : 'false'}
     >
       Searched for · {page.wantedCount}
     </a>
@@ -105,13 +105,13 @@ function photo(c: { image_key: string | null; live: boolean }): string {
   </form>
 
   <div class="chips" role="group" aria-label="Region">
-    <a href={href({ region: '', page: 1 })} aria-pressed={!query.region ? 'true' : 'false'}>
+    <a href={href({ region: '', page: 1 })} aria-current={!query.region ? 'true' : 'false'}>
       All regions
     </a>
     {page.regions.map((r) => (
       <a
         href={href({ region: r.name, page: 1 })}
-        aria-pressed={query.region === r.name ? 'true' : 'false'}
+        aria-current={query.region === r.name ? 'true' : 'false'}
       >
         {r.name} · {r.n}
       </a>
@@ -300,7 +300,7 @@ function photo(c: { image_key: string | null; live: boolean }): string {
   }
   .wanted.on {
     border-color: transparent;
-    background: #d95d45;
+    background: var(--accent-strong);
     color: #fffefc;
     font-weight: 700;
   }
@@ -343,8 +343,8 @@ function photo(c: { image_key: string | null; live: boolean }): string {
     white-space: nowrap;
     text-decoration: none;
   }
-  .chips a[aria-pressed='true'] {
-    background: #d95d45;
+  .chips a[aria-current='true'] {
+    background: var(--accent-strong);
     color: #fffefc;
     font-weight: 700;
   }
@@ -436,7 +436,7 @@ function photo(c: { image_key: string | null; live: boolean }): string {
     color: var(--muted-foreground);
   }
   .note.red {
-    color: #b95442;
+    color: #a84b3a;
   }
   .muted {
     color: var(--muted-foreground);
@@ -505,6 +505,6 @@ function photo(c: { image_key: string | null; live: boolean }): string {
     text-decoration: none;
   }
   .off {
-    opacity: 0.45;
+    color: #5f7072;
   }
 </style>

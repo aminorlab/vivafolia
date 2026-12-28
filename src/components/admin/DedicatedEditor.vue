@@ -1054,7 +1054,7 @@ i {
   place-items: center;
   font-size: 12px;
   font-weight: 700;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
   flex: none;
 }

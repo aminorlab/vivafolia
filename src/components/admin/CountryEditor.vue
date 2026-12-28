@@ -1007,7 +1007,7 @@ td a {
   line-height: 1.5;
 }
 .bang {
-  color: #b95442;
+  color: #a84b3a;
   font-weight: 700;
 }
 .linkish {
@@ -1083,7 +1083,7 @@ td a {
   color: var(--secondary);
 }
 .checks li.bad .mark {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .activity {
   list-style: none;

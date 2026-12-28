@@ -135,7 +135,7 @@ button.bad {
 }
 button.on {
   border-color: var(--accent);
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
   font-weight: 700;
   display: inline-flex;

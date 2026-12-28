@@ -251,7 +251,7 @@ h2 {
   color: rgba(36, 75, 80, 0.45);
 }
 .month.on {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 .month.on .n {
@@ -298,7 +298,7 @@ h2 {
   font-weight: 500;
 }
 .chip.on {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
   font-weight: 700;
   border-color: var(--accent);

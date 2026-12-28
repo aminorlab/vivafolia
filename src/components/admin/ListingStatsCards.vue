@@ -167,7 +167,7 @@ span.note {
   border-radius: 4px 4px 0 0;
 }
 .chart span.peak {
-  background: var(--accent);
+  background: var(--accent-strong);
 }
 .axis {
   display: flex;

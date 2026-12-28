@@ -573,7 +573,7 @@ h1 {
 }
 .go {
   border: 0;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 .go:disabled,
@@ -744,7 +744,7 @@ input[type='number'] {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   text-decoration: underline;
 }

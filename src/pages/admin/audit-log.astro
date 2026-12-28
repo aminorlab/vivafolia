@@ -100,7 +100,7 @@ const initial = (email: string) => (email[0] ?? '?').toUpperCase();
   </form>
   <p class="chips" aria-label="Type">
     {TYPES.map((t) => (
-      <a href={link({ type: t === 'all' ? '' : t })} aria-pressed={q.type === t ? 'true' : 'false'}>
+      <a href={link({ type: t === 'all' ? '' : t })} aria-current={q.type === t ? 'true' : 'false'}>
         {TYPE_LABEL[t]}
       </a>
     ))}
@@ -293,7 +293,7 @@ const initial = (email: string) => (email[0] ?? '?').toUpperCase();
     text-decoration: none;
     color: var(--foreground);
   }
-  .chips a[aria-pressed='true'] {
+  .chips a[aria-current='true'] {
     background: var(--secondary);
     border-color: var(--secondary);
     color: #fffefc;
@@ -405,7 +405,7 @@ const initial = (email: string) => (email[0] ?? '?').toUpperCase();
     background: none;
     border: 0;
     padding: 0;
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     text-decoration: underline;
   }

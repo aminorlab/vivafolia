@@ -215,7 +215,7 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     <a
       class:list={['due', { on: query.due }]}
       href={href({ due: query.due ? 0 : 1, page: 1 })}
-      aria-pressed={query.due ? 'true' : 'false'}
+      aria-current={query.due ? 'true' : 'false'}
     >
       <svg
         width="15"
@@ -533,7 +533,7 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
   }
   .due.on {
     border-color: transparent;
-    background: #d95d45;
+    background: var(--accent-strong);
     color: #fffefc;
   }
   .fresh {
@@ -543,7 +543,7 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     display: inline-block;
     font-size: 12px;
     font-weight: 700;
-    color: #b95442;
+    color: #a84b3a;
     background: #fae8e2;
     border-radius: 999px;
     padding: 4px 10px;
@@ -729,6 +729,6 @@ const shown = `${table.total} ${table.total === 1 ? 'listing' : 'listings'}`;
     color: var(--secondary);
   }
   .off {
-    opacity: 0.45;
+    color: #5f7072;
   }
 </style>

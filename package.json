@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vitest-plugin": "^1.10.2",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",

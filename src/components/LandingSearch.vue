@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
                 dim: !(counts.categories.get(c.id) ?? 0) && picks.category !== c.id,
               }"
               :href="href({ category: picks.category === c.id ? null : c.id })"
-              :aria-pressed="picks.category === c.id"
+              :aria-current="picks.category === c.id"
               @click="toggleCategory(c.id, $event)"
               >{{ c.label }} <span class="n">{{ counts.categories.get(c.id) ?? 0 }}</span></a
             >
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
               class="chip"
               :class="{ sel: !picks.where }"
               :href="href({ where: null })"
-              :aria-pressed="!picks.where"
+              :aria-current="!picks.where"
               @click="go({ where: null }, $event)"
               >Anywhere</a
             >
@@ -611,7 +611,7 @@ onBeforeUnmount(() => {
                 dim: !counts.months[i] && picks.month !== s.month,
               }"
               :href="href({ month: picks.month === s.month ? null : s.month })"
-              :aria-pressed="picks.month === s.month"
+              :aria-current="picks.month === s.month"
               @click="toggleMonth(s.month, $event)"
               >{{ s.label }} <span class="n">{{ counts.months[i] }}</span></a
             >
@@ -663,7 +663,7 @@ onBeforeUnmount(() => {
             class="fest"
             :class="{ sel: picks.festival === f.id }"
             :href="href({ festival: picks.festival === f.id ? null : f.id })"
-            :aria-pressed="picks.festival === f.id"
+            :aria-current="picks.festival === f.id"
             @click="toggleFestival(f.id, $event)"
           >
             <span class="fest-tag"
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
             :key="label"
             :class="{ on: picks.kind === k }"
             :href="href({ kind: k, festival: null })"
-            :aria-pressed="picks.kind === k"
+            :aria-current="picks.kind === k"
             @click="setKind(k, $event)"
             >{{ label }}</a
           >
@@ -847,7 +847,7 @@ onBeforeUnmount(() => {
   margin: 0 -2px;
   font: inherit;
   letter-spacing: inherit;
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   border-radius: 18px;
   text-decoration: underline dashed;
@@ -981,7 +981,7 @@ onBeforeUnmount(() => {
   background: var(--secondary-light);
 }
 .chip.sel {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: var(--accent-foreground);
   font-weight: 700;
 }
@@ -1132,7 +1132,7 @@ onBeforeUnmount(() => {
   color: var(--secondary-ink, #244b50);
 }
 .tags .type.festival {
-  color: #b95442;
+  color: #a84b3a;
 }
 .tags .country {
   letter-spacing: 0.16em;

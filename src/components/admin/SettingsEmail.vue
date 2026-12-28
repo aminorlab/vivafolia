@@ -206,7 +206,7 @@ input {
 }
 .go {
   border: 0;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 .ghost {

@@ -2859,7 +2859,7 @@ h1.untitled,
 .ev-pill {
   font-size: 12px;
   font-weight: 700;
-  color: #b95442;
+  color: #a84b3a;
   background: #fae8e2;
   border-radius: 999px;
   padding: 3px 9px;
@@ -2941,7 +2941,7 @@ h1.untitled,
   align-items: center;
   gap: 6px;
   border: 0;
-  background: #d95d45;
+  background: var(--accent-strong);
   color: #fffefc;
   border-radius: 10px;
   padding: 9px 14px;
@@ -3567,7 +3567,7 @@ td .checked {
 }
 .checks li.bad .mark,
 .checks li.warn .mark {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .checks .what {
   flex: 1;
