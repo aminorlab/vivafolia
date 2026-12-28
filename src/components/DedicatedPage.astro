@@ -4,10 +4,9 @@
 // Also on and For organisers come from the listing; the middle is the blocks written in the admin. Both styles use the
 // same blocks: Feature is the warm magazine look, Cinematic the dark one.
 import CategoryBadge from './CategoryBadge.astro';
-import ListingRow from './ListingRow.astro';
 import type { PublicDedicated } from '../lib/db/dedicated-public';
-import { dayCount, monthName } from '../lib/format';
-import { displayName } from '../lib/listing-view';
+import { dayCount, formatDateSpan, monthName } from '../lib/format';
+import { displayName, placeShort, whenShort } from '../lib/listing-view';
 import type { Category, PublicListing } from '../lib/types';
 
 interface Props {
@@ -103,8 +102,19 @@ const barStyle = (s: string, e: string) => {
   const to = Math.min(length - 1, Math.round((day(e) - day(l.start_date!)) / 86_400_000));
   return `grid-column: ${from + 1} / ${to + 2}`;
 };
-const dayShort = (d: Date) =>
-  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+const dayNum = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' }).format(d);
+const dayName = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(d);
+// "Want both?" line: the first other listing and the days the two overlap.
+const overlap = (() => {
+  const o = week?.others[0];
+  if (!o || !l.start_date) return null;
+  const from = o.start_date! > l.start_date ? o.start_date! : l.start_date;
+  const a = o.end_date ?? o.start_date!;
+  const b = l.end_date ?? l.start_date;
+  return { name: displayName(o), span: formatDateSpan(from, a < b ? a : b) };
+})();
 const body = (b: { body: Record<string, unknown> }) => b.body as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const domain = (u: string) => {
   try {
@@ -401,22 +411,27 @@ const hero = l.image_key
               )
                 .filter((p) => p.name)
                 .map((p, i) => (
-                  <li>
-                    <span class="num" aria-hidden="true">
-                      {pad(i + 1)}
-                    </span>
+                  <li class:list={{ 'has-photo': !!p.image, flip: i % 2 === 1 }}>
                     {p.image && (
                       <figure class="site-photo">
                         <img src={`/img/${p.image.r2_key}`} alt={p.image.alt} loading="lazy" />
                         <figcaption>Photo: {p.image.credit}</figcaption>
                       </figure>
                     )}
-                    <div>
-                      <h3>{p.name}</h3>
-                      {p.best && <span class="best">Best: {p.best}</span>}
+                    <div class="site-text">
+                      <span class="num" aria-hidden="true">
+                        {pad(i + 1)}
+                      </span>
+                      <div class="site-head">
+                        {category && <CategoryBadge category={category} size={44} />}
+                        <div>
+                          <h3>{p.name}</h3>
+                          {p.where && <span class="where">{p.where}</span>}
+                        </div>
+                      </div>
                       <p>{p.what}</p>
                       <p class="meta">
-                        {p.where && <span>{p.where}</span>}
+                        {p.best && <span class="best">Best: {p.best}</span>}
                         <span>{p.hours ? `Hours: ${p.hours}` : 'Hours: see the times above'}</span>
                         {(p.map_url || p.where) && (
                           <a href={p.map_url || siteMap(p)} target="_blank" rel="noopener">
@@ -434,15 +449,16 @@ const hero = l.image_key
           <>
             {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
-            <ol class="tips">
+            <ol class="tips cards">
               {(body(b).items as { lead: string; text: string }[])
                 .filter((t) => t.lead || t.text)
                 .map((t, i) => (
                   <li>
                     <span class="num" aria-hidden="true">
-                      {pad(i + 1)}
+                      {i + 1}
                     </span>
-                    <b>{t.lead}</b> {t.text}
+                    <b>{t.lead}</b>
+                    <p>{t.text}</p>
                   </li>
                 ))}
             </ol>
@@ -496,29 +512,51 @@ const hero = l.image_key
   {week && (
     <section class="block" data-block="week">
       <div class="container">
-        <p class="eyebrow">Plan your days</p>
-        <h2>Festival week at a glance</h2>
+        <div class="head-row">
+          <div>
+            <p class="eyebrow">Plan your days</p>
+            <h2>Festival week at a glance</h2>
+          </div>
+          <span class="note">
+            Everything on in {nearby?.label ?? l.country_name},{' '}
+            {formatDateSpan(l.start_date!, l.end_date)}
+          </span>
+        </div>
         <div class="strip" style={`--days:${length}`}>
           {week.days.map((d) => (
-            <span class="d">{dayShort(d)}</span>
+            <span class="d">
+              <i>{dayName(d)}</i>
+              <b>{dayNum(d)}</b>
+            </span>
           ))}
-          <span class="bar self" style={`grid-column: 1 / ${length + 1}`}>
-            {name}
+          <span class="bar self" style={`grid-column: 1 / ${length + 1}; grid-row: 2`}>
+            <b>{name}</b>
+            <small>{[when.main, l.cost_text].filter(Boolean).join(' · ')}</small>
           </span>
-          {week.others.map((o) => (
+          {week.others.map((o, i) => (
             <a
               class="bar"
               href={o.path}
-              style={barStyle(o.start_date!, o.end_date ?? o.start_date!)}
+              style={`${barStyle(o.start_date!, o.end_date ?? o.start_date!)}; grid-row: ${i + 3}`}
             >
-              {displayName(o)}
+              <span>
+                <b>{displayName(o)}</b>
+                <small>{[whenShort(o), placeShort(o)].filter(Boolean).join(' · ')}</small>
+              </span>
+              <span aria-hidden="true">→</span>
             </a>
           ))}
         </div>
         <p class="note">
-          {week.others.length > 0
-            ? `${week.others.length} other ${week.others.length === 1 ? 'listing is' : 'listings are'} on in ${nearby?.label} that week.`
-            : 'Nothing else is listed nearby that week yet.'}
+          {overlap ? (
+            <>
+              Want {overlap.name} as well? <b>{overlap.span}</b> is when they overlap.
+            </>
+          ) : week.others.length > 0 ? (
+            `${week.others.length} other ${week.others.length === 1 ? 'listing is' : 'listings are'} on in ${nearby?.label} that week.`
+          ) : (
+            'Nothing else is listed nearby that week yet.'
+          )}
         </p>
       </div>
     </section>
@@ -564,21 +602,36 @@ const hero = l.image_key
   {nearby && nearbyMonth && (
     <section class="block" data-block="nearby">
       <div class="container">
-        <h2>
-          Also on in {nearby.label} in {monthName(nearbyMonth)}
-        </h2>
-        <div class="rows">
+        <div class="head-row">
+          <div>
+            <p class="eyebrow">Make a trip of it</p>
+            <h2>
+              Also on in {nearby.label} in {monthName(nearbyMonth)}
+            </h2>
+          </div>
+          <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
+            Everything in {l.country_name} in {monthName(nearbyMonth)} ›
+          </a>
+        </div>
+        <div class="photo-cards">
           {nearby.listings.map((n) => (
-            <ListingRow
-              listing={n}
-              category={categories.get(n.category_id ?? '') ?? null}
-              withYear={false}
-            />
+            <a class="pcard" href={n.path} data-impression={n.id}>
+              {n.image_key ? (
+                <img src={`/img/${n.image_key}`} alt="" loading="lazy" />
+              ) : (
+                <span
+                  class="ph"
+                  style={`background:${categories.get(n.category_id ?? '')?.bg ?? '#7ea7a8'}`}
+                />
+              )}
+              <span class="cap">
+                <span class="chip">{n.kind === 'festival' ? 'Festival' : 'Event'}</span>
+                <b>{n.name}</b>
+                <span>{[whenShort(n), placeShort(n)].filter(Boolean).join(' · ')}</span>
+              </span>
+            </a>
           ))}
         </div>
-        <a class="more" href={`/${l.country_slug}?month=${nearbyMonth}`}>
-          Everything in {l.country_name} in {monthName(nearbyMonth)} ›
-        </a>
       </div>
     </section>
   )}
@@ -948,13 +1001,6 @@ const hero = l.image_key
     flex-direction: column;
     gap: 22px;
   }
-  .places li {
-    display: flex;
-    gap: 22px;
-    align-items: flex-start;
-    border-top: 1px solid var(--border);
-    padding-top: 22px;
-  }
   .places h3 {
     margin: 0 0 6px;
     font-family: var(--font-display);
@@ -1012,10 +1058,6 @@ const hero = l.image_key
     display: block;
     object-fit: cover;
     border-radius: 28px;
-  }
-  .site-photo {
-    flex: 0 0 280px;
-    margin: 0;
   }
   figcaption {
     font-size: 12px;
@@ -1364,16 +1406,197 @@ const hero = l.image_key
   .dp[data-style='cinematic'] .best {
     color: #fffefc;
   }
+  /* Where to go: big photo rows that alternate sides */
+  .places {
+    gap: 56px;
+  }
+  .places li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 56px;
+    align-items: center;
+  }
+  .places li.flip {
+    flex-direction: row-reverse;
+  }
+  .site-photo {
+    flex: 3 1 520px;
+    min-width: 0;
+    margin: 0;
+  }
+  .site-photo img {
+    height: 440px;
+  }
+  .site-text {
+    flex: 2 1 360px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 0;
+  }
+  .site-text .num {
+    font-size: clamp(56px, 7vw, 88px);
+  }
+  .site-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .where {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .places .site-text p {
+    margin: 0;
+  }
+  .meta {
+    align-items: center;
+  }
+  /* shared heading row: label and heading on the left, a note or link on the right */
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .head-row h2 {
+    margin: 0;
+  }
+  .head-row .note,
+  .head-row .more {
+    margin: 0;
+  }
+  /* Good to know: four cards on the teal band */
+  .tips.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+  }
+  .tips.cards li {
+    max-width: none;
+    background: rgba(255, 254, 252, 0.1);
+    border: 1px solid rgba(255, 254, 252, 0.22);
+    border-radius: 22px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tips.cards .num {
+    margin: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    background: var(--primary-light, #f3ba96);
+    color: #244b50;
+  }
+  .tips.cards p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  /* Festival week: weekday strip, one bar per festival */
+  .strip {
+    grid-auto-rows: auto;
+    row-gap: 8px;
+  }
+  .strip .d {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .strip .d i {
+    font-style: normal;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .strip .d b {
+    font-family: var(--font-display);
+    font-size: 24px;
+    color: var(--foreground);
+  }
+  .strip .bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-radius: 16px;
+    padding: 12px 16px;
+  }
+  .strip .bar b {
+    display: block;
+    font-size: 15px;
+  }
+  .strip .bar small {
+    display: block;
+    font-weight: 400;
+    font-size: 13px;
+    opacity: 0.85;
+  }
+  /* Also on: photo cards */
+  .photo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .pcard {
+    position: relative;
+    display: block;
+    min-height: 260px;
+    border-radius: 24px;
+    overflow: hidden;
+    color: #fffefc;
+    text-decoration: none;
+  }
+  .pcard img,
+  .pcard .ph {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pcard .cap {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 42px 16px 16px;
+    background: linear-gradient(transparent, rgba(27, 58, 62, 0.92));
+    font-size: 14px;
+  }
+  .pcard .cap b {
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+  .pcard .chip {
+    align-self: flex-start;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 254, 252, 0.22);
+  }
   @media (max-width: 640px) {
     .mosaic {
       grid-template-columns: repeat(2, 1fr);
     }
-    .site-photo {
-      flex-basis: auto;
+    .site-photo img {
+      height: 280px;
     }
-    .places li {
-      flex-direction: column;
-      gap: 8px;
+    .places li.flip {
+      flex-direction: row;
     }
   }
 </style>
