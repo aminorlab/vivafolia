@@ -51,6 +51,28 @@ const {
   nearbyMonth,
 } = Astro.props;
 const name = displayName(l);
+// The title with the year set apart, like the prototype ("Sapporo Snow Festival <em>2027</em>").
+const yearOf = l.edition_year ?? (l.start_date ? Number(l.start_date.slice(0, 4)) : null);
+const title = {
+  base:
+    yearOf && l.name.includes(String(yearOf)) ? l.name.replace(String(yearOf), '').trim() : l.name,
+  year: yearOf ? String(yearOf) : '',
+};
+// "Add to calendar" is an all-day .ics from the listing's dates (the end date in .ics is the day after).
+const ymd = (d: string) => d.replaceAll('-', '');
+const calendar = l.start_date
+  ? {
+      title: name,
+      start: ymd(l.start_date),
+      end: ymd(
+        new Date(Date.parse(`${l.end_date ?? l.start_date}T00:00:00Z`) + 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+      ),
+      where: [l.venue_name, place].filter(Boolean).join(', '),
+      url: `${Astro.url.origin}${l.path}`,
+    }
+  : null;
 const day = (d: string) => Date.parse(`${d}T00:00:00Z`);
 // "Starts in N days" in the venue's calendar; "On now" while it runs; nothing once it has ended.
 let countdown: { big: string; small: string } | null = null;
@@ -93,6 +115,15 @@ const domain = (u: string) => {
 };
 const siteMap = (p: { name: string; where: string }) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([p.name, p.where, l.locality, l.country_name].filter(Boolean).join(' '))}`;
+// The small orange label above each heading (prototype: "ABOUT THE FESTIVAL", "WHERE TO GO", ...).
+const eyebrow: Record<string, string> = {
+  intro: `About the ${l.kind}`,
+  places: 'Where to go',
+  plan: 'Plan your visit',
+  faq: 'Before you go',
+  gallery: 'Photos',
+  stats: '',
+};
 const pad = (n: number) => String(n).padStart(2, '0');
 const pics = page.images;
 type Pic = { r2_key: string; alt: string; credit: string };
@@ -120,7 +151,12 @@ const hero = l.image_key
     : null;
 ---
 
-<div class="dp" data-dedicated data-style={page.style}>
+<div
+  class="dp"
+  data-dedicated
+  data-style={page.style}
+  data-cal={calendar ? JSON.stringify(calendar) : undefined}
+>
   <section class="hero">
     {hero && (
       <img
@@ -155,36 +191,67 @@ const hero = l.image_key
         {l.change_status === 'postponed' && <span class="tag warn">Postponed</span>}
         {l.change_status === 'cancelled' && <span class="tag warn">Cancelled</span>}
       </div>
-      <h1>{name}</h1>
-      <p class="one-line">{l.one_line}</p>
-      <p class="actions">
-        <a
-          class="official"
-          href={l.official_url}
-          data-official={l.id}
-          target="_blank"
-          rel="noopener"
-        >
-          Official site ↗
-        </a>
-      </p>
-      {countdown && (
-        <div class="countdown" data-countdown>
-          <b>{countdown.big}</b>
-          <span>{countdown.small}</span>
+      <div class="hero-grid">
+        <div class="hero-text">
+          <h1>
+            {title.base}
+            {title.year && (
+              <>
+                {' '}
+                <em>{title.year}</em>
+              </>
+            )}
+          </h1>
+          <p class="one-line">{l.one_line}</p>
+          <p class="actions">
+            <a
+              class="official"
+              href={l.official_url}
+              data-official={l.id}
+              target="_blank"
+              rel="noopener"
+            >
+              Official site ↗
+            </a>
+            {l.start_date && (
+              <button type="button" class="ghost" data-calendar>
+                Add to calendar
+              </button>
+            )}
+            <button type="button" class="ghost" data-share>
+              Share
+            </button>
+          </p>
         </div>
-      )}
+        {(countdown || pics.length > 0) && (
+          <aside class="hero-side">
+            {countdown && (
+              <div class="countdown" data-countdown>
+                <span class="eyebrow">
+                  {countdown.big === 'On now' ? 'Happening' : 'Starts in'}
+                </span>
+                <b>
+                  {countdown.big === 'On now'
+                    ? 'On now'
+                    : `${countdown.big} ${countdown.small.replace(' to go', '')}`}
+                </b>
+                {l.start_date && <span class="when-line">{when.main}</span>}
+              </div>
+            )}
+            {pics.length > 0 && (
+              <div class="thumbs" data-thumbs>
+                {pics.slice(0, 3).map((p) => (
+                  <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
+                ))}
+                <button type="button" class="see-all" data-open-photos>
+                  See all {pics.length} {pics.length === 1 ? 'photo' : 'photos'}
+                </button>
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
       {hero && <p class="credit">Photo: {hero.credit}</p>}
-      {pics.length > 0 && (
-        <div class="thumbs" data-thumbs>
-          {pics.slice(0, 3).map((p) => (
-            <img src={`/img/${p.r2_key}`} alt={p.alt} loading="lazy" />
-          ))}
-          <button type="button" class="see-all" data-open-photos>
-            See all {pics.length} {pics.length === 1 ? 'photo' : 'photos'}
-          </button>
-        </div>
-      )}
     </div>
   </section>
 
@@ -269,6 +336,7 @@ const hero = l.image_key
       <div class="container">
         {b.kind === 'stats' && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <ul class="stats">
               {(body(b).items as { value: string; label: string }[])
@@ -292,6 +360,7 @@ const hero = l.image_key
         )}
         {b.kind === 'intro' && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <div class={`about ${body(b).image ? 'with-photo' : ''}`}>
               <div class="prose">
@@ -316,6 +385,7 @@ const hero = l.image_key
         )}
         {b.kind === 'places' && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <ol class="places">
               {(
@@ -362,6 +432,7 @@ const hero = l.image_key
         )}
         {b.kind === 'plan' && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <ol class="tips">
               {(body(b).items as { lead: string; text: string }[])
@@ -379,6 +450,7 @@ const hero = l.image_key
         )}
         {b.kind === 'gallery' && pics.length > 0 && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <div class="mosaic" data-mosaic>
               {pics.slice(0, 5).map((p, i) => (
@@ -397,6 +469,7 @@ const hero = l.image_key
         )}
         {b.kind === 'faq' && (
           <>
+            {eyebrow[b.kind] && <p class="eyebrow">{eyebrow[b.kind]}</p>}
             <h2>{b.heading}</h2>
             <div class="faq">
               {body(b).include_auto && answers[0] && (
@@ -423,6 +496,7 @@ const hero = l.image_key
   {week && (
     <section class="block" data-block="week">
       <div class="container">
+        <p class="eyebrow">Plan your days</p>
         <h2>Festival week at a glance</h2>
         <div class="strip" style={`--days:${length}`}>
           {week.days.map((d) => (
@@ -453,6 +527,7 @@ const hero = l.image_key
   <section class="block" data-block="answers">
     <div class="container two">
       <div>
+        <p class="eyebrow">Quick answers</p>
         <h2>Quick answers</h2>
         <div class="faq">
           {answers.map((a) => (
@@ -509,20 +584,23 @@ const hero = l.image_key
   )}
 
   <section class="block organisers" data-block="organisers">
-    <div class="container">
-      <h2>Is this your {l.kind === 'festival' ? 'festival' : 'event'}?</h2>
-      <p>
-        Claim this listing to confirm the details, or list another event. We’re glad to add photos
-        you have permission to share.
-      </p>
-      <p class="actions">
-        <a class="official" href={`/contact?type=claim&listing=${l.id}`}>
-          Claim this listing
-        </a>
-        <a class="ghost" href="/list-your-event">
-          List another event
-        </a>
-      </p>
+    <div class="container org-grid">
+      <div>
+        <p class="eyebrow">For organisers</p>
+        <h2>Is this your {l.kind === 'festival' ? 'festival' : 'event'}?</h2>
+        <p>
+          Claim this listing to confirm the details, or list another event. We’re glad to add photos
+          you have permission to share.
+        </p>
+        <p class="actions">
+          <a class="official" href={`/contact?type=claim&listing=${l.id}`}>
+            Claim this listing
+          </a>
+          <a class="ghost" href="/list-your-event">
+            List another event
+          </a>
+        </p>
+      </div>
       <ul class="three">
         <li>
           <b>Listed by date</b> Festivals and events sit side by side, soonest first.
@@ -552,6 +630,63 @@ const hero = l.image_key
     </dialog>
   )}
   <script is:inline>
+    const root = document.querySelector('[data-dedicated]');
+    document.querySelectorAll('[data-calendar]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const c = JSON.parse(root.getAttribute('data-cal') || '{}');
+        if (!c.start) return;
+        // .ics text: a comma, semicolon or backslash gets a backslash before it
+        const BS = String.fromCharCode(92);
+        const esc = (t) =>
+          String(t)
+            .split(BS)
+            .join(BS + BS)
+            .split(',')
+            .join(BS + ',')
+            .split(';')
+            .join(BS + ';')
+            .split(String.fromCharCode(10))
+            .join(BS + 'n');
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Vivafolia//EN',
+          'BEGIN:VEVENT',
+          'UID:' + c.start + '-' + encodeURIComponent(c.title) + '@vivafolia.com',
+          'DTSTAMP:' +
+            new Date().toISOString().slice(0, 19).split('-').join('').split(':').join('') +
+            'Z',
+          'DTSTART;VALUE=DATE:' + c.start,
+          'DTEND;VALUE=DATE:' + c.end,
+          'SUMMARY:' + esc(c.title),
+          c.where ? 'LOCATION:' + esc(c.where) : '',
+          'URL:' + c.url,
+          'END:VEVENT',
+          'END:VCALENDAR',
+        ]
+          .filter(Boolean)
+          .join(String.fromCharCode(13, 10));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+        a.download = 'vivafolia-event.ics';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    });
+    document.querySelectorAll('[data-share]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const url = location.href.split('#')[0];
+        try {
+          if (navigator.share) await navigator.share({ title: document.title, url });
+          else {
+            await navigator.clipboard.writeText(url);
+            b.textContent = 'Link copied';
+          }
+        } catch {
+          /* cancelled */
+        }
+      });
+    });
     document.querySelectorAll('[data-open-photos]').forEach((b) => {
       b.addEventListener('click', () => {
         const d = document.querySelector('[data-lightbox]');
@@ -1078,6 +1213,156 @@ const hero = l.image_key
   }
   a {
     color: inherit;
+  }
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .block-plan .eyebrow {
+    color: var(--primary-light, #f3ba96);
+  }
+  .hero .eyebrow {
+    color: #fffefc;
+    opacity: 0.8;
+  }
+  /* hero: title and buttons on the left, the countdown and thumbnails on the right */
+  .hero-grid {
+    display: flex;
+    gap: 32px;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .hero-text {
+    flex: 1 1 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero-side {
+    flex: 0 1 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+  }
+  h1 em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--primary-light, #f3ba96);
+  }
+  .countdown {
+    align-self: stretch;
+    gap: 2px;
+    border: 1px solid rgba(255, 254, 252, 0.28);
+    border-radius: 24px;
+    padding: 18px 22px;
+  }
+  .countdown b {
+    font-size: 44px;
+  }
+  .countdown .when-line {
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  .ghost {
+    font: inherit;
+    background: none;
+    cursor: pointer;
+  }
+  .hero .ghost {
+    border-color: rgba(255, 254, 252, 0.6);
+  }
+  /* At a glance: bordered cells */
+  .stats {
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .stats li {
+    padding: 22px 24px;
+    border-right: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+  .stats li:last-child {
+    border-right: 0;
+  }
+  .stats b {
+    font-size: clamp(36px, 4.4vw, 60px);
+  }
+  .stats li:nth-child(odd) b {
+    color: var(--accent);
+  }
+  .stats li:nth-child(even) b {
+    color: var(--secondary);
+  }
+  .stats li span {
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+  .tall img {
+    border-radius: 32px;
+  }
+  .about.with-photo .tall {
+    flex: 0 1 400px;
+  }
+  .org-grid {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .org-grid > div {
+    flex: 1 1 380px;
+  }
+  .org-grid .three {
+    flex: 1 1 380px;
+    margin: 0;
+    grid-template-columns: 1fr;
+  }
+  .three li {
+    border-color: rgba(36, 75, 80, 0.18);
+    background: #fffefc;
+    color: var(--foreground);
+  }
+  /* Cinematic is dark: everything that reads the page's colours follows it, so no text turns dark on dark */
+  .dp[data-style='cinematic'] {
+    --foreground: #fffefc;
+    --background: #1b3a3e;
+    --muted-foreground: rgba(255, 254, 252, 0.72);
+    --border: rgba(255, 254, 252, 0.2);
+    --muted: #244b50;
+  }
+  .dp[data-style='cinematic'] .stats {
+    border-color: rgba(255, 254, 252, 0.2);
+  }
+  .dp[data-style='cinematic'] .stats b {
+    font-size: clamp(36px, 5vw, 76px);
+  }
+  .dp[data-style='cinematic'] .stats li:nth-child(even) b {
+    color: #8fb3b5;
+  }
+  .dp[data-style='cinematic'] .card {
+    background: #244b50;
+    color: #fffefc;
+    box-shadow: none;
+  }
+  .dp[data-style='cinematic'] .every {
+    background: #244b50;
+  }
+  .dp[data-style='cinematic'] .three li {
+    background: rgba(255, 254, 252, 0.06);
+    border-color: rgba(255, 254, 252, 0.25);
+    color: #fffefc;
+  }
+  .dp[data-style='cinematic'] .tags .tag,
+  .dp[data-style='cinematic'] .best {
+    color: #fffefc;
   }
   @media (max-width: 640px) {
     .mosaic {

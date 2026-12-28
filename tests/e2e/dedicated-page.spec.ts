@@ -113,6 +113,19 @@ test.describe('Dedicated page on the public site (local sign-in)', () => {
         // the official link keeps its click counter, and the facts are still there
         await expect(page.locator('a[data-official]').first()).toBeVisible();
         await expect(page.getByText('Official site ↗').first()).toBeVisible();
+        // Add to calendar gives an all-day .ics with the listing's name and dates; Share is there too
+        await expect(page.locator('[data-share]')).toBeVisible();
+        const [download] = await Promise.all([
+          page.waitForEvent('download'),
+          page.locator('[data-calendar]').click(),
+        ]);
+        expect(download.suggestedFilename()).toBe('vivafolia-event.ics');
+        const path2 = await download.path();
+        const ics = (await import('node:fs')).readFileSync(path2!, 'utf8');
+        expect(ics).toContain('BEGIN:VEVENT');
+        expect(ics).toMatch(/DTSTART;VALUE=DATE:[0-9]{8}/);
+        expect(ics).toMatch(/DTEND;VALUE=DATE:[0-9]{8}/);
+        expect(ics).toContain('SUMMARY:');
       } finally {
         await request.post(api, { data: { action: 'unpublish' } });
       }
