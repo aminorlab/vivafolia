@@ -7,6 +7,7 @@ import {
   pingForListing,
   pingIndexNow,
 } from '../../src/lib/admin/indexnow';
+import { GET } from '../../src/pages/indexnow.txt';
 import { addListing, resetData } from './fixtures';
 
 const LIVE = 'https://vivafolia.com';
@@ -97,7 +98,6 @@ describe('IndexNow', () => {
 
 describe('the key file', () => {
   it('is served as text only when a key is set', async () => {
-    const { GET } = await import('../../src/pages/indexnow.txt');
     const res = await (GET as () => Response | Promise<Response>)();
     expect(res.status).toBe(env.INDEXNOW_KEY ? 200 : 404);
   });

@@ -15,6 +15,14 @@ export const SITE = {
   businessAddress: '' as string,
 } as const;
 
+/** How long personal details are kept. The Privacy page prints these and the nightly clean-up (src/jobs/clean-up.ts) acts on them. */
+export const RETENTION = {
+  /** Days after someone unsubscribes from the early-access list before their details are deleted. */
+  unsubscribeDays: 30,
+  /** Months after a form message is handled before it is deleted. */
+  messageMonths: 24,
+} as const;
+
 /**
  * Wording that needs a decision, and what the page says until then. While `confirmed` is false the text is
  * highlighted on the page and a "Draft for review" note shows at the top; once you set it to true the highlight
@@ -35,9 +43,9 @@ export const DECISIONS = {
   emailProvider: open('(Resend)'),
   emailProviderShort: open('(Resend)'),
   /** Privacy: how soon your details are deleted after someone unsubscribes from the early-access list. */
-  unsubscribeDays: open('30 days'),
+  unsubscribeDays: open(`${RETENTION.unsubscribeDays} days`),
   /** Privacy: how long messages are kept after they are handled. The nightly clean-up job reads the same value. */
-  keepMessages: open('24 months'),
+  keepMessages: open(`${RETENTION.messageMonths} months`),
   /** Privacy: how soon you answer a request to see, correct or delete someone's data. */
   requestDays: open('30 days'),
   /** Terms: the limit on liability. Have a lawyer word it. */

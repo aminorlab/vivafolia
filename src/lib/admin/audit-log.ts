@@ -286,10 +286,13 @@ export async function loadAuditLog(
       }
     } else if (r.entity === 'submission') {
       const n = names.subs.get(r.entity_id);
-      label = n
-        ? `${typeNames[String(n.type)] ?? 'Submission'}${n.name ? `: ${n.name}` : ''}`
-        : `Submission ${r.entity_id}`;
-      href = '/admin/inbox';
+      label =
+        r.entity_id === 'clean-up'
+          ? 'Nightly clean-up'
+          : n
+            ? `${typeNames[String(n.type)] ?? 'Submission'}${n.name ? `: ${n.name}` : ''}`
+            : `Submission ${r.entity_id}`;
+      href = r.entity_id === 'clean-up' ? null : '/admin/inbox';
     } else if (r.entity === 'setting') {
       label = SECTION_LABEL[r.entity_id] ?? humanField(r.entity_id);
     }
