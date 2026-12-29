@@ -98,6 +98,9 @@ describe('security headers', () => {
     expect(plain['X-Content-Type-Options']).toBe('nosniff');
     expect(plain['X-Frame-Options']).toBe('DENY');
     expect(plain['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+    // "Use my location" needs the browser's location lookup; camera and microphone stay off.
+    expect(plain['Permissions-Policy']).toContain('geolocation=(self)');
+    expect(plain['Permissions-Policy']).toContain('camera=()');
     expect(plain['Strict-Transport-Security']).toBeUndefined();
     expect(plain['Content-Security-Policy']).toBeUndefined();
     const full = securityHeaders({ secure: true, csp: true });

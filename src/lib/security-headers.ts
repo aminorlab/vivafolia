@@ -25,7 +25,7 @@ export function securityHeaders(opts: { secure: boolean; csp: boolean }): Record
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()',
     'Cross-Origin-Opener-Policy': 'same-origin',
   };
   if (opts.secure) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
