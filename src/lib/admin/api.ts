@@ -1,12 +1,16 @@
 // Small helpers shared by the /api/admin routes.
 import type { Failure } from './listing-service';
 
+const MAX_JSON_BYTES = 1_000_000;
+
 /**
  * Admin sign-in is a cookie, so a page on another site could make the browser send a request here. Every change
  * must therefore come from our own pages (a matching Origin) and be JSON, which a plain cross-site form can't send.
  * Returns the problem, or null when the request is fine.
  */
-export function unsafeRequest(request: Request): { status: 403 | 415; message: string } | null {
+export function unsafeRequest(
+  request: Request,
+): { status: 403 | 413 | 415; message: string } | null {
   const method = request.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null;
   const origin = request.headers.get('origin');
@@ -18,6 +22,13 @@ export function unsafeRequest(request: Request): { status: 403 | 415; message: s
   // A picture upload sends the WebP file itself; a plain cross-site form can't send that type either.
   if (hasBody && !type.startsWith('application/json') && type !== 'image/webp') {
     return { status: 415, message: 'Send JSON.' };
+  }
+  // A JSON message is small. Anything over a megabyte is turned away before it is read.
+  if (
+    type.startsWith('application/json') &&
+    Number(request.headers.get('content-length')) > MAX_JSON_BYTES
+  ) {
+    return { status: 413, message: 'That is too big to send.' };
   }
   return null;
 }

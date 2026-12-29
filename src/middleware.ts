@@ -3,10 +3,22 @@ import { defineMiddleware } from 'astro:middleware';
 import { authenticate } from './lib/admin/access';
 import { unsafeRequest } from './lib/admin/api';
 import { handlesOwnPrelaunch, isAdminPath } from './lib/prelaunch';
+import { withSecurityHeaders } from './lib/security-headers';
 
 // Astro idea: middleware runs before every on-demand page. `rewrite` serves a different page
 // at the same address, so visitors still see the URL they asked for.
 export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await route(context, next);
+  return withSecurityHeaders(response, {
+    secure: context.url.protocol === 'https:',
+    csp: import.meta.env.PROD,
+  });
+});
+
+async function route(
+  context: Parameters<Parameters<typeof defineMiddleware>[0]>[0],
+  next: Parameters<Parameters<typeof defineMiddleware>[0]>[1],
+): Promise<Response> {
   const { pathname } = context.url;
 
   if (isAdminPath(pathname)) return adminGate(context, next);
@@ -19,7 +31,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.rewrite('/launching-soon');
   }
   return next();
-});
+}
 
 // Everything under /admin and /api/admin needs a signed-in team member. Access normally stops strangers before
 // they get here; this is the second lock (ADMIN.md, Stack). The admin is never cached and never indexed.
