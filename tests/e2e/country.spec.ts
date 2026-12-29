@@ -16,18 +16,21 @@ test.describe('Country page', () => {
     await expect(page.locator('.months li')).toHaveCount(12);
     await expect(page.getByRole('heading', { name: 'Every year in Singapore' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'More places on Vivafolia' })).toBeVisible();
-    await expect(page).toHaveTitle(
-      'Festivals & events in Singapore: dates, places & official links · Vivafolia',
-    );
+    await expect(page).toHaveTitle('Festivals & events in Singapore | by Vivafolia');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://vivafolia.com/singapore',
     );
-    const ld = JSON.parse(
-      (await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}',
+    const all = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(
+      (s) => JSON.parse(s),
     );
-    expect(ld['@type']).toBe('ItemList');
+    const ld = all.find((d) => d['@type'] === 'ItemList');
     expect(ld.itemListElement.length).toBeGreaterThan(0);
+    const crumbs = all.find((d) => d['@type'] === 'BreadcrumbList');
+    expect(crumbs.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      'Vivafolia',
+      'Singapore',
+    ]);
   });
 
   test('the count line matches the cards, and every card has an official link and a source', async ({

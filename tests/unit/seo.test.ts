@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateSpan } from '../../src/lib/format';
 import {
+  breadcrumbJsonLd,
   canonicalUrl,
   countryDescription,
   countryJsonLd,
   countryTitle,
+  faqJsonLd,
   jsonLdScript,
   listingDescription,
   listingJsonLd,
   listingTitle,
+  shareImage,
+  siteJsonLd,
 } from '../../src/lib/seo';
 import { listing } from './listing-factory';
 
@@ -43,7 +47,7 @@ describe('title and canonical', () => {
   it('does not promise dates when there are none', () => {
     expect(
       listingTitle(listing({ date_status: 'tba', start_date: null, end_date: null })),
-    ).toContain('when it usually runs');
+    ).toContain('usual dates');
   });
   it('is always the permanent address', () => {
     expect(canonicalUrl('/japan/sapporo-snow-festival')).toBe(
@@ -211,9 +215,7 @@ describe('jsonLdScript', () => {
 
 describe('Country page metadata', () => {
   it('has the title from DESIGN.md', () => {
-    expect(countryTitle('Singapore')).toBe(
-      'Festivals & events in Singapore: dates, places & official links · Vivafolia',
-    );
+    expect(countryTitle('Singapore')).toBe('Festivals & events in Singapore | by Vivafolia');
   });
   it('describes the counts and what is next, within 160 characters', () => {
     const d = countryDescription('Japan', 1, 1, {
@@ -245,5 +247,62 @@ describe('Country page metadata', () => {
         { '@type': 'ListItem', position: 2, url: 'https://vivafolia.com/japan/b' },
       ],
     });
+  });
+});
+
+describe('structured data for search and answer engines', () => {
+  it('says who the site is: a WebSite and an Organization, with no profiles declared', () => {
+    const [site, org] = siteJsonLd();
+    expect(site).toMatchObject({
+      '@type': 'WebSite',
+      name: 'Vivafolia',
+      url: 'https://vivafolia.com/',
+    });
+    expect(org).toMatchObject({ '@type': 'Organization', name: 'Vivafolia' });
+    expect(org).not.toHaveProperty('sameAs');
+    expect(String(org!.logo)).toBe('https://vivafolia.com/logo/apple-touch-icon.png');
+  });
+
+  it('gives every breadcrumb step an address, in order', () => {
+    const b = breadcrumbJsonLd([
+      { name: 'Vivafolia', path: '/' },
+      { name: 'Japan', path: '/japan' },
+      { name: 'Sapporo Snow Festival 2027', path: '/japan/sapporo-snow-festival' },
+    ]) as { itemListElement: { position: number; name: string; item: string }[] };
+    expect(b.itemListElement.map((i) => i.position)).toEqual([1, 2, 3]);
+    expect(b.itemListElement[2]).toMatchObject({
+      name: 'Sapporo Snow Festival 2027',
+      item: 'https://vivafolia.com/japan/sapporo-snow-festival',
+    });
+  });
+
+  it('turns the quick answers into question and answer pairs, and says nothing when there are none', () => {
+    const f = faqJsonLd([{ question: 'Is it free?', answer: 'Yes, entry is free.' }]) as {
+      '@type': string;
+      mainEntity: { name: string; acceptedAnswer: { text: string } }[];
+    };
+    expect(f['@type']).toBe('FAQPage');
+    expect(f.mainEntity[0]).toMatchObject({
+      name: 'Is it free?',
+      acceptedAnswer: { text: 'Yes, entry is free.' },
+    });
+    expect(faqJsonLd([])).toBeNull();
+  });
+
+  it('adds the listing photo to the event, and leaves it out when there is none', () => {
+    const url = 'https://vivafolia.com/japan/x';
+    expect(
+      listingJsonLd(listing({ image_key: 'listings/japan/abc123abc123.webp' }), url),
+    ).toMatchObject({
+      image: 'https://vivafolia.com/img/listings/japan/abc123abc123.webp',
+    });
+    expect(listingJsonLd(listing({ image_key: null }), url)).not.toHaveProperty('image');
+  });
+
+  it('shares the page photo, or the Vivafolia card when the page has none', () => {
+    expect(shareImage('countries/japan/abc123abc123.webp')).toBe(
+      'https://vivafolia.com/img/countries/japan/abc123abc123.webp',
+    );
+    expect(shareImage(null)).toBe('https://vivafolia.com/og/default.png');
   });
 });

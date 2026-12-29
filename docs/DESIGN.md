@@ -109,7 +109,7 @@ One per live country at `/{country slug}`, made from the data (only the intro an
 - **Empty:** "Nothing listed in March 2027 yet" (or "No lights listings…"), that it doesn't mean nothing's on, Suggest an event ›, and See everything in {country}.
 - **Every year in {country}:** a bordered card listing the country's yearly series with the drawing, "Usually …" (from `series.usually_text`) and the next dates or "Not announced yet". For travellers planning a year out, and good for search.
 - **More places on Vivafolia:** the other live countries' tiles, then the "Gathered by a traveller" panel and the footer.
-- Search: title "Festivals & events in {country}: dates, places & official links", a description from the counts, and an ItemList of the listing pages.
+- Search: title "Festivals & events in {country} | by Vivafolia", a description from the counts, an ItemList of the listing pages, and a breadcrumb trail.
 
 ## Public forms
 One page, `/contact`, with five choices as tabs: **Suggest an event · Fix a listing · Claim a listing · Remove a listing · Organiser early access** (5 across on desktop, 3 on tablets, 2 on phones). Listing pages link straight to the right one with the listing set. Sample: "Public forms" (switch the choice; press Send with empty fields to see the errors; Preview props show any form in the empty, errors or sent state).

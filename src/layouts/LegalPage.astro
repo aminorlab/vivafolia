@@ -7,6 +7,8 @@ import { SITE, openDecisions } from '../config/site';
 interface Props {
   title: string;
   intro: string;
+  /** What search results show, when the one-line intro is too short for that. */
+  description?: string;
   /** The address, such as '/privacy'. */
   path: string;
   /** The word in the breadcrumb, when it is not the title. */
@@ -15,7 +17,7 @@ interface Props {
   /** The ticked lines in "The short version". */
   short: string[];
 }
-const { title, intro, path, crumb = title, toc, short } = Astro.props;
+const { title, intro, description = intro, path, crumb = title, toc, short } = Astro.props;
 
 const [y, m, d] = SITE.legalUpdated.split('-').map(Number) as [number, number, number];
 const MONTHS = [
@@ -38,7 +40,7 @@ const draft = openDecisions().length > 0;
 
 <PublicLayout
   title={`${title} · Vivafolia`}
-  description={intro}
+  description={description}
   canonical={`https://vivafolia.com${path}`}
 >
   {draft && (

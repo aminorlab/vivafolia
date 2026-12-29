@@ -6,6 +6,8 @@ export const SITE = {
   email: 'hello@vivafolia.com',
   /** The date shown as "Last updated" on Privacy and Terms (YYYY-MM-DD). Change it whenever either page changes. */
   legalUpdated: '2026-12-01',
+  /** When About and List your event last changed in a way search engines should know (YYYY-MM-DD). Change it when you edit either page. */
+  pagesUpdated: '2026-12-29',
   /** "I reply within 2 working days" (Singapore working days). One value, used on the pages, in forms and in emails. */
   replyWorkingDays: 2,
   /**

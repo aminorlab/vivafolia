@@ -20,12 +20,27 @@ test.describe('search metadata', () => {
       'https://vivafolia.com/japan/sapporo-snow-festival',
     );
     const data = await jsonLd(page);
-    expect(data).toHaveLength(1);
+    expect(data.map((d) => d['@type'])).toEqual(['Festival', 'BreadcrumbList', 'FAQPage']);
     expect(data[0]).toMatchObject({
       '@type': 'Festival',
       startDate: '2027-02-04',
       endDate: '2027-02-11',
     });
+    // The questions in the markup are the Quick answers people can read on the page.
+    for (const q of data[2].mainEntity as { name: string }[])
+      await expect(page.getByRole('heading', { name: q.name })).toBeVisible();
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      'Sapporo Snow Festival 2027: dates, times & map · Vivafolia',
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image',
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      /^https:\/\/vivafolia\.com\/(img\/|og\/default\.png)/,
+    );
   });
 
   test('expected and unannounced dates get NO Event data but keep a canonical', async ({
@@ -33,7 +48,9 @@ test.describe('search metadata', () => {
   }) => {
     for (const path of ['/singapore/chingay-parade', '/thailand/chiang-mai-flower-festival']) {
       await page.goto(path);
-      expect(await jsonLd(page), path).toEqual([]);
+      const types = (await jsonLd(page)).map((d) => d['@type']);
+      expect(types, path).not.toContain('Festival');
+      expect(types, path).not.toContain('Event');
       await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute(
         'href',
         `https://vivafolia.com${path}`,
@@ -43,6 +60,6 @@ test.describe('search metadata', () => {
 
   test('the title is honest when there are no dates', async ({ page }) => {
     await page.goto('/singapore/chingay-parade');
-    await expect(page).toHaveTitle(/Chingay Parade 2027: when it usually runs/);
+    await expect(page).toHaveTitle(/Chingay Parade 2027: usual dates/);
   });
 });

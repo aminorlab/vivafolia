@@ -8,6 +8,7 @@ import BrowseTiles from '../components/BrowseTiles.astro';
 import GatheredCard from '../components/GatheredCard.astro';
 import LandingSearch from '../components/LandingSearch.vue';
 import PublicLayout from '../layouts/PublicLayout.astro';
+import { siteJsonLd } from '../lib/seo';
 import { monthWindow } from '../lib/country-view';
 import { REVEAL_SCRIPT } from '../lib/destination';
 import { getCountryTiles } from '../lib/db/country-page';
@@ -47,7 +48,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
 <PublicLayout
   destination={destination}
   title="Festivals & events wherever you're travelling · Vivafolia"
-  description="Discover festivals and events wherever you're travelling."
+  description="Find festivals and events wherever you're travelling in Asia: dates, places, maps and official links, checked and kept up to date."
+  jsonLd={siteJsonLd()}
   canonical="https://vivafolia.com/"
 >
   <script is:inline slot="head" set:html={REVEAL_SCRIPT} />

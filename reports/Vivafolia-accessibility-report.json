@@ -1,0 +1,1024 @@
+{
+  "base": "http://localhost:4321",
+  "when": "2026-12-29T04:22:54.511Z",
+  "rows": [
+    {
+      "area": "Public",
+      "name": "Home (landing search)",
+      "path": "/",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events wherever you're travelling · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 43
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Home with the \"what\" panel open",
+      "path": "/",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events wherever you're travelling · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 44
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Country page",
+      "path": "/singapore",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events in Singapore: dates, places & official links · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 88
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Listing page (festival)",
+      "path": "/japan/sapporo-snow-festival",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Sapporo Snow Festival 2027: dates, times & map · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 28,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Listing page (event)",
+      "path": "/singapore/chingay-parade",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Chingay Parade 2027: when it usually runs, venue & map · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 28,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "About",
+      "path": "/about",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "About · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 25,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Contact (suggest)",
+      "path": "/contact?type=suggest",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Suggest, fix, claim or remove a listing · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 30,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Contact (early access)",
+      "path": "/contact?type=early",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Suggest, fix, claim or remove a listing · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 30,
+      "incomplete": [
+        {
+          "id": "aria-valid-attr-value",
+          "help": "ARIA attributes must conform to valid values",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "List your event",
+      "path": "/list-your-event",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "List your festival or event on Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 25,
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "help": "Elements must only use permitted ARIA attributes",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 47
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Privacy",
+      "path": "/privacy",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Privacy · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Terms",
+      "path": "/terms",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Terms of use · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Coming soon country",
+      "path": "/taiwan",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Taiwan is on its way · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 22,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 12
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Not found (404)",
+      "path": "/indonesia",
+      "view": "Desktop (1280 px)",
+      "status": 404,
+      "facts": {
+        "title": "Page not found · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 16
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Dashboard",
+      "path": "/admin",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Dashboard · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Listings",
+      "path": "/admin/listings",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Listings · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 27,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Listing editor",
+      "path": "/admin/listings/sample-002",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Spring Parade 2 (sample) · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 31,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 4
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Countries",
+      "path": "/admin/countries",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Countries · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Inbox",
+      "path": "/admin/inbox",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Inbox · Vivafolia admin",
+        "lang": "en",
+        "h1": 2,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 31,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Insights",
+      "path": "/admin/insights",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Insights · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Pitch pack",
+      "path": "/admin/pitch-pack",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Pitch pack · Vivafolia admin",
+        "lang": "en",
+        "h1": 2,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Import CSV",
+      "path": "/admin/import",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Import CSV · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 21,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Audit log",
+      "path": "/admin/audit-log",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Audit log · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "help": "Elements must only use permitted ARIA attributes",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Settings",
+      "path": "/admin/settings",
+      "view": "Desktop (1280 px)",
+      "status": 200,
+      "facts": {
+        "title": "Settings · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 14
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 16
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Home (landing search)",
+      "path": "/",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events wherever you're travelling · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 27,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 43
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Home with the \"what\" panel open",
+      "path": "/",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events wherever you're travelling · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 27,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 44
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Country page",
+      "path": "/singapore",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Festivals & events in Singapore: dates, places & official links · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 27,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 88
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Listing page (festival)",
+      "path": "/japan/sapporo-snow-festival",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Sapporo Snow Festival 2027: dates, times & map · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 29,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Listing page (event)",
+      "path": "/singapore/chingay-parade",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Chingay Parade 2027: when it usually runs, venue & map · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 29,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "About",
+      "path": "/about",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "About · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Contact (suggest)",
+      "path": "/contact?type=suggest",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Suggest, fix, claim or remove a listing · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 31,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Contact (early access)",
+      "path": "/contact?type=early",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Suggest, fix, claim or remove a listing · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 31,
+      "incomplete": [
+        {
+          "id": "aria-valid-attr-value",
+          "help": "ARIA attributes must conform to valid values",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "List your event",
+      "path": "/list-your-event",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "List your festival or event on Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 26,
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "help": "Elements must only use permitted ARIA attributes",
+          "nodes": 1
+        },
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 41
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Privacy",
+      "path": "/privacy",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Privacy · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 25,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Terms",
+      "path": "/terms",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Terms of use · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 25,
+      "incomplete": []
+    },
+    {
+      "area": "Public",
+      "name": "Coming soon country",
+      "path": "/taiwan",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Taiwan is on its way · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 11
+        }
+      ]
+    },
+    {
+      "area": "Public",
+      "name": "Not found (404)",
+      "path": "/indonesia",
+      "view": "Phone (390 px)",
+      "status": 404,
+      "facts": {
+        "title": "Page not found · Vivafolia",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 25,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 16
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Dashboard",
+      "path": "/admin",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Dashboard · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 13
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Listings",
+      "path": "/admin/listings",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Listings · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 28,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 66
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Listing editor",
+      "path": "/admin/listings/sample-002",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Spring Parade 2 (sample) · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 32,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 30
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Countries",
+      "path": "/admin/countries",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Countries · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 27,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 45
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Inbox",
+      "path": "/admin/inbox",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Inbox · Vivafolia admin",
+        "lang": "en",
+        "h1": 2,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 31,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 4
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Insights",
+      "path": "/admin/insights",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Insights · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Pitch pack",
+      "path": "/admin/pitch-pack",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Pitch pack · Vivafolia admin",
+        "lang": "en",
+        "h1": 2,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Import CSV",
+      "path": "/admin/import",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Import CSV · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 21,
+      "incomplete": []
+    },
+    {
+      "area": "Admin",
+      "name": "Audit log",
+      "path": "/admin/audit-log",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Audit log · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 24,
+      "incomplete": [
+        {
+          "id": "aria-prohibited-attr",
+          "help": "Elements must only use permitted ARIA attributes",
+          "nodes": 1
+        }
+      ]
+    },
+    {
+      "area": "Admin",
+      "name": "Settings",
+      "path": "/admin/settings",
+      "view": "Phone (390 px)",
+      "status": 200,
+      "facts": {
+        "title": "Settings · Vivafolia admin",
+        "lang": "en",
+        "h1": 1,
+        "main": 1
+      },
+      "violations": [],
+      "passes": 23,
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "nodes": 19
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "nodes": 16
+        }
+      ]
+    }
+  ],
+  "keyboard": [
+    [
+      "Desktop (1280 px)",
+      "The first Tab stop is a \"Skip to content\" link, and it is visible when focused",
+      true,
+      "Skip to content"
+    ],
+    [
+      "Desktop (1280 px)",
+      "The skip link jumps to the main content",
+      true,
+      "/singapore#main"
+    ],
+    [
+      "Desktop (1280 px)",
+      "A visible focus ring on each of the first 25 Tab stops of the home page",
+      true,
+      "all have a ring"
+    ],
+    [
+      "Desktop (1280 px)",
+      "A sentence word opens with Enter and closes with Escape (keyboard only)",
+      true,
+      "opened true, closed true"
+    ],
+    [
+      "Desktop (1280 px)",
+      "The main pages do not scroll sideways at 640 px wide (200 % zoom on a desktop)",
+      true,
+      "5 pages checked"
+    ],
+    [
+      "Phone (390 px)",
+      "The first Tab stop is a \"Skip to content\" link, and it is visible when focused",
+      true,
+      "Skip to content"
+    ],
+    [
+      "Phone (390 px)",
+      "The skip link jumps to the main content",
+      true,
+      "/singapore#main"
+    ],
+    [
+      "Phone (390 px)",
+      "A visible focus ring on each of the first 25 Tab stops of the home page",
+      true,
+      "all have a ring"
+    ],
+    [
+      "Phone (390 px)",
+      "A sentence word opens with Enter and closes with Escape (keyboard only)",
+      true,
+      "opened true, closed true"
+    ],
+    [
+      "Phone (390 px)",
+      "The main pages do not scroll sideways at 320 px wide (the narrowest phone)",
+      false,
+      "/admin/listings (+283px)"
+    ],
+    [
+      "Both",
+      "The site respects \"reduce motion\" (animations and smooth scrolling are switched off)",
+      true,
+      "src/styles/global.css"
+    ],
+    [
+      "Both",
+      "With \"reduce motion\" on, no animation on the home page lasts longer than a blink",
+      true,
+      "longest animation: 0.01 ms"
+    ]
+  ]
+}

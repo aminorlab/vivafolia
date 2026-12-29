@@ -839,6 +839,12 @@ onBeforeUnmount(() => {
 .nowrap {
   white-space: nowrap;
 }
+/* The narrowest phones (320 px): let the sentence wrap rather than push the page sideways. */
+@media (max-width: 360px) {
+  .nowrap {
+    white-space: normal;
+  }
+}
 .word {
   appearance: none;
   background: none;
@@ -992,7 +998,10 @@ onBeforeUnmount(() => {
 }
 .n {
   font-weight: 500;
-  opacity: 0.6;
+  opacity: 0.75;
+}
+.chip.sel .n {
+  opacity: 1;
 }
 .sub {
   font-size: 13px;

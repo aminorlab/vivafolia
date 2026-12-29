@@ -36,10 +36,12 @@ export async function getSitemapEntries(db: D1Database): Promise<SitemapEntry[]>
       r.last_checked ?? '',
     ]);
   }
+  // The home page lists everything, so it changes whenever any listing does.
+  const everything = [...byPath.values()].flat();
   return [
-    { path: '/', lastmod: null },
-    { path: '/list-your-event', lastmod: null },
-    { path: '/about', lastmod: null },
+    { path: '/', lastmod: newestDay(everything) },
+    { path: '/list-your-event', lastmod: SITE.pagesUpdated },
+    { path: '/about', lastmod: SITE.pagesUpdated },
     { path: '/privacy', lastmod: SITE.legalUpdated },
     { path: '/terms', lastmod: SITE.legalUpdated },
     ...countries.map((c) => ({

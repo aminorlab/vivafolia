@@ -31,7 +31,13 @@ import {
 import { formatDateRange, todayInTz, tzOffsetLabel } from '../lib/format';
 import { KEY_PATTERN } from '../lib/admin/images';
 import { displayName, whenShort } from '../lib/listing-view';
-import { canonicalUrl, countryDescription, countryJsonLd, countryTitle } from '../lib/seo';
+import {
+  breadcrumbJsonLd,
+  canonicalUrl,
+  countryDescription,
+  countryJsonLd,
+  countryTitle,
+} from '../lib/seo';
 
 const slug = Astro.params.country ?? '';
 const country = await getLiveCountryBySlug(env.DB, slug);
@@ -92,7 +98,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
     next ? { name: displayName(next), when: whenShort(next) } : null,
   )}
   canonical={canonical}
+  image={hasPhoto ? country.image_key : null}
+  imageAlt={country.image_alt ?? ''}
   jsonLd={[
+    breadcrumbJsonLd([
+      { name: 'Vivafolia', path: '/' },
+      { name: country.name, path: `/${country.slug}` },
+    ]),
     countryJsonLd(
       listings.map((l) => l.path),
       Astro.site?.toString(),

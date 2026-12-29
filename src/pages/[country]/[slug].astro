@@ -42,7 +42,14 @@ import {
   whenFacts,
 } from '../../lib/listing-view';
 import { appleMapLink, mapLink, placeLine } from '../../lib/maps';
-import { canonicalUrl, listingDescription, listingJsonLd, listingTitle } from '../../lib/seo';
+import {
+  breadcrumbJsonLd,
+  canonicalUrl,
+  faqJsonLd,
+  listingDescription,
+  listingJsonLd,
+  listingTitle,
+} from '../../lib/seo';
 
 const { country: countrySlug = '', slug = '' } = Astro.params;
 const notFound = () => new Response(null, { status: 404 });
@@ -105,7 +112,18 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
   listingId={l.id}
   description={dedicated?.seoDescription || listingDescription(l)}
   canonical={canonical}
-  jsonLd={structuredData ? [structuredData] : []}
+  image={l.image_key}
+  imageAlt={l.image_alt ?? ''}
+  jsonLd={[
+    structuredData,
+    breadcrumbJsonLd([
+      { name: 'Vivafolia', path: '/' },
+      { name: l.country_name, path: `/${l.country_slug}` },
+      { name, path: l.path },
+    ]),
+    // The Quick answers only appear on the automatic page, and the markup must match what people can read.
+    dedicated ? null : faqJsonLd(answers),
+  ].filter((d): d is Record<string, unknown> => d !== null)}
 >
   {dedicated ? (
     dedicated.style === 'cinematic' ? (

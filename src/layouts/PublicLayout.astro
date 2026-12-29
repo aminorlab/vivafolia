@@ -14,7 +14,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
-import { jsonLdScript } from '../lib/seo';
+import { jsonLdScript, shareImage } from '../lib/seo';
 import type { PickerState } from '../lib/landing-view';
 
 interface Props {
@@ -30,6 +30,10 @@ interface Props {
   destination?: PickerState;
   /** Set on a listing's own page, so the visit counter knows which listing was opened. */
   listingId?: string;
+  /** The page's photo (an R2 key), shown when the link is shared. Without one the Vivafolia card is used. */
+  image?: string | null;
+  /** What the photo shows, for people who cannot see it. */
+  imageAlt?: string;
 }
 const {
   title,
@@ -39,7 +43,11 @@ const {
   noindex = false,
   destination,
   listingId = '',
+  image = null,
+  imageAlt = '',
 } = Astro.props;
+const shareUrl = shareImage(image);
+const shareAlt = image ? imageAlt : 'Vivafolia: festivals and events wherever you’re travelling';
 ---
 
 <!doctype html>
@@ -54,6 +62,18 @@ const {
     <link rel="preload" as="font" type="font/woff2" href={bricolage700} crossorigin />
     <slot name="head" />
     {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content="Vivafolia" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={shareUrl} />
+    {shareAlt && <meta property="og:image:alt" content={shareAlt} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    {description && <meta name="twitter:description" content={description} />}
+    <meta name="twitter:image" content={shareUrl} />
+    {shareAlt && <meta name="twitter:image:alt" content={shareAlt} />}
     {jsonLd.map((d) => (
       <script type="application/ld+json" set:html={jsonLdScript(d)} />
     ))}

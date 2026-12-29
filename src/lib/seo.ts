@@ -15,7 +15,7 @@ export function canonicalUrl(path: string, site: string = SITE): string {
 export function listingTitle(l: PublicListing): string {
   const name = displayName(l);
   // Be honest in the title when there are no dates to give.
-  if (l.date_status === 'tba') return `${name}: when it usually runs, venue & map · Vivafolia`;
+  if (l.date_status === 'tba') return `${name}: usual dates, venue & map · Vivafolia`;
   return `${name}: dates, times & map · Vivafolia`;
 }
 
@@ -103,7 +103,65 @@ export function listingJsonLd(l: PublicListing, canonical: string): Record<strin
     data.previousStartDate = l.rescheduled_from;
   if (l.organiser_name) data.organizer = { '@type': 'Organization', name: l.organiser_name };
   if (l.is_free) data.isAccessibleForFree = true;
+  if (l.image_key) data.image = canonicalUrl(`/img/${l.image_key}`);
   return data;
+}
+
+/** Who the site is: one WebSite and one Organization, for the home page. No social profiles are declared yet. */
+export function siteJsonLd(site: string = SITE): Record<string, unknown>[] {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Vivafolia',
+      url: canonicalUrl('/', site),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'Vivafolia',
+      url: canonicalUrl('/', site),
+      logo: canonicalUrl('/logo/apple-touch-icon.png', site),
+    },
+  ];
+}
+
+/** A breadcrumb trail ("Vivafolia › Japan › Sapporo Snow Festival"). Every step has an address; the last is the page itself. */
+export function breadcrumbJsonLd(
+  steps: { name: string; path: string }[],
+  site: string = SITE,
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: steps.map((s, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: s.name,
+      item: canonicalUrl(s.path, site),
+    })),
+  };
+}
+
+/** The "Quick answers" on a listing page, as question and answer pairs for answer engines. */
+export function faqJsonLd(
+  answers: { question: string; answer: string }[],
+): Record<string, unknown> | null {
+  if (answers.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: answers.map((a) => ({
+      '@type': 'Question',
+      name: a.question,
+      acceptedAnswer: { '@type': 'Answer', text: a.answer },
+    })),
+  };
+}
+
+/** The picture a link shows when shared: the page's own photo, or the Vivafolia card when it has none. */
+export function shareImage(key: string | null | undefined, site: string = SITE): string {
+  return canonicalUrl(key ? `/img/${key}` : '/og/default.png', site);
 }
 
 /** JSON for a <script type="application/ld+json"> tag. "<" is escaped so no text can close the tag early. */
@@ -111,9 +169,9 @@ export function jsonLdScript(data: unknown): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
 
-/** "Festivals & events in Singapore: dates, places & official links · Vivafolia" (DESIGN.md, Country page). */
+/** "Festivals & events in Singapore | by Vivafolia": short enough to show whole in search results. */
 export function countryTitle(countryName: string): string {
-  return `Festivals & events in ${countryName}: dates, places & official links · Vivafolia`;
+  return `Festivals & events in ${countryName} | by Vivafolia`;
 }
 
 /** From the counts: "12 festivals and 6 events in Singapore, soonest first… Next up: X (date)." */

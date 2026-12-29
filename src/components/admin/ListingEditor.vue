@@ -1346,6 +1346,7 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
             <select
               id="f-festival_id"
               v-model="form.festival_id"
+              aria-label="During a festival"
               :aria-invalid="Boolean(err('festival_id'))"
             >
               <option :value="null">None</option>
@@ -1409,6 +1410,7 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
               <label class="field">
                 <span class="label"><span class="name">Which</span></span>
                 <select
+                  aria-label="Which"
                   :value="weekdayRule.nth"
                   @change="
                     setWeekdayRule(($event.target as HTMLSelectElement).value, weekdayRule.day)
@@ -1424,6 +1426,7 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
               <label class="field">
                 <span class="label"><span class="name">Weekday</span></span>
                 <select
+                  aria-label="Weekday"
                   :value="weekdayRule.day"
                   @change="
                     setWeekdayRule(weekdayRule.nth, ($event.target as HTMLSelectElement).value)
@@ -1758,6 +1761,7 @@ const dupNames = computed(() => duplicates.value.map((d) => d.name).join(', '));
               ><span class="hint">for weekly or monthly events</span></span
             >
             <select
+              aria-label="Repeats"
               :value="repeatKind"
               @change="setRepeat(($event.target as HTMLSelectElement).value)"
             >
