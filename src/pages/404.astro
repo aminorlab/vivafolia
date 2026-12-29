@@ -8,8 +8,6 @@ import BrowseTiles from '../components/BrowseTiles.astro';
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { getCountryTiles } from '../lib/db/country-page';
 import { NOT_FOUND_TILES } from '../lib/not-found-tiles';
-import manrope400 from '@fontsource/manrope/files/manrope-latin-400-normal.woff2?url';
-import bricolage700 from '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff2?url';
 
 const tiles = await getCountryTiles(env.DB, '');
 const broken = encodeURIComponent(Astro.url.pathname);
@@ -19,8 +17,6 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
 <PublicLayout title="Page not found · Vivafolia" noindex>
   {/* The big heading and the text under it load their fonts early, so the page below does not jump when they arrive. */}
-  <link slot="head" rel="preload" as="font" type="font/woff2" href={manrope400} crossorigin />
-  <link slot="head" rel="preload" as="font" type="font/woff2" href={bricolage700} crossorigin />
   <section class="container nf">
     <div class="copy">
       <p class="eyebrow">Page not found · 404</p>

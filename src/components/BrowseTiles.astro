@@ -50,6 +50,7 @@ const looks = tiles.map((t) => {
             <img
               src={`/img/${t.country.image_key}`}
               alt=""
+              decoding="async"
               loading="lazy"
               style={`object-position:${t.country.image_focus_x}% ${t.country.image_focus_y}%`}
             />

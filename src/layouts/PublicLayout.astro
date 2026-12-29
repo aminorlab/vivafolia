@@ -7,6 +7,9 @@ import '@fontsource/manrope/latin-400.css';
 import '@fontsource/manrope/latin-500.css';
 import '@fontsource/manrope/latin-600.css';
 import '@fontsource/manrope/latin-700.css';
+import manrope400 from '@fontsource/manrope/files/manrope-latin-400-normal.woff2?url';
+import bricolage600 from '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2?url';
+import bricolage700 from '@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff2?url';
 import '../styles/tokens.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -46,6 +49,9 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
+    <link rel="preload" as="font" type="font/woff2" href={manrope400} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={bricolage600} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={bricolage700} crossorigin />
     <slot name="head" />
     {canonical && <link rel="canonical" href={canonical} />}
     {jsonLd.map((d) => (
