@@ -38,8 +38,8 @@ export interface Decision {
 const confirmed = (text: string): Decision => ({ text, confirmed: true });
 
 export const DECISIONS = {
-  /** Privacy, "Who runs Vivafolia": the business name and registration number, if you register one. */
-  business: confirmed(', under Inspired Trip (53431835E)'),
+  /** Privacy, "Who runs Vivafolia": the business name and registration number, if you want them shown. Empty shows nothing; for example ', under Inspired Trip (number)'. */
+  business: confirmed(''),
   /** Privacy, forms and "Who else handles data": the email provider (set in Sprint 7). */
   emailProvider: confirmed('Resend'),
   emailProviderShort: confirmed('Resend'),
