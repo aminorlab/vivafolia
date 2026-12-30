@@ -94,14 +94,14 @@ const places = [
   </section>
 
   <section class="narrow story">
-    <p>
+    <p class="rv">
       Local festivals and events are what make my trips. They turn a good visit into one I remember.
     </p>
-    <p>
+    <p class="rv">
       But finding them is hard. The details are spread across dozens of websites and social media
       posts, and it takes ages to piece together what's on, and when.
     </p>
-    <p>
+    <p class="rv">
       So I built Vivafolia: one place where I can quickly see what's happening where I'm going, and
       plan my trip around it. Now it's here for you too.
     </p>
@@ -111,7 +111,7 @@ const places = [
     <h2>How I put it together</h2>
     <ul>
       {how.map((h) => (
-        <li>
+        <li class="rv">
           <span class="icon" style={`background:${h.art.bg}`} aria-hidden="true">
             <svg width="37" height="37" viewBox="0 0 48 48" set:html={h.art.svg} />
           </span>
@@ -122,7 +122,7 @@ const places = [
         </li>
       ))}
     </ul>
-    <p class="privacy">
+    <p class="privacy rv">
       No cookies, no ads, no tracking. I only count visits anonymously, to see which listings are
       useful. <a href="/privacy">Privacy Policy ›</a>
     </p>
@@ -133,16 +133,18 @@ const places = [
     <p>Six destinations for now, and I'll add more as I go.</p>
     <div class="chips">
       {places.map(([name, slug]) => (
-        <a href={`/${slug}`}>{name}</a>
+        <a class="rv" href={`/${slug}`}>
+          {name}
+        </a>
       ))}
     </div>
-    <a class="next" href="/contact?type=suggest">
+    <a class="next rv" href="/contact?type=suggest">
       Somewhere you'd like me to cover next? Tell me ›
     </a>
   </section>
 
   <section class="narrow yours">
-    <div class="card">
+    <div class="card rv">
       <h2>Is one of these yours?</h2>
       <p>
         I'd love to hear from you. Listing is free. If something's wrong, I'll fix it; if you'd
@@ -167,10 +169,34 @@ const places = [
   </section>
 
   <section class="narrow sign">
-    <p>Happy travels,</p>
-    <span>Angie</span>
+    <p class="rv">Happy travels,</p>
+    <span class="rv signed">Angie</span>
   </section>
 </PublicLayout>
+
+<script>
+  // Things below the first screen rise into view as they are scrolled to. Anything already on screen is left alone,
+  // so nothing is ever hidden at the start, and visitors who ask for less motion get none of it.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.remove('pre');
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    for (const el of document.querySelectorAll<HTMLElement>('.rv')) {
+      if (el.getBoundingClientRect().top > window.innerHeight * 0.92) {
+        el.classList.add('pre');
+        io.observe(el);
+      }
+    }
+  }
+</script>
 
 <style>
   .narrow {
@@ -206,6 +232,11 @@ const places = [
     box-sizing: border-box;
     box-shadow: 0 0 0 8px var(--muted);
     object-fit: cover;
+    animation: aboutRing 3.4s ease-out infinite;
+    transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .photo:hover {
+    transform: rotate(-4deg) scale(1.04);
   }
   .ph {
     background: var(--background);
@@ -232,6 +263,18 @@ const places = [
     border-radius: 16px;
     display: grid;
     place-items: center;
+    --r: -4deg;
+    animation: aboutFloat 5s ease-in-out infinite;
+  }
+  .tile:nth-child(2) {
+    --r: 3deg;
+    animation-duration: 6s;
+    animation-delay: -1.5s;
+  }
+  .tile:nth-child(3) {
+    --r: -2deg;
+    animation-duration: 5.5s;
+    animation-delay: -3s;
   }
   .eyebrow {
     font-size: 12px;
@@ -347,9 +390,13 @@ const places = [
     color: var(--foreground);
     font-weight: 600;
     font-size: 15px;
+    transition:
+      background-color 0.15s ease,
+      transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
   }
   .chips a:hover {
     background: var(--muted);
+    transform: translateY(-3px) rotate(-1.5deg);
   }
   .next {
     color: var(--accent-text);
@@ -364,6 +411,8 @@ const places = [
     padding-bottom: 64px;
   }
   .card {
+    position: relative;
+    overflow: hidden;
     background: var(--inverse);
     color: var(--inverse-foreground);
     border-radius: 28px;
@@ -371,6 +420,21 @@ const places = [
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -140px;
+    width: 420px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(233, 130, 67, 0.28), rgba(233, 130, 67, 0));
+    animation: aboutGlow 7s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .card > * {
+    position: relative;
   }
   .card h2 {
     color: var(--inverse-foreground);
@@ -466,5 +530,104 @@ const places = [
     font-family: var(--font-display);
     font-size: 34px;
     color: var(--accent-text);
+  }
+
+  /* Motion: gentle, slow, and off for anyone who asks their device for less of it. */
+  @keyframes aboutFloat {
+    0%,
+    100% {
+      transform: translateY(0) rotate(var(--r));
+    }
+    50% {
+      transform: translateY(-7px) rotate(var(--r));
+    }
+  }
+  @keyframes aboutRing {
+    0% {
+      box-shadow:
+        0 0 0 8px var(--muted),
+        0 0 0 8px rgba(217, 93, 69, 0.35);
+    }
+    70%,
+    100% {
+      box-shadow:
+        0 0 0 8px var(--muted),
+        0 0 0 24px rgba(217, 93, 69, 0);
+    }
+  }
+  @keyframes aboutGlow {
+    0%,
+    100% {
+      opacity: 0.45;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+  @keyframes aboutRise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes aboutPop {
+    from {
+      transform: scale(0.5);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  .rv.pre {
+    opacity: 0;
+  }
+  .rv.in {
+    animation: aboutRise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+  }
+  .how li.in .icon {
+    animation: aboutPop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--d, 0s) + 0.15s) backwards;
+  }
+  .how li:nth-child(2),
+  .chips a:nth-child(2) {
+    --d: 0.08s;
+  }
+  .how li:nth-child(3),
+  .chips a:nth-child(3) {
+    --d: 0.16s;
+  }
+  .how li:nth-child(4),
+  .chips a:nth-child(4) {
+    --d: 0.24s;
+  }
+  .chips a:nth-child(5) {
+    --d: 0.32s;
+  }
+  .chips a:nth-child(6) {
+    --d: 0.4s;
+  }
+  .signed {
+    --d: 0.5s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile,
+    .photo,
+    .card::before {
+      animation: none;
+    }
+    .rv.pre {
+      opacity: 1;
+    }
+    .rv.in,
+    .how li.in .icon {
+      animation: none;
+    }
+    .photo:hover,
+    .chips a:hover {
+      transform: none;
+    }
   }
 </style>
