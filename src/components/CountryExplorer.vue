@@ -224,6 +224,15 @@ h2 {
   text-decoration: none;
   background: var(--muted);
   color: var(--foreground);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+.month:hover {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  transform: translateY(-2px);
 }
 .month .m {
   font-weight: 700;
@@ -253,6 +262,10 @@ h2 {
 .month.on {
   background: var(--accent-strong);
   color: #fff;
+}
+.month.on:hover {
+  background: var(--accent-strong);
+  box-shadow: none;
 }
 .month.on .n {
   color: #fff;
@@ -292,6 +305,15 @@ h2 {
   display: inline-flex;
   gap: 6px;
   align-items: center;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.chip:hover {
+  background: var(--accent-tint);
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }
 .chip-n {
   color: var(--muted-foreground);
@@ -302,6 +324,9 @@ h2 {
   color: #fff;
   font-weight: 700;
   border-color: var(--accent);
+}
+.chip.on:hover {
+  background: var(--accent-strong);
 }
 .chip.on .chip-n {
   color: #fff;
@@ -338,6 +363,9 @@ h2 {
   font-weight: 700;
   text-decoration: none;
 }
+.clear:hover {
+  text-decoration: underline;
+}
 .switch {
   display: inline-flex;
   background: var(--muted);
@@ -351,6 +379,12 @@ h2 {
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;
+}
+.switch a {
+  transition: background-color 0.15s ease;
+}
+.switch a:hover:not(.on) {
+  background: var(--background);
 }
 .switch a.on {
   background: var(--foreground);
@@ -379,5 +413,18 @@ h2 {
   color: var(--secondary);
   font-weight: 700;
   text-decoration: none;
+}
+.empty-links a:hover {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .month,
+  .chip {
+    transition: none;
+  }
+  .month:hover,
+  .chip:hover {
+    transform: none;
+  }
 }
 </style>

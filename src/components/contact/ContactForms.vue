@@ -785,8 +785,8 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                 </svg>
               </span>
               <span
-                >None of these are ready yet, and plans may change. Your choices help me decide what to
-                build first.</span
+                >None of these are ready yet, and plans may change. Your choices help me decide what
+                to build first.</span
               >
             </div>
             <ContactPills
@@ -980,6 +980,9 @@ a {
   font-weight: 700;
   text-decoration: none;
 }
+a:not(.back):hover {
+  text-decoration: underline;
+}
 
 /* The five choices */
 .types {
@@ -1003,6 +1006,15 @@ a {
   background: #fff;
   color: var(--foreground);
   margin: 1px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.types button:hover:not(.on) {
+  background: var(--muted);
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }
 .types button.on {
   border: 2px solid var(--accent);
@@ -1196,6 +1208,9 @@ a {
   font-weight: 700;
   font-size: 14px;
   white-space: nowrap;
+}
+.linkish:hover {
+  text-decoration: underline;
 }
 .small .linkish {
   font-size: inherit;
@@ -1462,6 +1477,18 @@ legend {
   padding: 15px 28px;
   font-size: 17px;
   font-weight: 700;
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.send:hover:not(:disabled) {
+  background: var(--muted-foreground);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px rgba(36, 75, 80, 0.7);
+}
+.send:active:not(:disabled) {
+  transform: none;
 }
 .send:disabled {
   opacity: 0.55;
@@ -1526,6 +1553,10 @@ legend {
   padding: 13px 22px;
   font-weight: 700;
   font-size: 15px;
+  transition: background-color 0.15s ease;
+}
+.back:hover {
+  background: var(--secondary);
 }
 .again {
   font-family: inherit;
@@ -1537,6 +1568,25 @@ legend {
   font-weight: 700;
   font-size: 15px;
   color: var(--foreground);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.again:hover {
+  background: var(--muted);
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .types button,
+  .send,
+  .back,
+  .again {
+    transition: none;
+  }
+  .types button:hover:not(.on),
+  .send:hover:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* Beside the form */

@@ -21,7 +21,7 @@ const how = [
   {
     art: art('heritage'),
     lead: 'I find every listing myself',
-    rest: ' on the organiser\'s own website or an official tourism board, and link you straight there. Each one shows where I found it and when I last checked.',
+    rest: " on the organiser's own website or an official tourism board, and link you straight there. Each one shows where I found it and when I last checked.",
   },
   {
     art: art('lights'),
@@ -30,12 +30,12 @@ const how = [
   },
   {
     art: art('seasonal'),
-    lead: 'If a date isn\'t confirmed, I\'ll say so',
+    lead: "If a date isn't confirmed, I'll say so",
     rest: ' rather than guess, and I check again as it gets closer. Times are always local to the venue.',
   },
   {
     art: art('street'),
-    lead: 'I don\'t sell tickets or speak for organisers.',
+    lead: "I don't sell tickets or speak for organisers.",
     rest: ' Not now anyway. For tickets and the latest details, the official site is always the place to go.',
   },
 ];
@@ -326,6 +326,9 @@ const places = [
     font-weight: 700;
     text-decoration: none;
   }
+  .privacy a:hover {
+    text-decoration: underline;
+  }
   .started p {
     margin: 0;
     font-size: 17px;
@@ -353,6 +356,9 @@ const places = [
     font-weight: 700;
     text-decoration: none;
     font-size: 15px;
+  }
+  .next:hover {
+    text-decoration: underline;
   }
   .yours {
     padding-bottom: 64px;
@@ -385,6 +391,14 @@ const places = [
   .actions a {
     text-decoration: none;
     border-radius: 999px;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .actions a:active {
+    transform: none;
   }
   .primary {
     background: var(--primary);
@@ -393,6 +407,10 @@ const places = [
     font-weight: 700;
     font-size: 15px;
   }
+  .primary:hover {
+    background: #f29a5e;
+    transform: translateY(-1px);
+  }
   .ghost {
     border: 1px solid #7ea7a8;
     color: var(--inverse-foreground);
@@ -400,11 +418,20 @@ const places = [
     font-weight: 600;
     font-size: 15px;
   }
+  .ghost:hover {
+    background: rgba(255, 254, 252, 0.12);
+    border-color: var(--inverse-foreground);
+    transform: translateY(-1px);
+  }
   .plain {
     color: var(--secondary-light);
     font-weight: 600;
     font-size: 14px;
     padding: 6px 8px;
+  }
+  .actions .plain:hover {
+    color: var(--inverse-foreground);
+    text-decoration: underline;
   }
   .mail {
     font-size: 15px;
@@ -414,6 +441,18 @@ const places = [
     color: var(--primary-light);
     font-weight: 700;
     text-decoration: none;
+  }
+  .mail a:hover {
+    text-decoration: underline;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .actions a {
+      transition: none;
+    }
+    .primary:hover,
+    .ghost:hover {
+      transform: none;
+    }
   }
   .sign {
     padding-bottom: 80px;
