@@ -224,7 +224,7 @@ Stories marked **(L)** are needed to launch. The others are v1 but could ship in
 - Settings: team, categories, re-check rules, publishing, saved replies, organiser reports, email test, Search Console
 - Search Console weekly import into search_terms (can follow launch)
 - IndexNow ping on publish and on changes **(L)**
-- Nightly clean-up: early-access details deleted 30 days after unsubscribe; message retention job **(L)**
+- Nightly clean-up: early-access details deleted within 2 working days of unsubscribing; message retention job **(L)**
 
 **Angie**
 - Verify the domain in Google Search Console, Bing Webmaster Tools and Naver Search Advisor

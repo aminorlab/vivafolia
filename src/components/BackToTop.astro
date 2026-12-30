@@ -1,0 +1,96 @@
+---
+// A round button in the bottom corner that scrolls back to the top. It fades in only on a long page
+// (longer than two screens) and only once the visitor has scrolled down a screen; until then it is hidden
+// from sight and from the keyboard.
+---
+
+<button type="button" class="to-top" aria-label="Back to top" hidden>
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path
+      d="m5 14 7-7 7 7M12 7.5V20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    ></path>
+  </svg>
+</button>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 40;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease,
+      background-color 0.15s ease;
+  }
+  .to-top[hidden] {
+    display: none;
+  }
+  .to-top.show {
+    opacity: 1;
+    transform: none;
+  }
+  .to-top:hover {
+    background: var(--muted-foreground);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .to-top {
+      transition: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .to-top {
+      right: 14px;
+      bottom: 14px;
+    }
+  }
+</style>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.to-top');
+  if (button) {
+    let shown = false;
+    let hideTimer = 0;
+    const update = () => {
+      const screen = window.innerHeight;
+      const want = document.documentElement.scrollHeight > screen * 2 && window.scrollY > screen;
+      if (want === shown) return;
+      shown = want;
+      window.clearTimeout(hideTimer);
+      if (want) {
+        button.hidden = false;
+        requestAnimationFrame(() => requestAnimationFrame(() => button.classList.add('show')));
+      } else {
+        button.classList.remove('show');
+        hideTimer = window.setTimeout(() => {
+          if (!shown) button.hidden = true;
+        }, 300);
+      }
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    button.addEventListener('click', () => {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    });
+  }
+</script>

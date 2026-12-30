@@ -1,7 +1,7 @@
 ---
 // A listing in the Country page's list: the same row as the listing page's, with its facts and the
 // official link. `hidden` is set by the server for the first render; the filter island toggles it later.
-import { displayName, whenShort } from '../lib/listing-view';
+import { datesOf, spotOf } from '../lib/landing-view';
 import { appleMapLink, mapLink } from '../lib/maps';
 import { formatDateLong } from '../lib/format';
 import type { Category, PublicListing } from '../lib/types';
@@ -23,12 +23,10 @@ const tileMonth = l.start_date
     ? MONTHS[l.month_hint - 1]
     : '';
 const tileDay = l.start_date ? String(Number(l.start_date.slice(8, 10))) : 'TBA';
-const where = l.location_scope === 'country' ? `Across ${l.country_name}` : l.venue_name;
 const map = mapLink(l);
 const apple = appleMapLink(l);
-const tags = [l.kind === 'festival' ? 'Festival' : 'Event', l.type_label]
-  .filter(Boolean)
-  .join(' · ');
+// The type ("Light show"), coloured by kind, as on the landing page; the kind's own word only when there is no type.
+const typeLabel = l.type_label || (l.kind === 'festival' ? 'Festival' : 'Event');
 const notice =
   l.change_status === 'postponed'
     ? 'Postponed'
@@ -38,7 +36,10 @@ const notice =
 ---
 
 <li class="card" data-card data-id={l.id} data-impression={l.id} hidden={hidden}>
-  <div class="tile">
+  <div
+    class="tile"
+    style={category ? `background: ${category.bg}; color: ${category.ink}` : undefined}
+  >
     {category && (
       <span class="art" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="76" height="76" set:html={category.svg} />
@@ -51,23 +52,25 @@ const notice =
   </div>
   <div class="body">
     <p class="tags">
-      {tags}
+      <span class:list={['type', l.kind]}>{typeLabel}</span>
       {notice && <span class="notice">{notice}</span>}
     </p>
-    <h3>
-      <a href={l.path}>{displayName(l)}</a>
+    <h3 class="name">
+      <a href={l.path}>{l.name}</a>
+      {during && <span class="part">During {during}</span>}
     </h3>
-    {during && <p class="during">During {during}</p>}
     <p class="line">{l.one_line}</p>
     <p class="facts">
-      <span>{whenShort(l)}</span>
-      <span>{where}</span>
-      {map && (
-        <a class="map" href={map} data-apple-href={apple} target="_blank" rel="noopener">
-          Map ↗
-        </a>
-      )}
-      <span>{l.cost_text}</span>
+      <span>{datesOf(l)}</span>
+      <span class="where">
+        {spotOf(l)}{' '}
+        {map && (
+          <a class="map" href={map} data-apple-href={apple} target="_blank" rel="noopener">
+            Map ↗
+          </a>
+        )}
+      </span>
+      <span class="cost">{l.cost_text}</span>
     </p>
   </div>
   <div class="aside">
@@ -84,10 +87,9 @@ const notice =
 
 <style>
   .card {
-    list-style: none;
     display: flex;
     gap: 20px;
-    align-items: flex-start;
+    align-items: center;
     border-bottom: 1px solid var(--border);
     padding: 16px 0;
   }
@@ -101,7 +103,7 @@ const notice =
     height: 76px;
     flex: none;
     border-radius: 18px;
-    background: var(--inverse); /* always dark, so the light date reads on every category */
+    background: var(--inverse); /* a listing with no category */
     color: var(--inverse-foreground);
     display: flex;
     flex-direction: column;
@@ -129,10 +131,12 @@ const notice =
     font-size: 20px;
   }
   .month {
-    margin-top: -3px;
-    font-size: 14px;
-    font-weight: 600;
     min-height: 1em;
+    margin-top: -2px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
   .body {
     flex: 1;
@@ -145,34 +149,47 @@ const notice =
     margin: 0;
   }
   .tags {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+  }
+  .type {
+    letter-spacing: 0.12em;
     text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+  .type.festival {
     color: var(--accent-text);
   }
   .notice {
-    margin-left: 8px;
+    color: var(--accent-text);
     background: var(--accent-tint);
     border-radius: var(--radius-pill);
     padding: 2px 8px;
   }
-  h3 {
+  .name {
     margin: 0;
     font-family: var(--font-display);
     font-weight: 600;
     font-size: 20px;
     line-height: 1.2;
   }
-  h3 a {
+  .name a {
     text-decoration: none;
   }
-  h3 a:hover {
+  .name a:hover {
     text-decoration: underline;
   }
-  .during {
-    font-size: 14px;
-    color: var(--secondary);
+  .part {
+    background: var(--accent-tint);
+    color: var(--accent-ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: var(--font-body);
+    font-size: 12px;
     font-weight: 600;
   }
   .line {
@@ -184,11 +201,16 @@ const notice =
     flex-wrap: wrap;
     gap: 2px 14px;
     font-size: 14px;
+  }
+  .facts .where {
     color: var(--muted-foreground);
+  }
+  .facts .cost {
+    font-weight: 600;
   }
   .map {
     color: var(--secondary);
-    font-weight: 700;
+    font-weight: 600;
     text-decoration: none;
   }
   .aside {
@@ -202,7 +224,7 @@ const notice =
   }
   .official {
     border: 1px solid var(--secondary);
-    color: var(--foreground);
+    color: var(--muted-foreground);
     background: transparent;
     border-radius: var(--radius-pill);
     padding: 6px 16px;

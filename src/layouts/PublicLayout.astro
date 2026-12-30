@@ -14,6 +14,7 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import BackToTop from '../components/BackToTop.astro';
 import { jsonLdScript, shareImage } from '../lib/seo';
 import type { PickerState } from '../lib/landing-view';
 
@@ -91,6 +92,7 @@ const shareAlt = image ? imageAlt : 'Vivafolia: festivals and events wherever yo
       <slot />
     </main>
     <SiteFooter />
+    <BackToTop />
   </body>
   <script>
     import '../stats/client';

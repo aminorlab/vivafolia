@@ -11,7 +11,7 @@ test.describe('List your event', () => {
       'Three steps.',
       'Wherever they look',
       'In the works.',
-      'See who’s coming.',
+      "See who's coming.",
       'Ready when you are.',
     ]);
     await expect(page.getByRole('link', { name: 'Suggest your event' }).first()).toHaveAttribute(
@@ -33,13 +33,13 @@ test.describe('List your event', () => {
     await expect(page.locator('#works')).toHaveCount(1);
   });
 
-  test('"I’d use this" picks are counted, shown, and carried into early access', async ({
+  test('"I\'d use this" picks are counted, shown, and carried into early access', async ({
     page,
   }) => {
     await page.goto('/list-your-event');
     const early = page.getByRole('link', { name: /Get early access/ });
     await expect(early).toHaveAttribute('href', '/contact?type=early');
-    await expect(page.getByText('Pick what you’d use, then get early access.')).toBeVisible();
+    await expect(page.getByText("Pick what you'd use, then get early access.")).toBeVisible();
     await expect(page.getByRole('button', { name: 'Count me in' })).toHaveCount(0);
 
     await page.locator('button[data-want="self"]:visible').click();

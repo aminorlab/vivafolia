@@ -154,18 +154,6 @@ test.describe('Header destination picker', () => {
     await expect(pill(page)).toContainText('All destinations');
   });
 
-  test('the Categories link opens the what panel on the landing page', async ({
-    page,
-    viewport,
-  }) => {
-    await page.goto('/singapore');
-    if ((viewport?.width ?? 0) <= 760) await page.locator('.menu summary').click();
-    await page.locator('.site-header a', { hasText: 'Categories' }).locator('visible=true').click();
-    await expect(page).toHaveURL(/#categories$/);
-    await ready(page);
-    await expect(page.locator('#panel-what')).toBeVisible();
-  });
-
   test('on phones the links live in a Menu', async ({ page, viewport }) => {
     test.skip((viewport?.width ?? 0) > 760, 'desktop shows the links in the header');
     await page.goto('/');
@@ -183,7 +171,7 @@ test.describe('Header destination picker', () => {
   }) => {
     test.skip((viewport?.width ?? 0) <= 760, 'phones use the Menu');
     await page.goto('/');
-    for (const name of ['Categories', 'About', 'For organisers']) {
+    for (const name of ['About', 'For organisers']) {
       await expect(page.locator('.site-header .links').getByRole('link', { name })).toBeVisible();
     }
     await expect(page.locator('.site-header .suggest')).toHaveAttribute(

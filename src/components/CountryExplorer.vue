@@ -311,15 +311,17 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: flex-end;
+  align-items: baseline;
   justify-content: space-between;
   margin-top: 36px;
+  border-bottom: 2px solid var(--foreground);
+  padding-bottom: 8px;
 }
 .count {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 22px;
+  font-weight: 500;
+  font-size: 24px;
 }
 .desc {
   margin: 0;
@@ -338,12 +340,14 @@ h2 {
 }
 .switch {
   display: inline-flex;
-  border: 1px solid var(--border);
+  background: var(--muted);
   border-radius: var(--radius-pill);
-  overflow: hidden;
+  padding: 4px;
+  flex: none;
 }
 .switch a {
-  padding: 8px 16px;
+  padding: 7px 16px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   font-weight: 600;
   font-size: 14px;

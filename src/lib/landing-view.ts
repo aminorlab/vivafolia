@@ -27,6 +27,7 @@ export interface LandingRow extends Meta {
   name: string;
   type: string; // 'Lantern festival'
   festival: string | null; // the festival this event is during
+  image: string | null; // the listing's uploaded photo (R2 key), if it has one
   oneLine: string;
   official: string; // the organiser's own page
   cost: string; // 'Free', 'Ticketed', 'See official site'
@@ -126,6 +127,7 @@ export function rowOf(
     name: displayName(l),
     type: l.type_label,
     festival: l.festival_id,
+    image: l.image_key,
     oneLine: l.one_line,
     official: l.official_url,
     cost: l.cost_text,

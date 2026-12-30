@@ -53,56 +53,56 @@ const problem = ref('');
 // ── Copy, per form (prototype) ─────────────────────────────────────────────────────────────────────────────────────
 const domain = computed(() => strip.value?.domain ?? '');
 const copy = computed(() => {
-  const site = domain.value || 'the official site’s domain';
+  const site = domain.value || "the official site's domain";
   return {
     suggest: {
       title: 'Suggest an event',
       intro:
-        'Know a festival or event travellers would love? Tell me where to find it, and I’ll check it and write it up.',
+        "Know a festival or event travellers would love? Tell me where to find it, and I'll check it and write it up.",
       send: 'Send suggestion',
       steps: [
         'I check the official page, and write a short listing in my own words.',
         'If it fits (a public event in a country we cover), it goes live, usually within a week.',
-        'If you left your email, I’ll tell you when it’s listed.',
+        "If you left your email, I'll tell you when it's listed.",
       ],
-      sentTitle: 'Thanks! I’ll take a look.',
+      sentTitle: "Thanks! I'll take a look.",
       sentText:
-        'I check every suggestion against its official page before it goes on the site. If you left your email, I’ll let you know when it’s live.',
+        "I check every suggestion against its official page before it goes on the site. If you left your email, I'll let you know when it's live.",
       again: 'Suggest another',
     },
     correct: {
       title: 'Fix a listing',
       intro:
-        'Spotted something out of date? Tell me what’s wrong and where you saw the right details.',
+        "Spotted something out of date? Tell me what's wrong and where you saw the right details.",
       send: 'Send correction',
       steps: [
         'I check your change against an official source.',
-        'I update the listing and its “checked” date, usually within a few days.',
-        'If you left your email, I’ll tell you when it’s fixed.',
+        'I update the listing and its "checked" date, usually within a few days.',
+        "If you left your email, I'll tell you when it's fixed.",
       ],
       sentTitle: 'Thanks for the fix.',
       sentText:
-        'I’ll check it against an official source, usually within a few days. Once it’s done, the listing shows the new “checked” date.',
+        'I\'ll check it against an official source, usually within a few days. Once it\'s done, the listing shows the new "checked" date.',
       again: 'Fix something else',
     },
     claim: {
       title: 'Claim this listing',
       intro:
-        'Organise this festival or event? Claim it to confirm the details and see who’s looking.',
+        "Organise this festival or event? Claim it for free. I'll check you're with the event, usually within 2 working days.",
       send: 'Send claim',
       steps: [
-        'I confirm it’s you: an email at the official site’s domain makes this quick. Otherwise I’ll ask for proof.',
-        'Once approved, the listing shows “Details confirmed by the organiser”.',
+        "I confirm it's you: an email at the official site's domain makes this quick. Otherwise I'll ask for proof.",
+        'Once approved, the listing shows "Details confirmed by the organiser".',
         'Your first report arrives at the start of next month.',
       ],
       sentTitle: 'Claim received.',
-      sentText: `I’ll confirm it’s you and reply by email within 2 working days. If your email isn’t at ${site}, I may ask for proof that you work on the festival.`,
+      sentText: `I'll confirm it's you and reply by email within 2 working days. If your email isn't at ${site}, I may ask for proof that you work on the festival.`,
       again: 'Done',
     },
     remove: {
       title: 'Remove a listing',
       intro:
-        'If this listing shouldn’t be on Vivafolia, tell me why. I’ll handle it within 2 working days.',
+        "If this listing shouldn't be on Vivafolia, tell me why. I'll handle it within 2 working days.",
       send: 'Send request',
       steps: [
         'I read your request and check the listing.',
@@ -111,21 +111,21 @@ const copy = computed(() => {
       ],
       sentTitle: 'Request received.',
       sentText:
-        'I’ll look at it and reply by email within 2 working days. If it needs to come off, it will be gone before then.',
+        "I'll look at it and reply by email within 2 working days. If it needs to come off, it will be gone before then.",
       again: 'Done',
     },
     early: {
       title: 'Get early access',
-      intro: 'Tell me which organiser tools you’d use, and you’ll be first to try them.',
+      intro: "Tell me which organiser tools you'd use, and you'll be first to try them.",
       send: 'Join the early list',
       steps: [
         'Your picks go straight into what I build first.',
-        'When something’s ready to try, you hear first, by email.',
+        "When something's ready to try, you hear first, by email.",
         'Only emails about organiser tools. Unsubscribe any time.',
       ],
-      sentTitle: 'You’re on the list.',
+      sentTitle: "You're on the list.",
       sentText:
-        'Thanks for telling me what you’d use. I’ll email you as soon as there’s something to try, and nothing else.',
+        "Thanks for telling me what you'd use. I'll email you as soon as there's something to try.",
       again: 'Done',
     },
   }[type.value];
@@ -134,12 +134,12 @@ const copy = computed(() => {
 const privNote = computed(() =>
   type.value === 'early'
     ? 'Only used to email you about organiser tools. Never shared.'
-    : 'Your details are only used to handle this message. They’re never shared or added to a mailing list.',
+    : "Your details are only used to handle this message. They're never shared or added to a mailing list.",
 );
 const claimHint = computed(() =>
   domain.value
-    ? `An address at ${domain.value} (the official site) is quickest to confirm.`
-    : 'An address at the official site’s domain is quickest to confirm.',
+    ? `An address with domain ${domain.value} (the official site) is quickest to confirm.`
+    : "An address at the official site's domain is quickest to confirm.",
 );
 const moreHint = computed(() =>
   v.why === 'other'
@@ -329,12 +329,12 @@ async function send(e?: Event) {
       document.getElementById('sent')?.focus();
     } else {
       problem.value =
-        body.error ?? 'That didn’t go through. Please try again, or write to hello@vivafolia.com.';
+        body.error ?? "That didn't go through. Please try again, or write to hello@vivafolia.com.";
       if (widgetId) browser().turnstile?.reset(widgetId);
       token.value = '';
     }
   } catch {
-    problem.value = 'I couldn’t reach the site. Check your connection and try again.';
+    problem.value = "I couldn't reach the site. Check your connection and try again.";
   } finally {
     sending.value = false;
   }
@@ -373,7 +373,6 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
         @click="choose(t.id)"
       >
         <b>{{ t.label }}</b>
-        <span>{{ t.sub }}</span>
       </button>
     </div>
 
@@ -384,6 +383,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
             <h2 id="form-h">{{ copy.title }}</h2>
             <p>{{ copy.intro }}</p>
           </div>
+          <p class="req-note"><span class="req" aria-hidden="true">*</span> Required</p>
 
           <div v-if="errList.length" id="summary" class="summary" role="alert" tabindex="-1">
             <b>
@@ -427,7 +427,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                 id="listing"
                 v-model="query"
                 label="Which listing is it about?"
-                hint="Type part of its name or the city, then pick it from the list."
+                hint=""
                 placeholder="e.g. Sapporo Snow Festival"
                 :error="shown.listing"
               />
@@ -460,7 +460,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               v-model="v.url"
               type="url"
               label="Link to its official page"
-              hint="The organiser’s own page, not a blog, ticket site or social post. I check every fact there and write the listing myself."
+              hint="Can be a website or a social media page, where the latest information appears."
               placeholder="https://"
               :error="shown.url"
             />
@@ -476,7 +476,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               id="countryOther"
               v-model="v.countryOther"
               label="Which country?"
-              hint="Vivafolia isn’t live there yet, but suggestions help me decide where to go next."
+              hint="Vivafolia isn't live there yet, but suggestions help me decide where to go next."
               :error="shown.countryOther"
             />
             <div class="two">
@@ -503,12 +503,12 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               label="Is it your event?"
               optional
               :options="[
-                ['no', 'No, I’m a traveller'],
+                ['no', 'No, I\'m a traveller'],
                 ['yes', 'Yes, I organise it'],
               ]"
             />
             <p v-if="v.org === 'yes'" class="note">
-              Thanks! Once it’s live, you can claim it and ask for a report of how many travellers
+              Thanks! Once it's live, you can claim it and ask for a report of how many travellers
               see it.
             </p>
             <ContactField
@@ -538,7 +538,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                   label="Email"
                   optional
                   autocomplete="email"
-                  hint="Only if you’d like to hear when it’s listed."
+                  hint="Only if you'd like to hear when it's listed."
                   :error="shown.email"
                 />
               </div>
@@ -551,7 +551,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               id="wrong"
               v-model="v.wrong"
               multiple
-              label="What’s wrong?"
+              label="What's wrong?"
               hint="Pick all that apply."
               :options="WRONG_OPTIONS.map((w) => [w, w] as const)"
               :error="shown.wrong"
@@ -592,7 +592,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                   label="Email"
                   optional
                   autocomplete="email"
-                  hint="Only if you’d like to know when it’s fixed."
+                  hint="Only if you'd like to know when it's fixed."
                   :error="shown.email"
                 />
               </div>
@@ -603,7 +603,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
           <template v-else-if="type === 'claim'">
             <div class="gives">
               <div>
-                <b>“Details confirmed by the organiser”</b>
+                <b>"Details confirmed by the organiser"</b>
                 <span>shown on the listing</span>
               </div>
               <div>
@@ -615,9 +615,6 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                 <span>your messages jump the queue</span>
               </div>
             </div>
-            <p class="small">
-              Claiming is free. I’ll check you’re with the event, usually within 2 working days.
-            </p>
             <div class="two">
               <ContactField
                 id="pname"
@@ -646,10 +643,10 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
             <ContactField
               id="more"
               v-model="v.more"
-              label="Anything you’d like to add?"
+              label="Anything you'd like to add?"
               optional
               :rows="4"
-              placeholder="e.g. we can send photos you’re welcome to use"
+              placeholder="e.g. we can send photos you're welcome to use"
               :error="shown.more"
             />
             <div id="f-consent" class="tick">
@@ -674,7 +671,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                     <path d="M5 12l5 5L20 7" />
                   </svg>
                 </span>
-                <span>I work for this festival or event, or I’m allowed to speak for it.</span>
+                <span>I work for this festival or event, or I'm allowed to speak for it.</span>
               </button>
               <span v-if="shown.consent" id="e-consent" class="err">
                 <svg
@@ -697,9 +694,8 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
           <!-- Remove -->
           <template v-else-if="type === 'remove'">
             <p class="small">
-              If a detail is just wrong or out of date, a
-              <button type="button" class="linkish" @click="goCorrect">correction</button> is
-              quicker.
+              If a detail is just wrong or out of date, submit a
+              <button type="button" class="linkish" @click="goCorrect">correction</button>.
             </p>
             <div
               id="f-why"
@@ -708,7 +704,9 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               aria-labelledby="l-why"
               aria-describedby="e-why"
             >
-              <span id="l-why" class="lab">Why should it come off?</span>
+              <span id="l-why" class="lab"
+                >Why should it come off?<span class="req" aria-hidden="true">*</span></span
+              >
               <button
                 v-for="o in WHY_OPTIONS"
                 :key="o.id"
@@ -721,7 +719,6 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                 <span class="dot" aria-hidden="true"></span>
                 <span class="txt">
                   <b>{{ o.label }}</b>
-                  <span>{{ o.sub }}</span>
                 </span>
               </button>
               <span v-if="shown.why" id="e-why" class="err">
@@ -766,7 +763,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                   type="email"
                   label="Email"
                   autocomplete="email"
-                  hint="I’ll reply here within 2 working days."
+                  hint="I'll reply here within 2 working days."
                   :error="shown.email"
                 />
               </div>
@@ -788,7 +785,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                 </svg>
               </span>
               <span
-                >None of these are ready yet, and plans may change. Picks help me decide what to
+                >None of these are ready yet, and plans may change. Your choices help me decide what to
                 build first.</span
               >
             </div>
@@ -797,7 +794,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               v-model="v.feats"
               multiple
               label="What would you use?"
-              hint="Pick all that apply."
+              hint="Select all that apply."
               :options="FEATURE_OPTIONS.map((f) => [f, f] as const)"
               :error="shown.feats"
             />
@@ -807,7 +804,6 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               type="email"
               label="Email"
               autocomplete="email"
-              hint="Where I’ll send early access."
               :error="shown.email"
             />
             <div class="two">
@@ -831,7 +827,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
             <ContactField
               id="idea"
               v-model="v.idea"
-              label="Anything you’d love to see?"
+              label="Anything you'd love to see?"
               optional
               :rows="4"
               placeholder="e.g. let me add photos myself, or show which events are wheelchair accessible"
@@ -860,7 +856,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
                   </svg>
                 </span>
                 <span
-                  >Email me about organiser tools: early access and updates on what I picked. I can
+                  >Email me about organiser tools: early access and updates on what I chose. I can
                   unsubscribe any time.</span
                 >
               </button>
@@ -886,11 +882,11 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
             <div class="check">
               <div v-if="siteKey" ref="widgetBox" class="widget"></div>
               <p v-if="!siteKey" class="problem" role="status">
-                Sending is switched off for now: the spam check isn’t set up yet. You can write to
+                Sending is switched off for now: the spam check isn't set up yet. You can write to
                 <a href="mailto:hello@vivafolia.com">hello@vivafolia.com</a> instead.
               </p>
               <p v-else-if="checkState === 'failed'" class="problem" role="status">
-                The spam check didn’t load. Reload the page, or write to
+                The spam check didn't load. Reload the page, or write to
                 <a href="mailto:hello@vivafolia.com">hello@vivafolia.com</a>.
               </p>
             </div>
@@ -899,7 +895,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
               <button type="submit" class="send" :disabled="sendDisabled">
                 {{ sending ? 'Sending…' : copy.send }}
               </button>
-              <span class="priv">{{ privNote }} <a href="/privacy">Privacy</a></span>
+              <span class="priv">{{ privNote }} <a href="/privacy">Privacy Policy</a></span>
             </div>
           </div>
         </form>
@@ -940,16 +936,6 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
             </li>
           </ol>
         </div>
-        <div class="angie">
-          <span class="a" aria-hidden="true">A</span>
-          <span class="said">
-            <span
-              >I read every message myself, and I check everything against an official source before
-              it goes on the site.</span
-            >
-            <span class="by">Angie, Vivafolia</span>
-          </span>
-        </div>
         <p class="mail">
           Prefer email? Write to <a href="mailto:hello@vivafolia.com">hello@vivafolia.com</a>.
           Organisers can also <a href="/list-your-event">list an event</a>.
@@ -963,7 +949,7 @@ const sendDisabled = computed(() => sending.value || !props.siteKey);
 .wrap {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 44px 24px 72px;
+  padding: 64px 24px 80px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -1027,11 +1013,6 @@ a {
   font-size: 16px;
   font-weight: 700;
 }
-.types span {
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--muted-foreground);
-}
 @media (max-width: 1100px) {
   .types {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1086,6 +1067,15 @@ a {
   font-weight: 600;
   font-size: 30px;
   letter-spacing: -0.015em;
+}
+.req {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.req-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
 .title p {
   margin: 0;
@@ -1412,10 +1402,6 @@ legend {
 .txt b {
   font-weight: 700;
 }
-.txt span {
-  font-size: 14px;
-  color: var(--muted-foreground);
-}
 
 /* Early access */
 .dark {
@@ -1601,37 +1587,6 @@ aside {
   place-items: center;
   font-size: 13px;
   font-weight: 700;
-}
-.angie {
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 22px 24px;
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-}
-.a {
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--secondary), var(--primary));
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 20px;
-}
-.said {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 15px;
-  line-height: 1.6;
-}
-.by {
-  font-size: 14px;
-  color: var(--muted-foreground);
 }
 .mail {
   margin: 0;

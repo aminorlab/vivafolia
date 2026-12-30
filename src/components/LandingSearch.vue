@@ -79,6 +79,11 @@ const pickedFestival = computed(() => props.rows.find((r) => r.id === picks.fest
 const during = (id: string) => eventsDuring(props.rows, id);
 const festivalName = (id: string) => props.rows.find((r) => r.id === id)?.title ?? '';
 const isApple = ref(false);
+// A festival card's photo, if one was uploaded: laid under a dark wash so the white text stays readable.
+const festPhoto = (key: string | null) =>
+  key && /^[a-z0-9/-]+\.webp$/.test(key)
+    ? `background-image: linear-gradient(rgba(36, 75, 80, 0.6), rgba(36, 75, 80, 0.88)), url(/img/${key}); background-size: cover; background-position: center`
+    : undefined;
 
 // A mouse wheel only turns up and down, so over the festivals row it scrolls the row sideways. At either end it
 // lets go, so the page keeps scrolling and the visitor is never stuck on the row.
@@ -662,6 +667,7 @@ onBeforeUnmount(() => {
           <a
             class="fest"
             :class="{ sel: picks.festival === f.id }"
+            :style="festPhoto(f.image)"
             :href="href({ festival: picks.festival === f.id ? null : f.id })"
             :aria-current="picks.festival === f.id"
             @click="toggleFestival(f.id, $event)"
@@ -671,10 +677,8 @@ onBeforeUnmount(() => {
             >
             <b>{{ f.title }}</b>
             <span class="fest-when">{{ f.dates }}</span>
-            <span class="fest-during" :class="{ none: !during(f.id) }">{{
-              during(f.id)
-                ? `${plural(during(f.id), 'event', 'events')} listed during it →`
-                : 'No events listed during it yet'
+            <span v-if="during(f.id)" class="fest-during">{{
+              `${plural(during(f.id), 'event', 'events')} listed during it →`
             }}</span>
           </a>
         </li>
@@ -1112,10 +1116,10 @@ onBeforeUnmount(() => {
 }
 .card {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: center;
   border-bottom: 1px solid var(--border);
-  padding: 24px 0;
+  padding: 16px 0;
 }
 .body {
   flex: 1;
@@ -1138,33 +1142,29 @@ onBeforeUnmount(() => {
 .tags .type {
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--secondary-ink, #244b50);
+  color: var(--muted-foreground);
 }
 .tags .type.festival {
-  color: #a84b3a;
+  color: var(--accent-text);
 }
 .tags .country {
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #244b50;
+  color: var(--muted-foreground);
 }
 .tags .notice {
   margin-left: 0;
 }
 .name {
-  margin: 0;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 26px;
-  line-height: 1.15;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 1.2;
 }
 .part {
-  background: #fae8e2;
-  color: #a95041;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
   border-radius: 999px;
   padding: 4px 10px;
   font-family: var(--font-body);
@@ -1178,18 +1178,17 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 .line {
-  color: #244b50;
-  font-size: 16px;
-  line-height: 1.5;
+  color: var(--muted-foreground);
+  font-size: 14px;
 }
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
+  gap: 2px 14px;
   font-size: 14px;
 }
 .facts .where {
-  color: #244b50;
+  color: var(--muted-foreground);
 }
 .facts .cost {
   font-weight: 600;
@@ -1210,10 +1209,10 @@ onBeforeUnmount(() => {
 }
 .official {
   border: 1px solid var(--secondary);
-  color: #244b50;
+  color: var(--muted-foreground);
   background: transparent;
   border-radius: var(--radius-pill);
-  padding: 11px 18px;
+  padding: 6px 16px;
   font-weight: 600;
   font-size: 14px;
   text-decoration: none;
@@ -1225,17 +1224,17 @@ onBeforeUnmount(() => {
 .source {
   margin: 0;
   font-size: 12px;
-  color: #244b50;
+  color: var(--muted-foreground);
   text-align: right;
   overflow-wrap: anywhere;
 }
 .tile {
   position: relative;
   overflow: hidden;
-  width: 84px;
-  height: 84px;
+  width: 76px;
+  height: 76px;
   flex: none;
-  border-radius: 22px;
+  border-radius: 18px;
   background: var(--inverse); /* a listing with no category */
   color: var(--inverse-foreground);
   display: flex;
@@ -1264,12 +1263,12 @@ onBeforeUnmount(() => {
   font-size: 20px;
 }
 .month {
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: .14em;
   text-transform: uppercase;
   min-height: 1em;
+  margin-top: -2px;
+  font-size: 12px;
+  font-weight: 700;
 }
 b {
   font-weight: 700;
@@ -1327,7 +1326,7 @@ b {
 .section-hint {
   margin: 0 0 0 auto;
   font-size: 14px;
-  color: #244b50;
+  color: var(--muted-foreground);
 }
 .section-head p {
   margin: 0;
@@ -1399,7 +1398,7 @@ b {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: #f3ba96;
+  color: var(--primary-light);
 }
 .fest b {
   font-family: var(--font-display);
@@ -1409,7 +1408,7 @@ b {
 }
 .fest-when {
   font-size: 13px;
-  color: #d4e1e0;
+  color: var(--secondary-light);
 }
 .fest-during {
   margin-top: auto;
@@ -1418,7 +1417,7 @@ b {
 }
 .fest-during.none {
   font-weight: 400;
-  color: #d4e1e0;
+  color: var(--secondary-light);
 }
 .fest.all {
   justify-content: center;

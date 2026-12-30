@@ -55,7 +55,7 @@ The wordmark "Vivafolia" in Bricolage Grotesque 800 (outlined, so no font is nee
 - **Destination row** (landing page, only while the place is "anywhere"): label "OR START WITH A DESTINATION", then region names in small Deep Teal text, each followed by white outlined pills (pin, country name, count). One line that scrolls sideways; it never wraps.
 - **Month groups** (landing and Country page): heading in display type 22px semibold with a small count beside it, then the listing rows. Under the list on the landing page: a dark "Show 20 more" pill and "Showing 30 of 100".
 - **Festival row cap:** at most 10 festival cards, then a dashed "See all N festivals" card.
-- **Site header:** logo, destination picker, links (Categories, About, For organisers) and an outlined "Suggest an event". On phones (760px and below) the links and button move into a **Menu** (round outlined button with three lines, a `<details>` element so it works without JavaScript) that opens a white panel with the links and a dark "Suggest an event" pill; the picker sits beside the logo, or under it when the place name is long.
+- **Site header:** logo, destination picker, links (About, For organisers) and an outlined "Suggest an event". On phones (760px and below) the links and button move into a **Menu** (round outlined button with three lines, a `<details>` element so it works without JavaScript) that opens a white panel with the links and a dark "Suggest an event" pill; the picker sits beside the logo, or under it when the place name is long.
 - **Destination picker:** pin + current place + chevron in a Warm Sand pill; opens a white panel with search, "All destinations", countries grouped by region with counts.
 - **Suggestions:** icon square (pin = city, map = region, globe = country), name, "City · Hokkaido, Japan", count.
 - **Listing row:** 84px **date tile** in its category colour, with the category drawing faint behind the date (35% opacity), then type label, name, optional "During…" tag, one-line description, facts (when · where with a teal "Map ↗" link · cost), and on the right an outlined "Official site ↗" with "From source · checked date".
@@ -148,8 +148,7 @@ Sample: "List your event". A launch-page look for the whole page, in Angie's voi
 
 ## Privacy and Terms
 - Breadcrumb, H1, one-line intro, "Last updated". Two columns: a sticky "On this page" list (240px) and the text (up to 720px); on phones the list sits above the text.
-- A pale teal **"The short version"** box with ticks first, then sections with 24px headings, then a Warm Sand "Questions?" box.
-- On the boards only, a terracotta-tint note says it's a draft, and the wording that needs a decision is highlighted.
+- Sections with 24px headings, then a Warm Sand "Questions?" box. (There is no "short version" box and no draft note.)
 
 ## 404 and Coming soon
 - **404:** eyebrow "Page not found · 404", H1 "This one's *not here.*", a line on why, See what's on / Report a broken link, three date tiles spelling 4·0·4 (PAGE NOT FOUND), then the country tiles.

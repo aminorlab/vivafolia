@@ -284,9 +284,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300');
                   category={categories.get(l.category_id ?? '') ?? null}
                   source={sources.get(l.id) ?? null}
                   during={
-                    l.festival_id && byId.get(l.festival_id)
-                      ? displayName(byId.get(l.festival_id)!)
-                      : null
+                    l.festival_id && byId.get(l.festival_id) ? byId.get(l.festival_id)!.name : null
                   }
                   hidden={!visibleIds.has(l.id)}
                 />

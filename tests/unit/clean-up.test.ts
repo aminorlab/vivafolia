@@ -39,17 +39,17 @@ const count = async () =>
   (await env.DB.prepare('SELECT COUNT(*) AS n FROM submissions').first<{ n: number }>())!.n;
 
 describe('the numbers', () => {
-  it('are 30 days and 24 months, as Privacy says', () => {
-    expect(RETENTION).toEqual({ unsubscribeDays: 30, messageMonths: 24 });
-    expect(monthsBefore(new Date('2027-01-10T00:00:00Z'), 24)).toBe('2025-01-10T00:00:00.000Z');
+  it('are 1 day (so within 2 working days) and 3 months, as Privacy says', () => {
+    expect(RETENTION).toEqual({ unsubscribeDays: 1, messageMonths: 3 });
+    expect(monthsBefore(new Date('2027-01-10T00:00:00Z'), 3)).toBe('2026-10-10T00:00:00.000Z');
   });
 });
 
 describe('early-access details', () => {
-  it('are deleted 30 days after unsubscribing, not before, and never for people still on the list', async () => {
-    await early('gone@example.com', ago(31));
-    await early('exactly@example.com', ago(30));
-    await early('recent@example.com', ago(29));
+  it('are deleted a day after unsubscribing, not before, and never for people still on the list', async () => {
+    await early('gone@example.com', ago(1.1));
+    await early('exactly@example.com', ago(1));
+    await early('recent@example.com', ago(0.9));
     await early('subscribed@example.com', null);
     const r = await cleanUp(env.DB, NOW);
     expect(r).toEqual({ earlyAccess: 2, messages: 0 });
@@ -61,15 +61,15 @@ describe('early-access details', () => {
 });
 
 describe('handled messages', () => {
-  it('are deleted 24 months after they were handled, with their replies', async () => {
-    const old = await message('done', monthsBefore(NOW, 25));
-    const rejected = await message('rejected', monthsBefore(NOW, 30));
+  it('are deleted 3 months after they were handled, with their replies', async () => {
+    const old = await message('done', monthsBefore(NOW, 4));
+    const rejected = await message('rejected', monthsBefore(NOW, 6));
     await env.DB.prepare(
       "INSERT INTO submission_replies (submission_id, body, sent_by, sent_at) VALUES (?, 'Done', 'hello@vivafolia.com', ?)",
     )
       .bind(old, ago(800))
       .run();
-    const recent = await message('done', monthsBefore(NOW, 23));
+    const recent = await message('done', monthsBefore(NOW, 2));
     const r = await cleanUp(env.DB, NOW);
     expect(r.messages).toBe(2);
     const ids = (

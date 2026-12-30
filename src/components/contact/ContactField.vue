@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One labelled box on a /contact form: label (with "Optional"), a hint, the box, and its error (prototype/contact.html).
+// One labelled box on a /contact form: label (with a red * when it is required), a hint, the box, and its error (prototype/contact.html).
 // The error shows only once the visitor has pressed Send, then follows what they type.
 import { computed } from 'vue';
 
@@ -30,7 +30,9 @@ const onInput = (e: Event) =>
 
 <template>
   <div class="field">
-    <label :for="`f-${id}`">{{ label }}<span v-if="optional" class="opt">Optional</span></label>
+    <label :for="`f-${id}`"
+      >{{ label }}<span v-if="!optional" class="req" aria-hidden="true">*</span></label
+    >
     <span v-if="hint" :id="`h-${id}`" class="hint">{{ hint }}</span>
     <textarea
       v-if="rows"
@@ -90,11 +92,10 @@ label {
   font-weight: 700;
   color: var(--foreground);
 }
-.opt {
-  font-weight: 500;
-  color: var(--muted-foreground);
-  font-size: 13px;
-  margin-left: 6px;
+.req {
+  color: var(--accent-strong);
+  font-weight: 700;
+  margin-left: 4px;
 }
 .hint {
   font-size: 13px;

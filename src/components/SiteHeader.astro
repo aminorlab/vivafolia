@@ -14,7 +14,6 @@ const landing = Astro.url.pathname === '/';
 // saved choice) the picker keeps one width, so the links beside it never jump. Pages about a place fit the name.
 const pillWidth = landing || !destination.known ? '214px' : 'auto';
 const links = [
-  { href: '/#categories', label: 'Categories' },
   { href: '/about', label: 'About' },
   { href: '/list-your-event', label: 'For organisers' },
 ];

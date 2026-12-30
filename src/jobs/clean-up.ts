@@ -1,7 +1,8 @@
 // The nightly clean-up (Privacy, "How long I keep things"). Two promises are kept here, with the numbers from
 // RETENTION in src/config/site.ts, the same ones the Privacy page prints:
-//   1. Someone who unsubscribes from the organiser early-access list has their details deleted 30 days later.
-//   2. Messages from the forms (suggestions, corrections, removals, claims) are deleted 24 months after they were
+//   1. Someone who unsubscribes from the organiser early-access list has their details deleted the next night after RETENTION.unsubscribeDays (a day), so within the
+//      2 working days the Privacy page promises.
+//   2. Messages from the forms (suggestions, corrections, removals, claims) are deleted 3 months (RETENTION.messageMonths) after they were
 //      handled, along with the replies sent about them. A message that hasn't been handled is never deleted.
 // Each run that deletes anything leaves one entry in the Audit log, by "system", with counts only, never names.
 import { RETENTION } from '../config/site';

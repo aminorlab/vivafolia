@@ -4,12 +4,12 @@
 
 export type FormType = 'suggest' | 'correct' | 'claim' | 'remove' | 'early';
 
-export const FORM_TYPES: readonly { id: FormType; label: string; sub: string }[] = [
-  { id: 'suggest', label: 'Suggest an event', sub: 'Something we should list' },
-  { id: 'correct', label: 'Fix a listing', sub: 'A date, time or detail is wrong' },
-  { id: 'claim', label: 'Claim a listing', sub: 'You organise it' },
-  { id: 'remove', label: 'Remove a listing', sub: 'It shouldn’t be here' },
-  { id: 'early', label: 'Organiser early access', sub: 'Be first to try new tools' },
+export const FORM_TYPES: readonly { id: FormType; label: string }[] = [
+  { id: 'suggest', label: 'Suggest an event' },
+  { id: 'correct', label: 'Fix a listing' },
+  { id: 'claim', label: 'Claim a listing' },
+  { id: 'remove', label: 'Remove a listing' },
+  { id: 'early', label: 'Organiser early access' },
 ];
 
 export const isFormType = (v: unknown): v is FormType => FORM_TYPES.some((t) => t.id === v);
@@ -67,20 +67,17 @@ export const FEATURE_BY_KEY: Readonly<Record<string, string>> = {
 export const WHY_OPTIONS = [
   {
     id: 'organiser',
-    label: 'I organise it and don’t want it listed',
-    sub: 'I’ll take it off and reply to confirm.',
+    label: 'I organise it and don\'t want it listed',
   },
   {
     id: 'ended',
-    label: 'It has ended for good',
-    sub: 'Not just this year: it won’t come back.',
+    label: 'It\'s no longer happening (cancelled or ended for good)',
   },
   {
     id: 'private',
-    label: 'It isn’t open to the public',
-    sub: 'e.g. a private or members-only event.',
+    label: 'It isn\'t open to the public (private or members-only)',
   },
-  { id: 'other', label: 'Something else', sub: 'Tell me below.' },
+  { id: 'other', label: 'Something else (tell me below)' },
 ] as const;
 
 export type Why = (typeof WHY_OPTIONS)[number]['id'];

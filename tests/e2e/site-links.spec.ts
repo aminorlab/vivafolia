@@ -5,7 +5,6 @@ import { expect, test } from '@playwright/test';
 const PENDING: string[] = [];
 
 const HEADER = [
-  ['Categories', '/#categories'],
   ['About', '/about'],
   ['For organisers', '/list-your-event'],
   ['Suggest an event', '/contact?type=suggest'],
@@ -58,15 +57,6 @@ test.describe('header and footer links', () => {
       }
     });
   }
-
-  test('the Categories link opens the home page with the categories panel', async ({ page }) => {
-    await page.goto('/about');
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.locator('header nav .links a', { hasText: 'Categories' }).click();
-    await expect(page).toHaveURL(/\/#categories$/);
-    await page.waitForSelector('astro-island:not([ssr])');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  });
 
   test('on a phone, the Menu holds the same links', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });

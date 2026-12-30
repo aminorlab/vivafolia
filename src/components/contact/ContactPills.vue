@@ -46,7 +46,7 @@ const described = computed(
     :aria-describedby="described"
   >
     <span :id="`l-${id}`" class="lab"
-      >{{ label }}<span v-if="optional" class="opt">Optional</span></span
+      >{{ label }}<span v-if="!optional" class="req" aria-hidden="true">*</span></span
     >
     <span v-if="hint" :id="`h-${id}`" class="hint">{{ hint }}</span>
     <div class="row">
@@ -103,11 +103,10 @@ const described = computed(
   font-weight: 700;
   color: var(--foreground);
 }
-.opt {
-  font-weight: 500;
-  color: var(--muted-foreground);
-  font-size: 13px;
-  margin-left: 6px;
+.req {
+  color: var(--accent-strong);
+  font-weight: 700;
+  margin-left: 4px;
 }
 .hint {
   font-size: 13px;

@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 
 // About, Privacy and Terms are built ahead of time (BRIEF §4), so they need no database.
 test.describe('About', () => {
-  test('is in Angie’s voice, with the six places and the ways to get in touch', async ({
+  test("is in Angie's voice, with the six places and the ways to get in touch", async ({
     page,
   }) => {
     const res = await page.goto('/about');
     expect(res?.status()).toBe(200);
-    await expect(page.getByRole('heading', { level: 1, name: 'Hi, I’m Angie.' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: "Hi, I'm Angie." })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
       'How I put it together',
-      'Where I’ve started',
+      "Where I've started",
       'Is one of these yours?',
     ]);
     for (const name of ['Singapore', 'Malaysia', 'Thailand', 'Japan', 'South Korea', 'Taiwan']) {
@@ -21,28 +21,30 @@ test.describe('About', () => {
       'href',
       'mailto:hello@vivafolia.com',
     );
-    await expect(page.getByRole('link', { name: 'Privacy ›' })).toHaveAttribute('href', '/privacy');
+    await expect(page.getByRole('link', { name: 'Privacy Policy ›' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://vivafolia.com/about',
     );
-    // Her photo goes in src/assets/angie.webp; until then the circle says so.
-    await expect(page.getByRole('img', { name: /Photo of Angie/ })).toBeVisible();
+    // Her photo is src/assets/angie.webp.
+    await expect(page.getByRole('img', { name: 'Angie', exact: true })).toBeVisible();
   });
 });
 
 for (const [path, h1, crumb, sections] of [
-  ['/privacy', 'Privacy', 'Privacy', 10],
+  ['/privacy', 'Privacy Policy', 'Privacy Policy', 10],
   ['/terms', 'Terms of use', 'Terms', 9],
 ] as const) {
   test.describe(h1, () => {
-    test('has a short version, one contents entry per section and the date', async ({ page }) => {
+    test('has one contents entry per section and the date', async ({ page }) => {
       const res = await page.goto(path);
       expect(res?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(crumb);
-      await expect(page.getByText('Last updated 1 December 2026')).toBeVisible();
-      await expect(page.getByText('The short version')).toBeVisible();
+      await expect(page.getByText('Last updated 30 December 2026')).toBeVisible();
       const toc = page.getByRole('navigation', { name: 'On this page' }).getByRole('link');
       await expect(toc).toHaveCount(sections);
       // Every contents link goes to a real section.
@@ -52,12 +54,13 @@ for (const [path, h1, crumb, sections] of [
       await expect(page.getByRole('link', { name: 'hello@vivafolia.com' }).last()).toBeVisible();
     });
 
-    test('marks the wording that still needs a decision, and says it is a draft', async ({
-      page,
-    }) => {
+    // Everything is confirmed, so there is no draft note, no highlighted wording and no "short version" box.
+    test('has no draft note and no highlighted wording', async ({ page }) => {
       await page.goto(path);
-      await expect(page.getByRole('note')).toContainText('Draft for review');
-      expect(await page.locator('article .tbc').count()).toBeGreaterThan(0);
+      await expect(page.getByRole('note')).toHaveCount(0);
+      await expect(page.getByText('Draft for review')).toHaveCount(0);
+      await expect(page.getByText('The short version')).toHaveCount(0);
+      await expect(page.locator('article .tbc')).toHaveCount(0);
     });
 
     test('has no sideways scroll on a phone, and the contents list sits above the text', async ({

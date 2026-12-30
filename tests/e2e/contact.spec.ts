@@ -101,7 +101,7 @@ test.describe('/contact', () => {
     await page.getByRole('radio', { name: 'Somewhere else' }).click();
     await expect(page.locator('#f-countryOther')).toBeVisible();
     await page.getByRole('radio', { name: 'Yes, I organise it' }).click();
-    await expect(page.getByText('Once it’s live, you can claim it')).toBeVisible();
+    await expect(page.getByText("Once it's live, you can claim it")).toBeVisible();
   });
 
   test('List your event and the country pages pre-fill what they know', async ({ page }) => {
@@ -136,8 +136,8 @@ test.describe('/contact', () => {
     await expect(strip).toContainText('Sapporo Snow Festival');
     await expect(strip).toContainText('Sapporo');
     await open(page, '?type=claim&listing=sapporo-snow-festival-2027');
-    await expect(page.getByText('An address at ').first()).toBeVisible();
-    await expect(page.getByText('Claiming is free.')).toBeVisible();
+    await expect(page.getByText('An address with domain ').first()).toBeVisible();
+    await expect(page.getByText(/Claim it for free/)).toBeVisible();
   });
 
   test('with no listing named, the visitor finds it by name; "Not this one?" starts again', async ({
@@ -167,7 +167,7 @@ test.describe('/contact', () => {
     await passSpamCheck(page);
     await send(page, 'Send suggestion').click();
     const done = page.locator('#sent');
-    await expect(done).toContainText('Thanks! I’ll take a look.');
+    await expect(done).toContainText("Thanks! I'll take a look.");
     await expect(done).toContainText(/Reference #\d+ · keep it if you write again/);
     await expect(done.getByRole('link', { name: 'Back to the home page' })).toHaveAttribute(
       'href',
@@ -181,7 +181,7 @@ test.describe('/contact', () => {
     page,
   }) => {
     await open(page, '?type=remove&listing=sapporo-snow-festival-2027');
-    await page.getByRole('radio', { name: /It has ended for good/ }).click();
+    await page.getByRole('radio', { name: /cancelled or ended for good/ }).click();
     await page.locator('#f-email').fill('organiser@example.com');
     await passSpamCheck(page);
     await send(page, 'Send request').click();
@@ -198,7 +198,7 @@ test.describe('/contact', () => {
     await page.getByRole('checkbox', { name: /Email me about organiser tools/ }).click();
     await passSpamCheck(page);
     await send(page, 'Join the early list').click();
-    await expect(page.locator('#sent')).toContainText('You’re on the list.');
+    await expect(page.locator('#sent')).toContainText("You're on the list.");
     await expect(page.locator('#sent .back')).toHaveAttribute('href', '/list-your-event');
   });
 });

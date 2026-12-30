@@ -70,8 +70,8 @@ test.describe('Country page', () => {
     await page.getByRole('link', { name: 'Events', exact: true }).click();
     const events = await visibleCards(page).count();
     expect(events).toBeGreaterThan(0);
-    for (const tags of await visibleCards(page).locator('.tags').allTextContents())
-      expect(tags).toMatch(/^\s*Event/);
+    // The type is coloured by kind (as on the landing page); every visible card is an event.
+    await expect(visibleCards(page).locator('.tags .type:not(.event)')).toHaveCount(0);
     await page.getByRole('link', { name: 'Clear' }).click();
     expect(await visibleCards(page).count()).toBeGreaterThan(events);
 
@@ -89,8 +89,7 @@ test.describe('Country page', () => {
     await page.goto('/singapore?kind=event');
     const events = await visibleCards(page).count();
     expect(events).toBeGreaterThan(0);
-    for (const tags of await visibleCards(page).locator('.tags').allTextContents())
-      expect(tags).toMatch(/^\s*Event/);
+    await expect(visibleCards(page).locator('.tags .type:not(.event)')).toHaveCount(0);
     // The month links are real links.
     await expect(page.locator('.month').first()).toHaveAttribute(
       'href',

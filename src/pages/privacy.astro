@@ -19,36 +19,34 @@ const toc = [
   { id: 'links', label: 'Links to other sites' },
   { id: 'changes', label: 'Changes to this page' },
 ];
-const short = [
-  'No cookies, no ads and no third-party trackers.',
-  'Visits are counted without knowing who you are. Your IP address is never stored.',
-  'If you send a form, I keep what you wrote so I can reply and fix listings. If you join the organiser early-access list, I use your email only for that.',
-  'Your location is only used if you tap “Use my location”, once, and it isn’t stored.',
-  'I don’t sell or share your details for advertising.',
-];
 ---
 
 <LegalPage
-  title="Privacy"
-  intro="Vivafolia is built to need as little about you as possible. Here’s exactly what it keeps and why, in plain words."
+  title="Privacy Policy"
+  intro="Vivafolia is built to need as little about you as possible. Here's exactly what it keeps and why, in plain words."
   path="/privacy"
   toc={toc}
-  short={short}
 >
   <section id="who">
     <h2>Who runs Vivafolia</h2>
     <p>
-      Vivafolia is run by Angie, in Singapore. “I” and “me” on this page mean Vivafolia. You can
-      reach me at {SITE.email}. <Tbc d={DECISIONS.business} />
+      Vivafolia is run by Angie, in Singapore
+      <Tbc d={DECISIONS.business} />. "I" and "me" on this page mean Vivafolia. You can reach me at{' '}
+      {SITE.email}.
+    </p>
+    <p>
+      I handle personal data in line with Singapore's Personal Data Protection Act (PDPA). I am also
+      the person responsible for data protection at Vivafolia, so write to {SITE.email} about
+      anything to do with your data.
     </p>
   </section>
   <section id="browsing">
     <h2>When you browse</h2>
     <p>To show organisers and myself how the site is used, the site counts visits. It records:</p>
     <ul>
-      <li>which pages are opened and which “Official site” links are clicked;</li>
+      <li>which pages are opened and which "Official site" links are clicked;</li>
       <li>
-        the country you’re browsing from, worked out from your connection. Your IP address itself is
+        the country you're browsing from, worked out from your connection. Your IP address itself is
         never stored;
       </li>
       <li>
@@ -57,10 +55,10 @@ const short = [
       </li>
       <li>which search words you open and which months or categories you pick.</li>
     </ul>
-    <p>These counts can’t be linked to you. They’re stored as daily totals.</p>
+    <p>These counts can't be linked to you. They're stored as daily totals.</p>
     <p>
       Your browser also keeps a few small notes on your own device: a marker for the current visit
-      (deleted when you close the tab), today’s date, so you’re counted once a day, and the
+      (deleted when you close the tab), today's date, so you're counted once a day, and the
       destination you picked, so the site opens there next time. They never leave your device and
       you can clear them in your browser settings.
     </p>
@@ -68,33 +66,30 @@ const short = [
   <section id="location">
     <h2>Your location</h2>
     <p>
-      The site never asks for your location when it opens. If you tap “Use my location”, your
+      The site never asks for your location when it opens. If you tap "Use my location", your
       browser asks you first. If you allow it, your coordinates are sent once to work out which
-      country you’re in, and then thrown away. They’re never stored or logged.
+      country you're in, and then thrown away. They're never stored or logged.
     </p>
   </section>
   <section id="forms">
     <h2>When you send a form</h2>
     <p>
       The suggest, fix, claim and remove forms send me what you type: the message and links, and
-      your name and email if you give them. For claims and removal requests, an email is required so
-      I can reply.
+      your name and email if you give them. For claims and removal requests, an email is required. I
+      use this only to reply to you, check and update listings, and, if you claim a listing and ask,
+      send you its report. Replies are sent from {SITE.email} through{' '}
+      <Tbc d={DECISIONS.emailProvider} /> email service.
     </p>
     <p>
-      I use this only to reply to you, check and update listings, and, if you claim a listing and
-      ask, send you its report. Replies are sent from {SITE.email} through an email service{' '}
-      <Tbc d={DECISIONS.emailProvider} />.
-    </p>
-    <p>
-      To stop spam, the forms use Cloudflare Turnstile. It checks you’re a person, usually without
+      To stop spam, the forms use Cloudflare Turnstile. It checks you're a person, usually without
       you doing anything, and Cloudflare processes some technical information to do that. See
-      Cloudflare’s privacy policy.
+      Cloudflare's privacy policy.
     </p>
   </section>
   <section id="early">
     <h2>The organiser early-access list</h2>
     <p>
-      If you join the early-access list on “List your event”, I keep your email, the tools you
+      If you join the early-access list on "List your event", I keep your email, the tools you
       picked, and your name and event if you give them. I use them only to email you about organiser
       tools: early access and news about what you picked, and to decide what to build first.
     </p>
@@ -111,25 +106,27 @@ const short = [
         check.
       </li>
       <li>
-        <b>An email service</b> <Tbc d={DECISIONS.emailProviderShort} /> sends my replies and
-        organiser reports.
+        <b>
+          <Tbc d={DECISIONS.emailProviderShort} />
+        </b>{' '}
+        sends my replies and organiser reports.
       </li>
     </ul>
     <p>
-      Both only process data to provide their service. I don’t sell or rent your details, and I
-      don’t share them for advertising.
+      Both only process data to provide their service. I don't sell or rent your details, and I
+      don't share them for advertising.
     </p>
   </section>
   <section id="keep">
     <h2>How long I keep things</h2>
     <ul>
       <li>
-        Messages you send: kept for <Tbc d={DECISIONS.keepMessages} /> after they’re handled, then
+        Messages you send: kept for <Tbc d={DECISIONS.keepMessages} /> after they're handled, then
         deleted.
       </li>
       <li>
         Claimed listings: your email stays with the listing while you receive reports. Ask me to
-        stop and I’ll remove it.
+        stop and I'll remove it.
       </li>
       <li>Visit counts: kept as anonymous totals.</li>
     </ul>
@@ -137,15 +134,16 @@ const short = [
   <section id="rights">
     <h2>Your choices</h2>
     <p>
-      You can ask to see, correct or delete anything you’ve sent me by writing to {SITE.email}. I’ll
-      reply within <Tbc d={DECISIONS.requestDays} />.
+      You can ask to see, correct or delete anything you've sent me by writing to {SITE.email}. I'll
+      reply within <Tbc d={DECISIONS.requestDays} />. As the PDPA allows, you can also take back
+      your consent to my using your details at any time.
     </p>
   </section>
   <section id="links">
     <h2>Links to other sites</h2>
     <p>
       Listings link to official sites and maps. Those sites have their own privacy policies, which I
-      don’t control.
+      don't control.
     </p>
   </section>
   <section id="changes">
