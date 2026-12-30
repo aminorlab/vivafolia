@@ -115,6 +115,10 @@ const slideBy = (dir: 1 | -1) => {
 };
 watch(festivalCards, () => void nextTick(updateSlide));
 const catById = computed(() => new Map(props.categories.map((c) => [c.id, c])));
+// A few of the category drawings drift behind the top of the page, for fun (decorative only).
+const drifters = computed(() =>
+  ['lights', 'food', 'fire'].map((id) => catById.value.get(id)).filter((c) => c !== undefined),
+);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const tileMonth = (r: LandingRow) =>
@@ -369,6 +373,14 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="landing">
     <section class="top container">
+      <span class="drift" aria-hidden="true">
+        <span v-for="c in drifters" :key="c.id" class="drifter" :style="{ background: c.bg }">
+          <!-- The drawing is trusted: it is stored by the admin, never typed by visitors. -->
+          <!-- eslint-disable vue/no-v-html -->
+          <svg viewBox="0 0 48 48" width="64" height="64" v-html="c.svg" />
+          <!-- eslint-enable vue/no-v-html -->
+        </span>
+      </span>
       <p class="eyebrow">Festivals &amp; events for travellers</p>
       <div class="sentence-box">
         <h1 class="sentence">
@@ -738,7 +750,7 @@ onBeforeUnmount(() => {
           {{ g.title }}
           <span class="count">{{ groupCountText(g) }}</span>
         </h3>
-        <ul class="rows">
+        <TransitionGroup tag="ul" name="row" class="rows">
           <li v-for="r in g.listings" :key="r.id" class="card" :data-impression="r.id">
             <span
               class="tile"
@@ -805,7 +817,7 @@ onBeforeUnmount(() => {
               <p class="source">{{ r.rowSource }}</p>
             </div>
           </li>
-        </ul>
+        </TransitionGroup>
       </section>
 
       <div v-if="visible.length > FIRST" class="more-row">
@@ -1156,11 +1168,11 @@ onBeforeUnmount(() => {
   margin-left: 0;
 }
 .name {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 20px;
-    line-height: 1.2;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.2;
 }
 .part {
   background: var(--accent-tint);
@@ -1263,7 +1275,7 @@ onBeforeUnmount(() => {
   font-size: 20px;
 }
 .month {
-  letter-spacing: .14em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   min-height: 1em;
   margin-top: -2px;
@@ -1553,6 +1565,173 @@ b {
   .panel {
     padding: 16px;
     width: 100%;
+  }
+}
+
+/* Motion: gentle, short, and off for anyone who asks their device for less of it. */
+@keyframes landFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--r));
+  }
+}
+@keyframes landWord {
+  0%,
+  100% {
+    text-decoration-color: currentColor;
+  }
+  50% {
+    text-decoration-color: rgba(168, 75, 58, 0.25);
+  }
+}
+/* Slides only (no fade), so the text is at full strength, and readable, from the first frame. */
+@keyframes landSlide {
+  from {
+    transform: translateX(28px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes landPop {
+  0% {
+    transform: scale(0.88);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes landWiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+}
+/* Three category drawings drift in the empty space above the sentence. */
+.top {
+  position: relative;
+  isolation: isolate;
+}
+.drift {
+  position: absolute;
+  z-index: -1;
+  top: 16px;
+  right: var(--gutter, 24px);
+  display: flex;
+  gap: 12px;
+  pointer-events: none;
+}
+.drifter {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  --r: -5deg;
+  animation: landFloat 5.5s ease-in-out infinite;
+}
+.drifter:nth-child(2) {
+  --r: 4deg;
+  animation-duration: 6.5s;
+  animation-delay: -2s;
+}
+.drifter:nth-child(3) {
+  --r: -3deg;
+  animation-duration: 6s;
+  animation-delay: -4s;
+}
+@media (max-width: 700px) {
+  .drift {
+    display: none;
+  }
+}
+/* The three changeable words pulse their underline a few times on arrival, to say "tap me". */
+.word:not(.on) {
+  animation: landWord 2.4s ease-in-out 3;
+}
+.sentence .word:nth-of-type(2) {
+  animation-delay: 0.4s;
+}
+.sentence .word:nth-of-type(3) {
+  animation-delay: 0.8s;
+}
+/* Festival cards slide in one after another, and lift on hover. */
+.fest-row li {
+  animation: landSlide 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.fest-row li:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.fest-row li:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.fest-row li:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.fest-row li:nth-child(n + 5) {
+  animation-delay: 0.24s;
+}
+.fest {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.fest:hover {
+  transform: translateY(-4px);
+}
+/* Chips pop when picked; the date tile gives a little wiggle when its row is hovered. */
+.chip {
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+.chip:hover {
+  transform: translateY(-1px);
+}
+.chip.sel {
+  animation: landPop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.card:hover .tile {
+  animation: landWiggle 0.5s ease;
+}
+/* After the visitor changes a pick or asks for more, the rows that appear slide up into place (rows already
+   there stay still, and the first view is left alone). */
+.row-enter-active {
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.row-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .drifter,
+  .word:not(.on),
+  .fest-row li,
+  .chip.sel,
+  .card:hover .tile {
+    animation: none;
+  }
+  .row-enter-active {
+    transition: none;
+  }
+  .fest,
+  .chip {
+    transition: none;
+  }
+  .fest:hover,
+  .chip:hover {
+    transform: none;
   }
 }
 </style>
