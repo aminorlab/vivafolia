@@ -1,21 +1,20 @@
 ---
 // The frame for Privacy and Terms (prototype/privacy.html, DESIGN.md "Privacy and Terms"): a breadcrumb, the title,
-// a one-line intro and "Last updated", then a sticky "On this page" list beside the text. The text is the slot.
+// "Last updated", then a sticky "On this page" list beside the text. The text is the slot.
 import PublicLayout from './PublicLayout.astro';
 import { SITE } from '../config/site';
 
 interface Props {
   title: string;
-  intro: string;
-  /** What search results show, when the one-line intro is too short for that. */
-  description?: string;
+  /** What search results show. */
+  description: string;
   /** The address, such as '/privacy'. */
   path: string;
   /** The word in the breadcrumb, when it is not the title. */
   crumb?: string;
   toc: { id: string; label: string }[];
 }
-const { title, intro, description = intro, path, crumb = title, toc } = Astro.props;
+const { title, description, path, crumb = title, toc } = Astro.props;
 
 const [y, m, d] = SITE.legalUpdated.split('-').map(Number) as [number, number, number];
 const MONTHS = [
@@ -45,7 +44,6 @@ const updated = `${d} ${MONTHS[m - 1]} ${y}`;
       <a href="/">Vivafolia</a> › <span aria-current="page">{crumb}</span>
     </nav>
     <h1>{title}</h1>
-    <p class="intro">{intro}</p>
     <span class="updated">Last updated {updated}</span>
   </section>
   <div class="container legal">
@@ -95,13 +93,6 @@ const updated = `${d} ${MONTHS[m - 1]} ${y}`;
     font-size: clamp(40px, 5vw, 64px);
     letter-spacing: -0.03em;
     line-height: 1.04;
-  }
-  .intro {
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.6;
-    color: var(--muted-foreground);
-    max-width: 760px;
   }
   .updated {
     font-size: 14px;

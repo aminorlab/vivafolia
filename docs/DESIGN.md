@@ -147,7 +147,7 @@ Sample: "List your event". A launch-page look for the whole page, in Angie's voi
 - **I'd use this** turns orange as **Count me in**. The bar under the grid sums up the picks, says "Not available yet, and plans may change", and has Get early access →.
 
 ## Privacy and Terms
-- Breadcrumb, H1, one-line intro, "Last updated". Two columns: a sticky "On this page" list (240px) and the text (up to 720px); on phones the list sits above the text.
+- Breadcrumb, H1, "Last updated" (no intro line). Two columns: a sticky "On this page" list (240px) and the text (up to 720px); on phones the list sits above the text.
 - Sections with 24px headings, then a Warm Sand "Questions?" box. (There is no "short version" box and no draft note.)
 
 ## 404 and Coming soon
