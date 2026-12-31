@@ -67,15 +67,15 @@ export const FEATURE_BY_KEY: Readonly<Record<string, string>> = {
 export const WHY_OPTIONS = [
   {
     id: 'organiser',
-    label: 'I organise it and don\'t want it listed',
+    label: "I organise it and don't want it listed",
   },
   {
     id: 'ended',
-    label: 'It\'s no longer happening (cancelled or ended for good)',
+    label: "It's no longer happening (cancelled or ended for good)",
   },
   {
     id: 'private',
-    label: 'It isn\'t open to the public (private or members-only)',
+    label: "It isn't open to the public (private or members-only)",
   },
   { id: 'other', label: 'Something else (tell me below)' },
 ] as const;

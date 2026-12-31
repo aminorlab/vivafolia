@@ -52,9 +52,15 @@ for (const [vName, viewport] of VIEWS) {
   const page = await ctx.newPage();
   for (const [area, name, path, mode] of PAGES) {
     const res = await page.goto(base + path, { waitUntil: 'load' }).catch(() => null);
-    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 15000 }).catch(() => {});
+    await page
+      .waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 15000 })
+      .catch(() => {});
     if (mode === 'panel') {
-      await page.locator('[aria-controls="panel-what"]').first().click().catch(() => {});
+      await page
+        .locator('[aria-controls="panel-what"]')
+        .first()
+        .click()
+        .catch(() => {});
       await page.waitForTimeout(300);
     }
     await page.waitForTimeout(400);
@@ -89,14 +95,29 @@ for (const [vName, viewport] of VIEWS) {
   await page.keyboard.press('Tab');
   const skip = await page.evaluate(() => {
     const a = document.activeElement;
-    return { text: a?.textContent?.trim(), visible: a ? a.getBoundingClientRect().left >= 0 : false };
+    return {
+      text: a?.textContent?.trim(),
+      visible: a ? a.getBoundingClientRect().left >= 0 : false,
+    };
   });
-  keyboard.push([vName, 'The first Tab stop is a "Skip to content" link, and it is visible when focused', skip.text === 'Skip to content' && skip.visible, skip.text ?? 'none']);
+  keyboard.push([
+    vName,
+    'The first Tab stop is a "Skip to content" link, and it is visible when focused',
+    skip.text === 'Skip to content' && skip.visible,
+    skip.text ?? 'none',
+  ]);
   await page.keyboard.press('Enter');
-  keyboard.push([vName, 'The skip link jumps to the main content', page.url().endsWith('#main'), page.url().replace(base, '')]);
+  keyboard.push([
+    vName,
+    'The skip link jumps to the main content',
+    page.url().endsWith('#main'),
+    page.url().replace(base, ''),
+  ]);
 
   await page.goto(base + '/');
-  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 15000 }).catch(() => {});
+  await page
+    .waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 15000 })
+    .catch(() => {});
   let bad = 0;
   let stops = 0;
   for (let i = 0; i < 25; i++) {
@@ -106,12 +127,19 @@ for (const [vName, viewport] of VIEWS) {
       if (!el || el === document.body) return 'none';
       const s = getComputedStyle(el);
       const wrap = el.closest('.search, .pick');
-      return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || wrap ? 'ok' : 'missing';
+      return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || wrap
+        ? 'ok'
+        : 'missing';
     });
     stops++;
     if (ring === 'missing') bad++;
   }
-  keyboard.push([vName, `A visible focus ring on each of the first ${stops} Tab stops of the home page`, bad === 0, bad ? `${bad} without a ring` : 'all have a ring']);
+  keyboard.push([
+    vName,
+    `A visible focus ring on each of the first ${stops} Tab stops of the home page`,
+    bad === 0,
+    bad ? `${bad} without a ring` : 'all have a ring',
+  ]);
 
   const word = page.locator('[aria-controls="panel-what"]').first();
   await word.focus();
@@ -119,27 +147,53 @@ for (const [vName, viewport] of VIEWS) {
   const opened = (await word.getAttribute('aria-expanded')) === 'true';
   await page.keyboard.press('Escape');
   const closed = (await word.getAttribute('aria-expanded')) === 'false';
-  keyboard.push([vName, 'A sentence word opens with Enter and closes with Escape (keyboard only)', opened && closed, `opened ${opened}, closed ${closed}`]);
+  keyboard.push([
+    vName,
+    'A sentence word opens with Enter and closes with Escape (keyboard only)',
+    opened && closed,
+    `opened ${opened}, closed ${closed}`,
+  ]);
 
   // Reflow (WCAG 1.4.10): at 200 % zoom on a desktop (640 px wide) or on the narrowest phone (320 px wide), nothing should need sideways scrolling.
   const reflowWidth = viewport.width > 500 ? 640 : 320;
   await page.setViewportSize({ width: reflowWidth, height: viewport.height });
   const zoomIssues = [];
-  for (const p of ['/', '/singapore', '/japan/sapporo-snow-festival', '/contact?type=suggest', '/admin/listings']) {
+  for (const p of [
+    '/',
+    '/singapore',
+    '/japan/sapporo-snow-festival',
+    '/contact?type=suggest',
+    '/admin/listings',
+  ]) {
     await page.goto(base + p);
     await page.waitForTimeout(500);
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     if (wide > 2) zoomIssues.push(`${p} (+${wide}px)`);
   }
-  keyboard.push([vName, `The main pages do not scroll sideways at ${reflowWidth} px wide (${reflowWidth === 640 ? '200 % zoom on a desktop' : 'the narrowest phone'})`, zoomIssues.length === 0, zoomIssues.join(', ') || '5 pages checked']);
+  keyboard.push([
+    vName,
+    `The main pages do not scroll sideways at ${reflowWidth} px wide (${reflowWidth === 640 ? '200 % zoom on a desktop' : 'the narrowest phone'})`,
+    zoomIssues.length === 0,
+    zoomIssues.join(', ') || '5 pages checked',
+  ]);
   await ctx.close();
 }
 
 // Reduced motion: the stylesheet switches animations off for people who ask for it.
 const reduced = readFileSync('src/styles/global.css', 'utf8');
-keyboard.push(['Both', 'The site respects "reduce motion" (animations and smooth scrolling are switched off)', /prefers-reduced-motion: reduce/.test(reduced) && /animation-duration: 0\.01ms/.test(reduced), 'src/styles/global.css']);
+keyboard.push([
+  'Both',
+  'The site respects "reduce motion" (animations and smooth scrolling are switched off)',
+  /prefers-reduced-motion: reduce/.test(reduced) && /animation-duration: 0\.01ms/.test(reduced),
+  'src/styles/global.css',
+]);
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: 'reduce',
+  });
   const page = await ctx.newPage();
   await page.goto(base + '/');
   await page.waitForTimeout(800);
@@ -147,11 +201,17 @@ keyboard.push(['Both', 'The site respects "reduce motion" (animations and smooth
     let max = 0;
     for (const el of document.querySelectorAll('*')) {
       const s = getComputedStyle(el);
-      for (const d of s.animationDuration.split(',')) max = Math.max(max, parseFloat(d) * (d.includes('ms') ? 1 : 1000));
+      for (const d of s.animationDuration.split(','))
+        max = Math.max(max, parseFloat(d) * (d.includes('ms') ? 1 : 1000));
     }
     return max;
   });
-  keyboard.push(['Both', 'With "reduce motion" on, no animation on the home page lasts longer than a blink', longest <= 1, `longest animation: ${longest} ms`]);
+  keyboard.push([
+    'Both',
+    'With "reduce motion" on, no animation on the home page lasts longer than a blink',
+    longest <= 1,
+    `longest animation: ${longest} ms`,
+  ]);
   await ctx.close();
 }
 await browser.close();
@@ -161,12 +221,20 @@ const IMPACT = ['critical', 'serious', 'moderate', 'minor'];
 const total = rows.length;
 const clean = rows.filter((r) => r.violations.length === 0).length;
 const allViol = rows.flatMap((r) => r.violations);
-const byImpact = Object.fromEntries(IMPACT.map((i) => [i, allViol.filter((v) => v.impact === i).length]));
+const byImpact = Object.fromEntries(
+  IMPACT.map((i) => [i, allViol.filter((v) => v.impact === i).length]),
+);
 const passedChecks = rows.reduce((a, r) => a + r.passes, 0);
 const review = new Map();
-for (const r of rows) for (const i of r.incomplete) review.set(i.id, { help: i.help, pages: (review.get(i.id)?.pages ?? 0) + 1 });
+for (const r of rows)
+  for (const i of r.incomplete)
+    review.set(i.id, { help: i.help, pages: (review.get(i.id)?.pages ?? 0) + 1 });
 const kbPass = keyboard.filter((k) => k[2]).length;
-const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const date = new Date().toLocaleDateString('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
 const pill = (ok) => `<span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span>`;
 
 const pageRows = (area) =>
@@ -186,12 +254,20 @@ const pageRows = (area) =>
 
 const violationList = allViol.length
   ? `<table><thead><tr><th>Page</th><th>View</th><th>Rule</th><th>Impact</th><th>Where</th></tr></thead><tbody>${rows
-      .flatMap((r) => r.violations.map((v) => `<tr><td>${esc(r.name)}</td><td>${esc(r.view)}</td><td>${esc(v.id)}: ${esc(v.help)} (${v.nodes}×)</td><td>${esc(v.impact)}</td><td><code>${esc(v.example)}</code></td></tr>`))
+      .flatMap((r) =>
+        r.violations.map(
+          (v) =>
+            `<tr><td>${esc(r.name)}</td><td>${esc(r.view)}</td><td>${esc(v.id)}: ${esc(v.help)} (${v.nodes}×)</td><td>${esc(v.impact)}</td><td><code>${esc(v.example)}</code></td></tr>`,
+        ),
+      )
       .join('')}</tbody></table>`
   : '<p><b>No problems were found.</b> Every page, at both widths, passed every rule.</p>';
 
 const reviewList = [...review.entries()]
-  .map(([id, x]) => `<tr><td><code>${esc(id)}</code></td><td>${esc(x.help)}</td><td>${x.pages}</td></tr>`)
+  .map(
+    ([id, x]) =>
+      `<tr><td><code>${esc(id)}</code></td><td>${esc(x.help)}</td><td>${x.pages}</td></tr>`,
+  )
   .join('');
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vivafolia accessibility report</title><style>
@@ -245,7 +321,10 @@ ${violationList}
 
 <h2>4. Keyboard, zoom and motion</h2>
 <table><thead><tr><th>Width</th><th>Check</th><th>Result</th><th>Evidence</th></tr></thead><tbody>${keyboard
-  .map(([v, n, ok, ev]) => `<tr><td>${esc(v)}</td><td>${esc(n)}</td><td>${pill(ok)}</td><td>${esc(ev)}</td></tr>`)
+  .map(
+    ([v, n, ok, ev]) =>
+      `<tr><td>${esc(v)}</td><td>${esc(n)}</td><td>${pill(ok)}</td><td>${esc(ev)}</td></tr>`,
+  )
   .join('')}</tbody></table>
 
 <h2>5. Still needs a person</h2>
@@ -274,11 +353,18 @@ await p2.pdf({
   printBackground: true,
   displayHeaderFooter: true,
   headerTemplate: '<span></span>',
-  footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#777">Vivafolia accessibility report · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>',
+  footerTemplate:
+    '<div style="font-size:8px;width:100%;text-align:center;color:#777">Vivafolia accessibility report · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>',
   margin: { top: '16mm', bottom: '16mm', left: '14mm', right: '14mm' },
 });
 await b2.close();
-writeFileSync(out.replace(/\.pdf$/, '.json'), JSON.stringify({ base, when: new Date().toISOString(), rows, keyboard }, null, 2));
-console.log(`${clean}/${total} clean, ${allViol.length} problems, keyboard ${kbPass}/${keyboard.length} -> ${out}`);
-for (const r of rows) for (const v of r.violations) console.log('VIOLATION', r.view, r.name, v.id, v.example);
+writeFileSync(
+  out.replace(/\.pdf$/, '.json'),
+  JSON.stringify({ base, when: new Date().toISOString(), rows, keyboard }, null, 2),
+);
+console.log(
+  `${clean}/${total} clean, ${allViol.length} problems, keyboard ${kbPass}/${keyboard.length} -> ${out}`,
+);
+for (const r of rows)
+  for (const v of r.violations) console.log('VIOLATION', r.view, r.name, v.id, v.example);
 for (const k of keyboard.filter((x) => !x[2])) console.log('KEYBOARD FAIL', k.join(' | '));
