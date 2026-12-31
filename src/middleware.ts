@@ -23,7 +23,10 @@ async function route(
 
   if (isAdminPath(pathname)) return adminGate(context, next);
 
+  // While the site is built, About/Privacy/Terms are turned into files; a rewrite to the on-request launching
+  // soon page cannot happen then and would fail the whole build when PRELAUNCH is "true" (as it is on production).
   if (
+    !context.isPrerendered &&
     env.PRELAUNCH === 'true' &&
     !handlesOwnPrelaunch(pathname) &&
     pathname !== '/launching-soon'
