@@ -1,7 +1,7 @@
 ---
-// /terms: prerendered (BRIEF §4). Plain-language, matching how the site actually works. Wording that still needs a
+// /terms: rendered on request (BRIEF §4 said prerendered; changed so the launching soon page can hide it before launch). Plain-language, matching how the site actually works. Wording that still needs a
 // decision is marked on the page and listed in src/config/site.ts; it is highlighted until it is confirmed there.
-export const prerender = true;
+export const prerender = false; // on request, not a file: a file is served before the prelaunch rule can hide it
 
 import LegalPage from '../layouts/LegalPage.astro';
 import Tbc from '../components/Tbc.astro';

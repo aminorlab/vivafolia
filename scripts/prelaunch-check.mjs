@@ -50,7 +50,17 @@ try {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  for (const path of ['/', '/health', '/singapore', '/some/deep/path', '/launching-soon']) {
+  for (const path of [
+    '/',
+    '/health',
+    '/singapore',
+    '/some/deep/path',
+    '/launching-soon',
+    '/about',
+    '/privacy',
+    '/terms',
+    '/list-your-event',
+  ]) {
     const res = await fetch(base + path, { redirect: 'manual' });
     const body = await res.text();
     check(res.status === 200, `${path} -> ${res.status} (want 200)`);

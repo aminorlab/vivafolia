@@ -1,7 +1,7 @@
 ---
-// /about: prerendered (BRIEF §4), in Angie's own voice (prototype/about.html). The words here are hers; change them freely.
+// /about: rendered on request (BRIEF §4 said prerendered; changed so the launching soon page can hide it before launch), in Angie's own voice (prototype/about.html). The words here are hers; change them freely.
 // Her photo: put a picture named angie.webp (or .jpg / .png) in src/assets/ and it replaces the "Your photo" circle.
-export const prerender = true;
+export const prerender = false; // on request, not a file: a file is served before the prelaunch rule can hide it
 
 import PublicLayout from '../layouts/PublicLayout.astro';
 import { SITE } from '../config/site';

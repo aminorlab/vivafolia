@@ -56,7 +56,7 @@ The landing page combines the earlier design B's sentence with design A's list (
 
 ## Tech stack
 - **Hosting: Cloudflare.** Static pages and assets on Workers; free at v1 traffic.
-- **Framework: Astro** with the Cloudflare adapter, **Vue 3** for the interactive parts (islands) and **TypeScript**. Public pages are server-rendered and cached at the edge for 5 minutes (purged on publish); About, Privacy, Terms and List your event are prerendered. `/admin` and `/api` are server routes. Details in `BRIEF.md`.
+- **Framework: Astro** with the Cloudflare adapter, **Vue 3** for the interactive parts (islands) and **TypeScript**. Public pages are server-rendered and cached at the edge for 5 minutes (purged on publish); About, Privacy, Terms and List your event are rendered on request too, so the launching soon page can hide them before launch. `/admin` and `/api` are server routes. Details in `BRIEF.md`.
 - **Database: D1** (SQLite). Countries, listings (with addresses), series, sources, submissions, stats rollups, audit log. Raw stats in Workers Analytics Engine (cookieless). See `DATABASE.md`.
 - **Images: R2.**
 - **Admin login: Cloudflare Access** in front of `/admin` (free for a small team); no custom login system.

@@ -1,10 +1,10 @@
 ---
-// /list-your-event: prerendered (BRIEF §4), a launch-page look for organisers (prototype/list-your-event.html,
+// /list-your-event: rendered on request (BRIEF §4 said prerendered; changed so the launching soon page can hide it before launch), a launch-page look for organisers (prototype/list-your-event.html,
 // DESIGN.md "List your event"). It makes no promises about price, accounts or dates.
 // The pictures are small pure-CSS animations, so this page keeps the prototype's inline styles: that is what makes
 // each one match. Motion stops under prefers-reduced-motion (see the style block). The "I'd use this" picks are the
 // one interactive part, in the script at the bottom: they carry into /contact?type=early&want=self,page,...
-export const prerender = true;
+export const prerender = false; // on request, not a file: a file is served before the prelaunch rule can hide it
 
 import PublicLayout from '../layouts/PublicLayout.astro';
 ---

@@ -74,7 +74,7 @@ Read bindings the way the current `@astrojs/cloudflare` docs say. Don't copy old
 | What | How |
 |---|---|
 | Listing pages, Country pages, landing page, `/contact`, 404, Coming soon, organiser report | Rendered on the Worker when requested. Public pages are cached at the edge for 5 minutes (`s-maxage=300`). On publish, purge the affected URLs with Cloudflare's cache purge API (purge by URL); if that fails, the 5-minute expiry still meets the "appears within 5 minutes" target |
-| `/about`, `/privacy`, `/terms`, `/list-your-event` | **Prerendered** at build time (`export const prerender = true`) |
+| `/about`, `/privacy`, `/terms`, `/list-your-event` | **Rendered on request** (`export const prerender = false`). They were prerendered at first, but a prerendered file is served before the prelaunch rule runs, so it would show before launch |
 | Interactive parts | Vue islands: the sentence search + results, the Country page month strip and chips, the header destination picker, the contact forms, and the List your event "I'd use this" picks. Use `client:visible` or `client:idle` unless the island is above the fold |
 | Admin | Astro pages under `/admin`, each with one Vue island per screen, calling JSON endpoints under `/api/admin/*`. `noindex`, never cached |
 | Public HTML | Must work and read well **before** JavaScript loads (search engines and AI crawlers). Islands add filtering; they don't render the first list |
