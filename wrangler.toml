@@ -19,9 +19,9 @@ PRELAUNCH = "true"
 INDEXNOW_KEY = "7d232dc6e9c52ee83b7bc64a29194708"
 # The public half of the Turnstile spam check on /contact (Cloudflare dashboard > Turnstile; the secret half is a Wrangler
 # secret, see README). Empty until the real widget exists: the form then says the spam check is not set up.
-TURNSTILE_SITE_KEY = ""
+TURNSTILE_SITE_KEY = "0x4AAAAAAHKjVvx7xKZAUKyM"
 # "resend" turns email sending on (once vivafolia.com is verified in Resend and the RESEND_API_KEY secret is set, see README, "Email"). Empty sends nothing.
-EMAIL_DRIVER = ""
+EMAIL_DRIVER = "resend"
 # The Analytics Engine dataset the nightly stats rollup reads (it must match [[analytics_engine_datasets]] below).
 STATS_DATASET = "vivafolia_events"
 
