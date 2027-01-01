@@ -77,6 +77,11 @@ try {
   check(robots.status === 200, `/robots.txt -> ${robots.status} (want 200)`);
   check(robotsBody.split(/\r?\n/).includes('Disallow: /'), '/robots.txt disallows everything');
   check(!robotsBody.includes('Sitemap'), '/robots.txt names no sitemap');
+  const img = await fetch(base + '/img/listings/draft-1/abcdef123456.webp');
+  check(
+    img.status === 404,
+    `/img/<missing picture> -> ${img.status} (want 404, not the launching soon page)`,
+  );
   const sitemap = await fetch(base + '/sitemap.xml');
   check(sitemap.status === 404, `/sitemap.xml -> ${sitemap.status} (want 404)`);
 } catch (e) {
