@@ -16,10 +16,12 @@ describe('isAdminPath (stays reachable while PRELAUNCH is true)', () => {
 });
 
 describe('handlesOwnPrelaunch', () => {
-  it('is only robots.txt and sitemap.xml', () => {
+  it('is only robots.txt, sitemap.xml and stored pictures under /img/', () => {
     expect(handlesOwnPrelaunch('/robots.txt')).toBe(true);
     expect(handlesOwnPrelaunch('/sitemap.xml')).toBe(true);
     expect(handlesOwnPrelaunch('/sitemap.xml/x')).toBe(false);
+    expect(handlesOwnPrelaunch('/img/listings/draft-1/abc.webp')).toBe(true);
+    expect(handlesOwnPrelaunch('/image')).toBe(false);
     expect(handlesOwnPrelaunch('/japan')).toBe(false);
   });
 });
